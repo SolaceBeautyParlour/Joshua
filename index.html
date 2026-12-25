@@ -114,7 +114,7 @@ const packNames=['01_Israelite_soldier','02_Priest','03_Joshua_scout','04_Trumpe
 const packModels={};
 const packLoader=new GLTFLoader();
 await Promise.all(packNames.map(async name=>{
-  try { const gltf=await packLoader.loadAsync('./characters/'+name+'.glb');
+  try { const gltf=await packLoader.loadAsync('./'+name+'.glb');
     const model=gltf.scene;
     // Pack is Z-up, facing -Y. Convert to Three.js Y-up, facing +Z.
     model.rotation.x=-Math.PI/2;
