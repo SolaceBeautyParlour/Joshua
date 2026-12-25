@@ -30,6 +30,10 @@ canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display
 html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 @supports(height:100dvh){html,body,#hud,#vig,#flash,#dmg,#menu,canvas{height:100dvh!important}}
 #pauseB{z-index:2}
+#fullB{z-index:2;position:absolute;right:calc(68px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));pointer-events:auto;width:36px;height:36px;font-size:21px;opacity:.8}
+#top{width:min(205px,32vw)} #boss{width:min(205px,32vw)}
+#top:has(#hpw.hide){width:auto}
+
 @media(max-height:450px){#top,#boss{padding:4px 6px}.hudlabel,.hudname{font-size:10px}#top .bar,#boss .bar{height:7px;margin-top:2px}#obj{font-size:10px;margin-top:2px}}
 #boss .bar i{background:linear-gradient(#c83c3c,#5d0f18)}
 #combo{position:absolute;right:calc(16px + env(safe-area-inset-right));top:25%;font-size:26px;color:var(--gold);text-shadow:0 2px 4px #000}
@@ -60,6 +64,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
  <div id="top"><div id="hpw"><div class="hudname">Joshua <span id="hpNum">100/100</span></div><div class="hudlabel">Health</div><div class="bar" id="hp"><i></i></div><div class="hudlabel">Stamina <span id="stNum"></span></div><div class="bar" id="st"><i></i></div><div class="hudlabel">Power <span id="cgNum"></span></div><div class="bar" id="cg"><i></i></div></div><div id="obj"></div></div>
  <div id="boss" class="hide"><div class="hudname"><span id="bname">Opponent</span><span id="enemyNum"></span></div><div class="hudlabel">Enemy health</div><div class="bar"><i id="bhp"></i></div></div>
  <div id="combo"></div><div id="cap"></div>
+ <button class="b" id="fullB" aria-label="Toggle fullscreen">⛶</button>
  <button class="b" id="pauseB" aria-label="Pause">II</button>
  <div id="joy"><div id="knob"></div></div>
  <div id="btns">
@@ -104,7 +109,7 @@ const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 
 /* ---------- settings and save ---------- */
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
-const cfg=Object.assign({quality:'medium',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true},store.get('joshua.cfg'));
+const cfg=Object.assign({quality:'high',battery:false,dynres:false,size:1,opacity:.85,sens:1,sound:true,assist:true},store.get('joshua.cfg'));
 let save=store.get('joshua.save');
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};store.set('joshua.save',save)}
 
@@ -135,12 +140,12 @@ const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(60,1,.1,400);
 scene.background=new THREE.Color(0x9fc4e8); scene.fog=new THREE.Fog(0xd9c6a0,60,190);
 const hemi=new THREE.HemisphereLight(0xcfe3ff,0x8a6a40,1.3); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe2b0,2); sun.position.set(25,45,20); scene.add(sun,sun.target);
-sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:130}); sun.shadow.bias=-.001;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:130}); sun.shadow.bias=-.001;
 let resScale=1;
 function resize(){
   const q={low:1,medium:1.5,high:2}[cfg.quality];
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,q)*resScale);
-  const w=Math.max(1,document.documentElement.clientWidth||innerWidth),h=Math.max(1,window.visualViewport?.height||innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,q)*(cfg.dynres?resScale:1));
+  const w=Math.max(1,document.documentElement.clientWidth||innerWidth),h=Math.max(1,window.innerHeight||document.documentElement.clientHeight);
   renderer.setSize(w,h,false); cam.aspect=w/h;
   cam.fov=cam.aspect<1?72:52; cam.updateProjectionMatrix();
   if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}
@@ -157,7 +162,7 @@ window.visualViewport?.addEventListener('resize',applyCfg);
 addEventListener('orientationchange',()=>setTimeout(applyCfg,150));
 
 /* ---------- materials, sky, environment ---------- */
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sunDir:{value:new THREE.Vector3(0,.3,1)}};
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:skyU,
   vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -191,8 +196,8 @@ function mesh(geo,color,parent,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat(color
 const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d), cyl=(a,b,h,s=10)=>new THREE.CylinderGeometry(a,b,h,s);
 let composer=null,bloom;
 function setBloom(on){
-  if(on&&!composer){composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:2}));
-    composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.45,.92);composer.addPass(bloom);composer.addPass(new OutputPass())}
+  if(on&&!composer){composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:0}));
+    composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.22,.35,1.15);composer.addPass(bloom);composer.addPass(new OutputPass())}
   if(!on&&composer){composer.dispose?.();composer=null}
 }
 
@@ -314,15 +319,13 @@ function addMarcher(o,ox,oz,act){const h=human({lod:true,...o});procession.add(h
 for(let i=0;i<7;i++)addMarcher({variant:'elder',skin:0x9c6a4a,tunic:0xd8cfbc,long:true,sash:0x2c4f8a,hair:0xb8b0a4,beard:0xc8c0b4,longBeard:true,horn:true},(i%2?.7:-.7),9-i*1.1,'blow');
 for(const x of[-.9,.9])for(const z of[-1.2,1.2])addMarcher({variant:'elder',skin:0x96603f,tunic:0xd8cfbc,long:true,sash:0x2c4f8a,hair:0x3a2a1a,beard:0x3a2a1a},x,z-1,'carry');
 for(let i=0;i<6;i++)addMarcher({variant:'soldier',tunic:0x6a5030,armor:0x8a6a3a,helmet:0x8a6320,hair:0x1c100a,beard:i%2?0x1c100a:null,spear:true,shield:0x6b3a22},(i%2?1:-1),13+Math.floor(i/2)*1.6,null);
-// Additional character-pack procession members. The pack contains static meshes;
-// these move with the procession while the original rigged actors retain their animations.
-const packWalkers=[];
-for(const [name,x,z] of [
- ['01_Israelite_soldier',-3,13],['07_Israelite_guard',3,13],
- ['02_Priest',-2,6],['04_Trumpet_priest',2,7],
- ['05_Elder',-2.5,3],['06_Scribe',2.5,3],
- ['03_Joshua_scout',-3.5,10],['10_Israelite_standard_bearer',3.5,10]
-]){const model=packClone(name);if(model){procession.add(model);model.position.x=x;model.position.z=z;packWalkers.push({model,x,z,baseY:model.position.y});}}
+// Use the skinned, animated cast for the procession instead of static pack meshes.
+for(const [variant,ox,oz,act] of [
+ ['soldier',-3,13,null],['soldier',3,13,null],
+ ['elder',-2,6,'blow'],['elder',2,7,'blow'],
+ ['elder',-2.5,3,null],['elder',2.5,3,null],
+ ['soldier',-3.5,10,null],['soldier',3.5,10,null]
+])addMarcher({variant,skin:0xa16d4a,tunic:variant==='soldier'?0x785738:0xd8cfbc,armor:variant==='soldier'?0x98743e:null,helmet:variant==='soldier'?0x8a6320:null,hair:0x271a13,beard:0x38271a,long:variant==='elder',horn:act==='blow',spear:variant==='soldier',shield:variant==='soldier'?0x6b3a22:null},ox,oz,act);
 const ark=new THREE.Group();procession.add(ark);
 mesh(box(1.1,.8,1.8),0xd9a520,ark,0,2.55,-1,true);mesh(box(1.3,.14,2),0xffd45a,ark,0,3.02,-1);
 for(const x of[-.75,.75])mesh(box(.1,.1,4.2),0xb8860b,ark,x,2.3,-1);
@@ -382,7 +385,6 @@ function updateMarch(dt){
   const d=Math.hypot(P.pos.x-ark.position.x,P.pos.z-ark.position.z), near=d<13;
   if(near){march.t+=dt;march.a+=march.speed/40*dt;march.far=0}else{march.far+=dt;if(march.far>1.5&&march.far-dt<=1.5)cap('Return to the ark. The march waits for you.',3)}
   placeProcession();
-  for(const m of packWalkers){m.model.position.y=m.baseY+Math.abs(Math.sin(time*4+m.z))*.025*(near?1:0);}
   for(const m of marchers)animate(m.h,dt,near&&m.act!=='carry'?.45:near?.35:0,m.act==='carry'?{name:'carry',t:0}:m.act==='blow'&&near?{name:'blow',t:0}:null,false,time+m.oz);
   if(near){march.hornT=(march.hornT??1)-dt;if(march.hornT<0){horn(1.6);march.hornT=6}}
   if(march.day===7){const lap=Math.min(7,1+Math.floor(march.t/march.len*7));if(lap!==march.lap){march.lap=lap;cap('Circuit '+lap+' of 7',2);horn(1)}
@@ -812,7 +814,7 @@ function mainMenu(){
   resetPlayer(0,44,Math.PI);caleb.g.position.set(5,0,49);
   const can=save&&save.phase!=='done';
   const where=can?(save.phase==='march'?'Day '+save.day:save.phase==='boss'?'Captain':'City battle'):'';
-  menu('<p>JOSHUA · THE PROMISED LAND</p><h1>The Fall of Jericho</h1><p>Playable prototype. Landscape works best.</p>',
+  menu('<p>JOSHUA · THE PROMISED LAND</p><h1>The Fall of Jericho</h1><p>Playable prototype. Double-tap the game world for fullscreen. Landscape works best.</p>',
     [...(can?[['Continue: '+where,resume]]:[]),['New game',newGame],['Settings',()=>settings(mainMenu)],['Controls',()=>help(mainMenu)],['Scripture and notes',archive]]);
 }
 function pause(){
@@ -822,6 +824,23 @@ function pause(){
   menu('<h2>Paused</h2><p>Progress saves at each march day, the city battle and the captain.</p>',[['Resume',close],['Settings',()=>settings(()=>{paused=false;pause()})],['Controls',()=>help(()=>{close();pause()})],['Main menu',mainMenu]]);
 }
 $('pauseB').onclick=()=>pause();
+async function toggleFullscreen(){
+ try{
+  if(document.fullscreenElement||document.webkitFullscreenElement){await (document.exitFullscreen?.()||document.webkitExitFullscreen?.());}
+  else {const el=document.documentElement;const request=el.requestFullscreen||el.webkitRequestFullscreen;if(!request){cap('Fullscreen is unavailable in this browser.',3);return;}await request.call(el,{navigationUI:'hide'});try{await screen.orientation?.lock?.('landscape')}catch{}}
+ }catch(e){cap('Fullscreen blocked by browser. Try opening the game in Chrome.',3)}
+ setTimeout(applyCfg,150);
+}
+$('fullB').onclick=toggleFullscreen;
+let tapTime=0,tapX=0,tapY=0;
+cv.addEventListener('pointerup',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ const now=performance.now();
+ if(now-tapTime<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<35){tapTime=0;toggleFullscreen()}
+ else{tapTime=now;tapX=e.clientX;tapY=e.clientY}
+});
+document.addEventListener('fullscreenchange',()=>setTimeout(applyCfg,100));
+
 function settings(back){
   menu(`<h2>Settings</h2>
   <label>Graphics<select id="s_quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
