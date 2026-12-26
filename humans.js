@@ -227,6 +227,24 @@ function fuse(group,shadow){
   for(const [mat,list] of by){const m=new THREE.Mesh(mergeGeometries(list),mat);m.castShadow=shadow;group.add(m)}
   return group}
 const blobGeo=new THREE.CircleGeometry(.42,16),blobMat=new THREE.MeshBasicMaterial({color:0x1a0e04,transparent:true,opacity:.32,depthWrite:false});
+const capes={};
+function capeMap(color){if(capes[color])return capes[color];const c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d');
+  const base=new C(color).getStyle();x.fillStyle=base;x.fillRect(0,0,256,512);
+  for(let i=0;i<256;i++){const k=Math.sin(i/256*34*.95)*.22+Math.sin(i*.37)*.04;x.fillStyle=k>0?`rgba(255,190,140,${k*.55})`:`rgba(20,0,10,${-k*1.5})`;x.fillRect(i,0,1,512)}
+  const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(.25,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.12)');x.fillStyle=g;x.fillRect(0,0,256,512);
+  x.fillStyle='#d9a441';x.fillRect(0,478,256,14);x.fillRect(0,500,256,5);x.fillRect(0,0,7,512);x.fillRect(249,0,7,512);
+  for(let i=8;i<250;i+=22){x.fillRect(i,462,11,5);x.fillRect(i+4,455,3,19)}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return capes[color]=t}
+function fittings(o,J,B){
+  // leather strip skirt with gold studs, gold shoulder plates and belt
+  const strips=new THREE.Group();B.hips.add(strips);const y=J.spine.y-J.hips.y-.035,N=18;
+  for(let i=0;i<N;i++){const a=i/N*Math.PI*2,s=new THREE.Group();s.position.set(Math.sin(a)*.172,y,Math.cos(a)*.13+.004);s.rotation.order='YXZ';s.rotation.y=a;s.rotation.x=-.2;strips.add(s);
+    M(new THREE.BoxGeometry(.05,.25,.012),gear.leather,s,0,-.125,0);M(new THREE.BoxGeometry(.053,.035,.017),gear.gold,s,0,-.25,0);M(new THREE.SphereGeometry(.011,8,6),gear.gold,s,0,-.06,.008)}
+  const belt=M(new THREE.CylinderGeometry(1,1,1,24,1,true),gear.gold,B.hips,0,y+.012,.004);belt.scale.set(.175,.05,.134);
+  for(const side of['L','R']){const d=J['farm'+side].clone().sub(J['uarm'+side]).normalize(),g=new THREE.Group();B['uarm'+side].add(g);
+    g.quaternion.setFromUnitVectors(new V3(0,-1,0),d);
+    for(let k=0;k<3;k++){const p=M(new THREE.SphereGeometry(.088-k*.006,16,8,0,Math.PI*2,0,Math.PI*.42),gear.gold,g,0,-.015-k*.042,0);p.scale.set(1,.85,1)}}
+}
 /* ---------- a character ---------- */
 const PARENT={spine:'hips',chest:'spine',neck:'chest',head:'neck',clavL:'chest',uarmL:'clavL',farmL:'uarmL',handL:'farmL',thighL:'hips',shinL:'thighL',footL:'shinL',
   clavR:'chest',uarmR:'clavR',farmR:'uarmR',handR:'farmR',thighR:'hips',shinR:'thighR',footR:'shinR'};
@@ -247,6 +265,7 @@ export function human(o){
   if(!o.lod)for(const s of['L','R']){const r=J['eyer'+s].x;const e=M(new THREE.SphereGeometry(r*.9,20,14),eyes(),B.head);e.position.copy(J['eye'+s]).sub(J.head);e.position.z-=.0012;e.castShadow=false}
   if(o.armor!=null){const t=M(new THREE.TorusGeometry(.078,.012,8,28),gear.gold,B.chest,0,J.neck.y-J.chest.y-.035,J.neck.z-J.chest.z+.008);t.rotation.x=Math.PI/2+.22;t.scale.set(1,1.05,1);t.castShadow=false}
   // Layered costume fittings, attached to the animated skeleton.
+  if(near&&o.armor!=null&&!o.long)fittings(o,J,B);
   if(near){
     const trim=gear.gold, leather=gear.leather;
     const ring=(parent,r,t,x,y,z,material)=>{const m=M(new THREE.TorusGeometry(r,t,6,20),material,parent,x,y,z);m.rotation.x=Math.PI/2;m.castShadow=false;return m};
@@ -280,8 +299,8 @@ export function human(o){
   if(o.horn){h.horn=horn();h.horn.position.copy(J.mouth).sub(J.head);h.horn.position.z+=.02;h.horn.visible=false;B.head.add(h.horn)}
   if(o.cape!=null){const top=J.neck.y-.06,len=top-.28,cg=new THREE.PlaneGeometry(.48,len,10,14);cg.translate(0,-len/2,0);
     const p=cg.attributes.position;h.capeX=[];for(let i=0;i<p.count;i++){const k=-p.getY(i)/len;const x=p.getX(i)*(1+k*.55);p.setX(i,x);h.capeX.push(x)}
-    const cm=new THREE.MeshStandardMaterial({color:o.cape,roughness:.82,side:THREE.DoubleSide,normalMap:weave});
-    const cape=M(cg,cm,B.chest);cape.position.set(0,top-J.chest.y,-.17-J.chest.z*0);cape.frustumCulled=false;h.cape=cape;h.capeLen=len;
+    const cm=new THREE.MeshStandardMaterial({color:0xffffff,map:capeMap(o.cape),roughness:.78,side:THREE.DoubleSide,normalMap:weave,emissive:new C(o.cape).multiplyScalar(.12)});
+    const cape=M(cg,cm,B.chest);cape.position.set(0,top-J.chest.y,-.195);cape.frustumCulled=false;h.cape=cape;h.capeLen=len;
     for(const s of[-1,1])M(new THREE.SphereGeometry(.028,10,8),gear.gold,B.chest,s*.15,top-J.chest.y,-.04)}
   g.scale.setScalar(o.scale??1);
   animate(h,1,0,null,false,0);
@@ -413,6 +432,6 @@ export function animate(h,dt,speed,act,air,time){
   else{h.body.rotation.set(0,0,0);h.body.position.set(0,0,0)}
   if(h.cape){const p=h.cape.geometry.attributes.position,L=h.capeLen;h.flow=(h.flow??0)+((Math.min(1,speed+(air?.8:0)+(act&&act.name==='light'?.5:0)))-(h.flow??0))*Math.min(1,dt*5);
     for(let i=0;i<p.count;i++){const x=h.capeX[i],yy=p.getY(i),dd=-yy/L;
-      p.setZ(i,-dd*(.04+h.flow*.55)*dd*.5-dd*h.flow*.35-Math.sin(time*(4+h.flow*5)+dd*7+x*9)*dd*(.022+h.flow*.07)-Math.sin(x*38)*.018*dd+x*x*.5*(1-dd))}
+      p.setZ(i,-dd*(.04+h.flow*.55)*dd*.5-dd*h.flow*.35-Math.sin(time*(4+h.flow*5)+dd*7+x*9)*dd*(.022+h.flow*.07)-(Math.sin(x*34)*.04+Math.sin(x*71+dd*3)*.012)*Math.min(1,dd*2.2)+x*x*.5*(1-dd))}
     p.needsUpdate=true;h.cape.geometry.computeVertexNormals()}
 }

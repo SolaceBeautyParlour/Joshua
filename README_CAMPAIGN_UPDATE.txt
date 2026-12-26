@@ -34,3 +34,13 @@ assembly, altar and scroll. Dialogue is original paraphrase; geography and
 interaction are dramatized. Offerings and reading are represented by timed
 interactions and dialogue, not a full ritual simulation. Syntax checked; no
 browser or device playtest performed. Earlier chapters retained.
+
+GRAPHICS UPGRADE (26 Dec 2026)
+New file graphics.js (sky, sand, mountains, pyramids, tents, palms, fires,
+colour grade). Upload it together with index.html, humans.js and chars.json.
+visual-detail.js is no longer used and can be deleted.
+Pyramids: set PYRAMIDS=false at the top of graphics.js to remove them.
+On a slow phone choose Settings > Quality > Medium.
+Also fixed: chapter 5 and chapter 9 did not load; chapters 8 and 9 crashed on
+their final stage and ran their build/inspect actions one stage early.
+Checked in a desktop headless browser at phone size; not tested on a phone.
