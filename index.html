@@ -113,7 +113,6 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {loadHumans,human,animate,weave} from './humans.js';
-import {loadMotion,applyMotion} from './motion.js';
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -125,8 +124,8 @@ let save=store.get('joshua.save');
 if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
 
-try{await Promise.all([loadHumans(),loadMotion()])}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
-/* Supplied static GLBs are automatically skinned to the procedural actor rig. */
+try{await loadHumans()}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
+/* Procedural actors and animation. */
 /* ---------- renderer ---------- */
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
@@ -630,7 +629,7 @@ function updateEnemy(e,dt){
   }
   collide(p,e.r);
   animate(e.h,dt,sp?.6:0,act,p.y>.1,time+e.max);
-  applyMotion(e.h,dt,sp?.6:0,act,p.y>.1);
+
 }
 function collide(p,r){
   const push=(x,z,rr)=>{const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);if(d<rr&&d>.001){p.x=x+dx/d*rr;p.z=z+dz/d*rr}};
@@ -749,7 +748,7 @@ function updatePlayer(dt){
     if(d<e.r+.45&&d>.01&&P.y<1&&!(P.act&&['dodge','slide','dash'].includes(P.act.name))){P.pos.x=p.x+dx/d*(e.r+.45);P.pos.z=p.z+dz/d*(e.r+.45)}}
   hero.g.position.set(P.pos.x,P.y,P.pos.z);hero.g.rotation.y+=angDiff(P.face,hero.g.rotation.y)*Math.min(1,dt*18);
   animate(hero,dt,speed,heroAct(),P.y>0,time);
-  applyMotion(hero,dt,speed,heroAct(),P.y>0);
+
   /* weapon trail and embers */
   const n=P.act&&P.act.name,swing=['light','air','heavy','dash','sword','launch','slam','finisher'].includes(n);
   const hot=P.focus>0||n==='sword'||n==='charge'||P.cg>=100;
