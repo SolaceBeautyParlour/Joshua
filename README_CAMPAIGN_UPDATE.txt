@@ -1,19 +1,28 @@
-JOSHUA: THE PROMISED LAND — Chapter 1: Rephidim
+JOSHUA – THE PROMISED LAND | Chapter 1: Rephidim
 
-Open index.html via a local web server or publish all files together on GitHub Pages. Internet is required for the Three.js CDN. Keep humans.js and chars.json beside index.html. Landscape recommended. Existing controls remain available under Controls.
+Story basis: Exodus 17:1–16; Deuteronomy 25:17–19 provides additional context.
+Dialogue is an original paraphrase. The commander, combat waves, powers, geography and
+visual staging are fictional adaptations, not claims made by the biblical text.
 
-Chapter 1: Exodus 17:1–16. Additional context: Deuteronomy 25:17–19.
-1. Arrive at the dry camp.
-2. Hear the people's complaint.
-3. Visit the rock at Horeb; water appears.
-4. Hear Moses' charge to Joshua.
-5. Fight three waves at Rephidim.
-6. Face a fictional final commander.
-7. Return to Moses.
-8. Visit the memorial altar, The Lord Is My Banner.
+New Game starts Chapter 1. Eight mission checkpoints save in browser local storage.
+The other chapters remain the existing prototypes. Internet is required for the
+Three.js CDN. Keep index.html, humans.js and chars.json together and serve via
+GitHub Pages or a local web server. Landscape recommended.
 
-Scripture is the story basis. The environment, dialogue presentation, wave structure, named objectives, commander, combat powers and character appearances are creative adaptations, not additional biblical claims. The text does not name an Amalekite commander or specify the layout of the camp. The precise historical location and appearance of Rephidim are uncertain.
+Chapter 1: timed dialogue and cinematic camera shots; arrival and complaint;
+Horeb water sequence; Moses' charge; three combat waves with support cycle;
+commander encounter; return and memorial. Procedural assets only.
+No device playtest has been performed.
 
-Other chapters remain their previous prototype versions; chapter 6 retains the separate Jericho sequence. Progress saves at mission boundaries in browser local storage. Chapter select allows previews.
+Chapter 2: The Twelve Spies (Numbers 13–14). Eight story stages with a
+procedural Eshcol vineyard and limestone hills, fruit cluster, assembly,
+paraphrased dialogue and checkpoint progression. Other chapters remain
+prototypes except Chapter 1 and the existing Jericho sequence. The landscape
+is a compact dramatized representation, not a geographic reconstruction.
 
-Validation: JavaScript syntax and archive integrity checked; not browser/device playtested. No motion capture or external 3D models added; characters and environments use the existing procedural system.
+Chapter 2 fixes: nine stages, moving patrols with detection and retry, fruit
+pickup, carried cluster and return route, corrected dialogue indexing.
+Chapter 3: Plains of Moab, nine story stages based on Deuteronomy 31–34 and
+Joshua 1:1–9; original paraphrased dialogue, plateau and council camp.
+Mountain and river views are compact dramatizations. All stages save at entry.
+Other chapters remain prototypes. Syntax checked; browser playtesting pending.

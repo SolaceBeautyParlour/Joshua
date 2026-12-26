@@ -369,6 +369,37 @@ const hero=human({variant:'hero',skin:0xa26b48,tunic:0x1f3a70,armor:0x9a6c2c,gre
 const caleb=human({variant:'brute',skin:0x8e5a3c,tunic:0x5a3b1e,armor:0x6a5a44,greaves:0x6a5a44,cape:0x2f4a2a,hair:0x3a2a1e,beard:0x5a4a3a,longBeard:true,spear:true,shield:0x8a5a24,scale:1.03});scene.add(caleb.g);
 const rahab=human({variant:'woman',skin:0xac7652,tunic:0x7a2a55,long:true,sash:0xc99a45,cape:0xa02a22,hair:0x140a06,longHair:true});scene.add(rahab.g);
 rahab.g.position.set(rahabPos.x*.86,0,rahabPos.z*.86);rahab.g.rotation.y=RAHAB+Math.PI;
+// Rahab's household: visible only during the rescue and escort.
+const rescueFamily=[];
+for(const [i,tunic] of [0x9b7450,0x87604c,0x7d8160,0xb48a62].entries()){
+ const h=human({variant:i===1?'woman':'elder',lod:true,skin:0xa87550,tunic,long:true,hair:i===0?0xb0a08c:0x302016,beard:i===0?0x897765:null});
+ h.g.visible=false;scene.add(h.g);rescueFamily.push(h);
+}
+let rescue=null;
+function clearRescue(){rescue=null;for(const h of rescueFamily)h.g.visible=false;}
+function beginRescue(){
+ clearRescue();beacon.visible=false;P.hp=100;
+ const p=rahab.g.position;rescue={step:0,trail:[],clock:0,far:0};
+ for(let i=0;i<rescueFamily.length;i++){const h=rescueFamily[i];h.g.visible=true;h.g.position.set(p.x+(i-1.5)*.65,0,p.z+1);}
+ cap('Rahab and her household come out. Escort them beyond the camp.',4);obj('Escort Rahab’s household to safety');
+}
+function tickRescue(dt){
+ if(!rescue)return;
+ const p=P.pos,lead=rahab.g.position;
+ rescue.clock+=dt;
+ // Follow the player with a short delay, keeping the household together.
+ const actors=[rahab,...rescueFamily];
+ for(let i=0;i<actors.length;i++){
+  const h=actors[i],q=h.g.position,target=i===0?p:actors[i-1].g.position;
+  const dx=target.x-q.x,dz=target.z-q.z,d=Math.hypot(dx,dz),speed=d>2.1?Math.min(4.5,(d-1.5)*2):0;
+  if(speed){q.x+=dx/d*speed*dt;q.z+=dz/d*speed*dt;h.g.rotation.y=Math.atan2(dx,dz);}
+  animate(h,dt,speed/4,null,false,time+i);
+ }
+ const exit={x:0,z:35};beacon.position.set(exit.x,7,exit.z);beacon.visible=true;
+ if(Math.hypot(p.x-exit.x,p.z-exit.z)<3&&actors.every(h=>Math.hypot(h.g.position.x-exit.x,h.g.position.z-exit.z)<6)){
+  clearRescue();beacon.visible=false;wave=2.8;cap('Rahab and her household are safe outside the city. (Joshua 6:23–25)',4);fade(startBoss);
+ }else if(Math.hypot(p.x-lead.x,p.z-lead.z)>12){obj('Wait for Rahab and her household');}else obj('Escort Rahab’s household to the marked exit');
+}
 const procession=new THREE.Group();scene.add(procession);
 const marchers=[];
 function addMarcher(o,ox,oz,act){const h=human({lod:true,...o});procession.add(h.g);marchers.push({h,ox,oz,act})}
@@ -408,7 +439,7 @@ function resetPlayer(x,z,face){P.pos.set(x,0,z);Object.assign(P,{counterT:0,spri
 
 /* ---------- phases ---------- */
 function startOpening(){
-  restoreJericho();gameMode='story';
+  restoreJericho();clearRescue();gameMode='story';
   phase='opening';paused=false;clearEnemies();resetWall(false);setSky(1);resetPlayer(0,44,Math.PI/2);
   procession.visible=false;rahab.g.visible=false;hudMode('none');obj('');
   caleb.g.position.set(2,0,45);caleb.g.rotation.y=Math.PI;
@@ -426,12 +457,12 @@ let march={day:1,a:0,t:0,far:0,dist:0};
 function startMarch(day){
   gameMode='story';
   phase='march';seq=null;paused=false;big();checkpoint('march',day);resetWall(false);clearEnemies();rahab.g.visible=false;procession.visible=true;
-  march={day,a:0,t:0,far:0,dist:0,len:day===1?22:day===7?34:7,speed:day===7?7.4:4.6,lap:1,done:false};
+  march={day,a:0,t:0,far:0,dist:0,len:(day===7?7:1)*TAU*40/4.6,speed:4.6,lap:1,done:false};
   setSky(day===7?.9:day%2?.25:.55);placeProcession();
   const a=-.12;resetPlayer(Math.sin(a)*40,Math.cos(a)*40,a+Math.PI/2);
   caleb.g.position.set(Math.sin(a)*43,0,Math.cos(a)*43);
   hudMode('march');
-  cap(day===1?'Stay close to the ark. The people march in silence. (Joshua 6:10)':day===7?'The seventh day: seven circuits (compressed here).':'Day '+day+': once around the city.',day===1?6:3.5);
+  cap(day===1?'Stay close to the ark. The people march in silence. (Joshua 6:10)':day===7?'The seventh day: seven circuits around the city.':'Day '+day+': once around the city.',day===1?6:3.5);
 }
 function placeProcession(){
   for(const m of marchers){const a=march.a+m.oz/40,r=40+m.ox;m.h.g.position.set(Math.sin(a)*r,0,Math.cos(a)*r);m.h.g.rotation.y=a+Math.PI/2}
@@ -468,7 +499,7 @@ function startCollapse(){
     if(t>10)startBattle()}};
 }
 function startBattle(mode='story'){
-  restoreJericho();gameMode=mode;
+  restoreJericho();clearRescue();gameMode=mode;
   phase='battle';seq=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=true;setSky(.5);
   if(gameMode==='story')checkpoint('battle');resetPlayer(0,32,Math.PI);caleb.g.position.set(3,0,33);
   wave=0;waveWait=2.5;hudMode('battle');cap('Go up into the city. Guard just before a blow lands to parry.',5);obj('Break through the gate guard');
@@ -482,7 +513,7 @@ function startArena(){
   startBattle('arena');obj('Battle arena · Defeat the enemy waves');
 }
 function startBoss(){
-  restoreJericho();gameMode='story';
+  restoreJericho();clearRescue();gameMode='story';
   phase='battle';seq=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=false;setSky(.95);
   if(gameMode==='story')checkpoint('boss');resetPlayer(0,10,Math.PI);caleb.g.position.set(3,0,11);wave=3;hudMode('battle');
   boss=spawn(0,-10,true);P.lock=boss;obj('Defeat the Captain of the Guard');
@@ -504,7 +535,7 @@ function results(){
   const s=stats,score=100-Math.min(40,s.taken/10)-s.falls*15+Math.min(10,s.combo/2),rank=score>=90?'S':score>=75?'A':score>=60?'B':'C';
   menu(`<h2>Mission complete: Jericho</h2><p style="font-size:52px;color:var(--gold)">${rank}</p>
   <p>Battle time ${Math.floor(s.time/60)}:${String(Math.floor(s.time%60)).padStart(2,'0')}<br>Best combo ${s.combo}<br>Opponents defeated ${s.kills}<br>Damage taken ${Math.round(s.taken)}<br>Retries ${s.falls}</p>`,
-  [['Next chapter',()=>startChapter(7)],['Play again',newGame],['Main menu',mainMenu]]);
+  [['Next chapter',()=>startChapter(7)],['Play again',startOpening],['Main menu',mainMenu]]);
 }
 function defeat(){
   stats.falls++;phase='dead';hudMode('none');const toBoss=!!boss;
@@ -528,6 +559,7 @@ function hurtEnemy(e,dmg,knock,stun,kind){
   if(e.dead||seq)return false;
   if(e.boss&&e.state!=='stagger')dmg*=.75; else if(e.state==='stagger')dmg*=1.7;
   if(P.focus>0)dmg*=1.35;
+  if(gameMode==='campaign'&&campaign.id===1&&campaign.stage===5&&e.boss&&e.ph===3&&e.state==='stagger')dmg*=1.2;
   dmg=Math.round(dmg*(.9+R()*.2));e.hp-=dmg;if(gameMode==='training'){trainingHits++;e.hp=Math.max(1,e.hp);}const p=e.h.g.position,hy=p.y+(e.boss?1.8:1.2);
   burst(p.x,hy,p.z,0xffd070,12,9,1);particle(p.x,hy,p.z,0xfff2c0,e.boss?1.5:1,0,0,0,.14,0);noise(.09,2600,.28);tone(140+R()*40,.09,'square',.12,-60);
   floatText(p.x,hy+.5,p.z,dmg,dmg>=40?'big':'');
@@ -749,7 +781,9 @@ function updatePlayer(dt){
     if(phase==='march')speed=Math.min(speed,.42)}
   if(!(P.act&&P.act.name==='guard'))P.st=Math.min(100,P.st+24*dt);
   if(P.y>0||P.vy>0){P.vy-=26*dt;P.y+=P.vy*dt;if(P.y<=0){P.y=0;P.vy=0;P.airN=0;if(P.act&&P.act.name==='air')P.act=null;burst(P.pos.x,.1,P.pos.z,0xd8c49a,6,3)}}
-  collide(P.pos,.5);for(const e of enemies){if(e.dead||e.state==='juggle')continue;const p=e.h.g.position,dx=P.pos.x-p.x,dz=P.pos.z-p.z,d=Math.hypot(dx,dz);
+  if(gameMode==='campaign'&&campaign.id===4&&(campaign.stage===3||campaign.stage===4)&&!sceneShot){
+    P.pos.x=clamp(P.pos.x,-10,-4);P.pos.z=clamp(P.pos.z,-18.7,-15.4);P.y=4.5;P.vy=0;
+  }else collide(P.pos,.5);for(const e of enemies){if(e.dead||e.state==='juggle')continue;const p=e.h.g.position,dx=P.pos.x-p.x,dz=P.pos.z-p.z,d=Math.hypot(dx,dz);
     if(d<e.r+.45&&d>.01&&P.y<1&&!(P.act&&['dodge','slide','dash'].includes(P.act.name))){P.pos.x=p.x+dx/d*(e.r+.45);P.pos.z=p.z+dz/d*(e.r+.45)}}
   hero.g.position.set(P.pos.x,P.y,P.pos.z);hero.g.rotation.y+=angDiff(P.face,hero.g.rotation.y)*Math.min(1,dt*18);
   animate(hero,dt,speed,heroAct(),P.y>0,time);
@@ -770,7 +804,7 @@ function heroAct(){
   return {name:c.name,t,idx:c.idx};
 }
 function updateCaleb(dt){
-  if(gameMode==='campaign'&&campaign.id===1){caleb.g.visible=false;return;}
+  if(gameMode==='campaign'&&(campaign.id===1||campaign.id===2)){caleb.g.visible=false;return;}
   caleb.g.visible=true;
   caleb.fight=phase==='battle';const g=caleb.g,t=phase==='battle'?nearest(12):null;caleb.attack=(caleb.attack||0)-dt;caleb.cool=(caleb.cool||2)-dt;
   let tx=P.pos.x+Math.cos(camYaw)*2.6,tz=P.pos.z-Math.sin(camYaw)*2.6,stop=.8;
@@ -792,6 +826,7 @@ function updateBattle(dt){
     $('combo').textContent=P.combo>1?P.combo+' hits':'';return;
   }
   if(winT>0){winT-=dt;if(winT<=0){victory();return}}else stats.time+=dt;
+ if(campaign.id===7)aiTick(dt);
   for(const e of[...enemies])updateEnemy(e,dt);
   for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(e.dead>3&&!e.boss){scene.remove(e.h.g,e.tell);enemies.splice(i,1)}}
   if(!boss&&!enemies.some(e=>!e.dead)){
@@ -799,9 +834,10 @@ function updateBattle(dt){
       const list=wave===1?[[-4,22],[4,22],[0,18]]:[[-10,10],[10,9],[0,6],[-4,0],[6,1]];list.forEach(v=>spawn(...v));
       obj(wave===1?'Break through the gate guard':'Clear the streets toward the house with the scarlet cord');horn(1)}}
     else if(wave===2){wave=2.5;cap('The way is clear. Find the scarlet cord and bring out Rahab. (Joshua 6:22)',6);obj('Reach Rahab (follow the green beacon)')}
+    else if(wave===2.7){tickRescue(dt);}
     else if(wave===2.5){
       beacon.visible=true;
-      if(P.pos.distanceTo(rahab.g.position)<3.5){beacon.visible=false;wave=2.8;P.hp=100;cap('Rahab and her household are brought out safely.',3);fade(startBoss)}}
+      if(P.pos.distanceTo(rahab.g.position)<3.5){beginRescue();wave=2.7;}}
   }
   $('hp').firstChild.style.width=P.hp+'%';$('st').firstChild.style.width=P.st+'%';$('cg').firstChild.style.width=P.cg+'%';
   $('hpNum').textContent=Math.ceil(P.hp)+'/100';
@@ -1033,13 +1069,137 @@ function buildRephidim(){
  const names=['Moses','Aaron','Hur'], tunics=[0xb6a88a,0xe3d6b5,0x876c4e];
  names.forEach((name,i)=>{const h=human({variant:'elder',lod:true,skin:0x9d6b49,tunic:tunics[i],long:true,sash:red,hair:0xc1b5a4,beard:0x675447,longBeard:i===0});h.g.position.set(-3+i*3,0,-24); h.g.rotation.y=0;root.add(h.g);chapterCast.push(h);});
  // The staff is a separate prop beside Moses, not a magical weapon.
- const staff=add(cyl(.055,.065,2.7,8),timber,-3,1.35,-23.8);
+ rephStaff=add(cyl(.055,.065,2.7,8),timber,-3,1.35,-23.8);
+ rephSeat=add(new THREE.DodecahedronGeometry(.7,0),rock,0,.35,-24);rephSeat.visible=false;
  // Families and elders make the camp inhabited. Keep the central route clear.
  const people=[[-10,9],[-12,6],[10,7],[12,4],[-10,-8],[10,-10],[-6,-15],[3,-15]];
  people.forEach(([x,z],i)=>{const h=human({variant:'elder',lod:true,skin:0x996b4b,tunic:[0xa17c55,0xc4aa79,0x847052][i%3],sash:0x79513a,hair:0x514438,beard:i%2?0x514438:null});h.g.position.set(x,0,z);h.g.rotation.y=Math.atan2(-x,-24-z);root.add(h.g);chapterCast.push(h);});
 }
+// Chapter 2: the Negev, Eshcol vineyards and Kadesh assembly.
+let eshFruit=null,eshReport=null,eshCarry=null,eshGuards=[],eshPatrolClock=0,eshSeen=0,eshCollected=false;
+function clearEshActors(){
+ if(eshCarry){hero.g.remove(eshCarry);eshCarry=null;}
+ for(const g of eshGuards)scene.remove(g.h.g);eshGuards=[];eshSeen=0;eshPatrolClock=0;eshCollected=false;
+}
+function buildEshcol(){
+ const root=chapterRoot, soil=0xb6a174, limestone=0xc6b58c, chalk=0xe1d2ac, wood=0x745039, green=0x66834b, vine=0x486b37, grape=0x67436e;
+ const add=(g,c,x,y,z)=>mesh(g,c,root,x,y,z), b=(w,h,d,c,x,y,z)=>add(box(w,h,d),c,x,y,z);
+ let seed=13013;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const floor=add(new THREE.CircleGeometry(220,64),soil,0,-.04,0);floor.rotation.x=-Math.PI/2;floor.material=std(0xffffff,{map:sandTex,roughness:1});
+ // Terraced limestone ridges, rather than the desert walls of Rephidim.
+ for(let i=0;i<34;i++){let a=i*TAU/34,r=70+rand()*25;let m=add(new THREE.DodecahedronGeometry(1,1),i%2?limestone:soil,Math.sin(a)*r,0,Math.cos(a)*r);m.scale.set(13+rand()*13,5+rand()*11,10+rand()*12);m.rotation.y=a;}
+ for(let i=0;i<5;i++){let x=-28+i*14;let m=add(new THREE.DodecahedronGeometry(1,1),limestone,x,0,-42);m.scale.set(11,3+rand()*4,9);}
+ // Vineyard terraces and trellises along both sides of a clear walking path.
+ for(const side of [-1,1])for(let row=0;row<3;row++){
+  const x=side*(12+row*7);for(let z=-29;z<=12;z+=7){
+   b(5,.35,6,limestone,x,.16,z);b(4.5,.12,5.5,soil,x,.36,z);
+   for(let k=-1;k<=1;k+=2){b(.16,1.8,.16,wood,x+k*1.6,1.1,z);b(3.6,.12,.12,wood,x,1.9,z+k*.65);}
+   for(let j=0;j<5;j++){let m=add(new THREE.IcosahedronGeometry(.85,1),j%2?green:vine,x+(rand()-.5)*3,1.7+rand()*.35,z+(rand()-.5)*2);m.scale.y=.6;}
+   for(let j=0;j<3;j++)add(new THREE.IcosahedronGeometry(.22,1),grape,x-1+j*.8,1.35,z+.8);
+  }
+ }
+ // Olive trees, figs and pomegranates near the valley edges.
+ for(let i=0;i<22;i++){let side=i%2?1:-1,x=side*(9+rand()*24),z=-37+rand()*52;
+  add(cyl(.22,.38,2.6,8),wood,x,1.3,z);let m=add(new THREE.IcosahedronGeometry(1.7,1),green,x,3,z);m.scale.y=.8;
+  if(i%3===0)add(new THREE.IcosahedronGeometry(.24,1),0xb34439,x+.8,2.3,z+.5);
+ }
+ // Kadesh assembly: canvas shelters, council and a clear approach.
+ for(const x of [-7,7]){b(4,.12,4,wood,x,.06,21);let m=add(new THREE.CylinderGeometry(0,3,2.7,4),0xc5ae80,x,1.4,21);m.rotation.y=Math.PI/4;b(1.1,1.6,.12,wood,x,.8,23);chapterObstacles.push({x,z:21,r:2.4});}
+ const cast=[['Moses',-3,16,0xbdb09b],['Aaron',0,16,0xd9c7a2],['Caleb',3,12,0x9b724b],['Scout',-4,-12,0x85724f],['Scout',4,-12,0x746447]];
+ for(const [name,x,z,c] of cast){const h=human({variant:'elder',lod:true,skin:0x9d6b49,tunic:c,long:true,sash:0x66518a,hair:name==='Moses'?0xc1b5a4:0x302016,beard:0x675447,longBeard:name==='Moses'});h.g.position.set(x,0,z);h.g.rotation.y=Math.PI;root.add(h.g);chapterCast.push(h);}
+ // Two scouts carry a single large cluster on a pole.
+ eshFruit=new THREE.Group();root.add(eshFruit);eshFruit.position.set(0,0,-15);mesh(cyl(.09,.09,4,8),wood,eshFruit,0,1.8,0).rotation.z=Math.PI/2;
+ for(let i=0;i<24;i++){let row=Math.floor(i/5),col=i%5;mesh(new THREE.IcosahedronGeometry(.24,1),grape,eshFruit,(col-2)*(.32-row*.035),1.55-row*.24,0);}
+ eshReport=new THREE.Group();root.add(eshReport);eshReport.position.set(0,0,13);
+ for(let i=0;i<5;i++)mesh(new THREE.IcosahedronGeometry(.28,1),i%2?0xb6483b:0x68814d,eshReport,-1+i*.5,1,0);
+}
+// Plains of Moab: open plateau overlooking the Jordan and distant Jericho.
+function buildMoab(){
+ const root=chapterRoot, sand=0xc4a578, clay=0x9b7955, stone=0xb7a88b, blue=0x547c87, cloth=0x53758a, wood=0x79563a;
+ const add=(g,c,x,y,z)=>mesh(g,c,root,x,y,z), b=(w,h,d,c,x,y,z)=>add(box(w,h,d),c,x,y,z);
+ const floor=add(new THREE.CircleGeometry(220,64),sand,0,-.05,0);floor.rotation.x=-Math.PI/2;
+ // Jordan valley and far bank, viewed from the plateau.
+ const river=add(new THREE.PlaneGeometry(13,110),blue,-32,.02,0);river.rotation.x=-Math.PI/2;
+ for(let i=0;i<20;i++){let a=i*TAU/20;let m=add(new THREE.DodecahedronGeometry(1,1),clay,Math.sin(a)*85,0,Math.cos(a)*85);m.scale.set(18,8+(i%4)*3,14);}
+ // A broad council canopy and rows of low tents.
+ for(const x of [-16,16])for(let z=-15;z<=17;z+=8){let t=add(new THREE.CylinderGeometry(0,2.8,2.4,4),cloth,x,1.2,z);t.rotation.y=Math.PI/4;b(1,1.3,.1,wood,x,.65,z+2);chapterObstacles.push({x,z,r:2.2});}
+ for(const x of [-4,4])for(const z of [-20,-14])b(.18,3,.18,wood,x,1.5,z);
+ b(9,.18,7,cloth,0,3,-17);b(7,.15,4,stone,0,.08,-17);
+ const cast=[['Moses',-2,-17,0xd1c3a4],['Elder',2,-16,0x99815f],['Caleb',-5,-14,0x9a7955]];
+ for(const [name,x,z,c] of cast){const h=human({variant:'elder',lod:true,skin:0x9d6b49,tunic:c,long:true,sash:cloth,hair:name==='Moses'?0xc1b5a4:0x594333,beard:0x8a7967,longBeard:name==='Moses'});h.g.position.set(x,0,z);root.add(h.g);chapterCast.push(h);}
+ for(let i=0;i<8;i++){const h=human({variant:'elder',lod:true,skin:0x986a49,tunic:i%2?0x9e845f:0xc2a579,hair:0x594333,beard:0x594333});h.g.position.set((i%2?1:-1)*(6+Math.floor(i/2)*1.3),0,-12+Math.floor(i/2)*2);root.add(h.g);chapterCast.push(h);}
+ // A stone lookout marks the view toward the Jordan.
+ for(let i=0;i<5;i++)add(new THREE.DodecahedronGeometry(.65,0),stone,-22+i*.5,.3,-5);
+}
+// Chapter 4: a compact, navigable Jericho district. The house is built into the wall.
+let rahabCord=null,rahabFlax=null,rahabWindow=null,rahabGuards=[],rahabClock=0,rahabSeen=0;
+function clearRahab(){for(const g of rahabGuards)scene.remove(g.h.g);rahabGuards=[];rahabClock=0;rahabSeen=0;}
+function buildRahab(){
+ clearRahab();const root=chapterRoot, mud=0xb48b60, pale=0xd8b786, stone=0x96704f, wood=0x69442e, dark=0x473225, flax=0xc2a76b;
+ const a=(geo,c,x,y,z)=>mesh(geo,c,root,x,y,z), b=(w,h,d,c,x,y,z)=>a(box(w,h,d),c,x,y,z);
+ const floor=a(new THREE.CircleGeometry(180,48),0xb6a078,0,0,0);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
+ // Hill country beyond the western wall; broad eastern approach.
+ for(let i=0;i<24;i++){let ang=i*TAU/24,r=85+(i%4)*8;let m=a(new THREE.ConeGeometry(15+i%5*3,12+i%4*4,7),stone,Math.sin(ang)*r,3,Math.cos(ang)*r);m.scale.x=1.5;}
+ // The outer wall and its raised parapet, with a house and window facing outside.
+ b(64,5,2,mud,0,2.5,-19);b(64,.35,2.4,pale,0,5,-19);
+ for(let x=-30;x<=30;x+=2.5)b(1.2,.8,2.1,pale,x,5.5,-19);
+ for(let x of [-26,26]){b(5,7,5,stone,x,3.5,-19);b(5.5,.5,5.5,pale,x,7,-19);}
+ // Gate and city street, with mud-brick dwellings and rooftop parapets.
+ b(5,4,.2,dark,0,2,-17.9);b(6,.6,2.5,stone,0,4.4,-19);
+ for(const [x,z] of [[-13,10],[13,9],[-15,-3],[15,-5],[-10,-12],[10,-12]]){
+  b(5,3.2,4,mud,x,1.6,z);b(5.5,.35,4.5,pale,x,3.3,z);b(1.1,1.9,.12,dark,x,.95,z+2.05);
+  b(.8,.65,.12,dark,x+1.5,2.2,z+2.05);b(5,.4,.25,stone,x,3.65,z-2);
+  chapterObstacles.push({x,z,r:2.6});
+ }
+ // Rahab's dwelling, integrated into the wall, with a flat roof and exterior window.
+ b(7,4.2,4,mud,-7,2.1,-17);b(7.6,.35,4.5,pale,-7,4.3,-17);
+ b(1.2,2,.12,dark,-8.7,1,-14.95);b(1.3,1,.15,dark,-5.5,2.8,-14.92);
+ b(7,.35,.3,stone,-7,4.6,-19);b(.3,.35,4,stone,-10.5,4.6,-17);
+ chapterObstacles.push({x:-7,z:-17,r:3.4});
+ rahabCord=new THREE.Group();root.add(rahabCord);rahabCord.position.set(-5.5,0,-14.78);
+ mesh(cyl(.065,.065,2.6,8),0xa51e2d,rahabCord,0,1.5,0);mesh(box(.55,.1,.15),0xb92a36,rahabCord,0,2.8,0);
+ rahabFlax=new THREE.Group();root.add(rahabFlax);rahabFlax.position.set(-7,4.6,-17);
+ for(let i=0;i<12;i++){let m=mesh(box(1.6,.12,.16),flax,rahabFlax,(i%4-1.5)*.35,0,(Math.floor(i/4)-1)*.3);m.rotation.y=.15;}
+ // Market awnings, pottery and baskets along the lane.
+ for(const [x,z] of [[-7,5],[7,1],[-6,-5]]){b(3,.15,2,wood,x,1,z);for(let j=0;j<3;j++)a(new THREE.SphereGeometry(.32,8,6),stone,x-1+j,1.3,z);b(3.5,.12,2.6,0x9b654b,x,2.6,z);for(const dx of [-1.5,1.5])b(.1,2.6,.1,wood,x+dx,1.3,z);}
+ for(let i=0;i<18;i++){const x=-27+(i%9)*6,z=-24-Math.floor(i/9)*5;b(3,2.8,3,mud,x,1.4,z);b(3.3,.25,3.3,pale,x,2.85,z);}
+ // Rope used to lower the scouts is distinct from the scarlet sign.
+ const rope=a(cyl(.045,.045,4.5,8),0x9b8056,-5.05,2.25,-14.65);rope.name='rahab-descent-rope';
+ // Shelters in the hills mark the three nights of concealment.
+ for(const [x,z] of [[-11,-7],[-17,0],[-12,13]]){
+   for(let j=0;j<4;j++){const rock=a(new THREE.DodecahedronGeometry(1.2+j*.22,0),stone,x-2+j*1.3,.6,z-2);rock.scale.y=.8;}
+   const shade=b(3,.12,2,0x856a48,x,.08,z);shade.rotation.y=.2;
+ }
+ rahabCord.visible=false;
+}
+// Ai: terraced hill town, northern approach and concealed western ravine.
+let aiSet=null;
+function buildAi(){
+ const root=chapterRoot, stone=0x99836a, pale=0xc6ad85, dark=0x6e5945, soil=0x9d8864, scrub=0x68774b, wood=0x68492f;
+ const add=(g,c,x,y,z)=>mesh(g,c,root,x,y,z);
+ const floor=add(new THREE.CircleGeometry(190,48),soil,0,0,0);floor.rotation.x=-Math.PI/2;
+ // Broken ridges and terraces, with a clear central approach.
+ for(let i=0;i<22;i++){let a=i*TAU/22,r=65+(i%3)*8;let m=add(new THREE.DodecahedronGeometry(15,1),stone,Math.sin(a)*r,2,Math.cos(a)*r);m.scale.set(1.6,.65+(i%4)*.12,1.1);}
+ for(let side of [-1,1])for(let i=0;i<6;i++){let x=side*(15+(i%2)*3),z=15-i*7;let m=add(new THREE.DodecahedronGeometry(4,1),stone,x,.2,z);m.scale.set(1.3,.55,1.5);chapterObstacles.push({x,z,r:2.5});
+ for(let j=0;j<3;j++){let xx=x+side*(j-1)*1.4;add(cyl(.12,.2,1.5,6),wood,xx,.75,z);let b=add(new THREE.IcosahedronGeometry(1,1),scrub,xx,1.4,z);b.scale.y=.6;}}
+ // Town facade and gate: masonry courses, towers, parapets and rooflines.
+ for(let i=0;i<13;i++){let x=-18+i*3;if(Math.abs(x)<3)continue;add(box(3,4.5,2.5),pale,x,2.25,-29);for(let j=0;j<4;j++)add(box(3.02,.08,2.55),stone,x,.8+j,-29);add(box(3.3,.3,2.9),dark,x,4.6,-29);add(box(.7,.65,.15),dark,x,3,-27.68);}
+ for(let x of [-4,4]){add(box(3,6,4),stone,x,3,-28);add(box(3.5,.4,4.4),pale,x,6,-28);for(let j=-1;j<=1;j++)add(box(.65,.8,.7),pale,x+j,6.5,-26.3);}
+ add(box(6,1,3),pale,0,5,-28);add(box(4,4,.3),wood,0,2,-29);chapterObstacles.push({x:0,z:-29,r:3});
+ for(let i=0;i<7;i++){let x=-12+i*4;add(box(3.4,2.8,3.2),pale,x,1.4,-35-(i%2)*3);add(box(3.8,.25,3.6),dark,x,2.9,-35-(i%2)*3);}
+ // Camp and westward ambush shelter.
+ for(let i=0;i<5;i++){let x=-10+i*5,z=22;let m=add(new THREE.CylinderGeometry(0,2.3,2.3,4),0xbca17b,x,1.15,z);m.rotation.y=Math.PI/4;}
+ aiSet=new THREE.Group();root.add(aiSet);
+ for(let i=0;i<6;i++){let x=-10+(i%3)*2,z=-12-Math.floor(i/3)*2;let m=mesh(new THREE.DodecahedronGeometry(1.2,1),stone,aiSet,x,.5,z);m.scale.y=.6;}
+ chapterCast=['Joshua','Caleb','Elder'].map((name,i)=>{let h=human({variant:'elder',lod:true,skin:0x9d6b49,tunic:[0x84613f,0x795132,0x746650][i],long:true,sash:0x80462e,hair:0x544333,beard:0x675447});root.add(h.g);h.g.position.set(-3+i*3,0,17);return h;});
+}
 function buildChapterSet(id){
- restoreJericho();clearChapterSet();const t=chapterThemes[id];if(!t)return;
+ clearEshActors();restoreJericho();clearChapterSet();const t=chapterThemes[id];if(!t)return;
+ if(id===7){for(const o of jerichoWorld)o.visible=false;chapterRoot.visible=true;chapterSet=id;buildAi();return;}
+ if(id===5){for(const o of jerichoWorld)o.visible=false;chapterRoot.visible=true;chapterSet=id;buildJordan();return;}
+ if(id===4){for(const o of jerichoWorld)o.visible=false;chapterRoot.visible=true;chapterSet=id;buildRahab();return;}
+ if(id===3){for(const o of jerichoWorld)o.visible=false;chapterRoot.visible=true;chapterSet=id;buildMoab();return;}
+ if(id===2){for(const o of jerichoWorld)o.visible=false;chapterRoot.visible=true;chapterSet=id;buildEshcol();return;}
  if(id===1){for(const o of jerichoWorld)o.visible=false;chapterRoot.visible=true;chapterSet=id;buildRephidim();return;}
  for(const o of jerichoWorld)o.visible=false;chapterRoot.visible=true;chapterSet=id;
  const root=chapterRoot;const floor=mesh(new THREE.CircleGeometry(220,48),t.ground,root);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
@@ -1111,7 +1271,7 @@ function chapterSelect(){const max=Math.max(1,Number(store.get('joshua.unlock'))
 // Battles and named antagonists are dramatizations, not additional scripture.
 const missions={
 1:[['walk','Arrival at Rephidim','Lead the weary people into camp. There is no water here.'],['talk','The people thirst','Hear the people complain to Moses about the lack of water.'],['water','Water from the rock','Follow Moses and the elders to the rock at Horeb.'],['talk','Amalek approaches','Moses calls Joshua to choose men for the battle.'],['fight','Battle of Rephidim','Lead the chosen men against Amalek while Moses stands on the hill.'],['boss','The final resistance','Overcome the last enemy commander (fictional gameplay encounter).'],['walk','Return to Moses','Return after the victory and hear the Lord’s instruction.'],['talk','The Lord is my banner','Moses builds an altar and names it The Lord Is My Banner.']],
-2:[['walk','Survey the valley','The scouts examine the land of Canaan.'],['walk','Gather the fruit','Caleb points toward the valley of Eshcol.'],['fight','Evade the patrol','Clear a path back to the camp.'],['talk','Report to the assembly','Joshua and Caleb urge the people to trust the promise.']],
+2:[['talk','The twelve are chosen','Moses appoints one leader from each tribe to explore Canaan.'],['walk','Enter the Negev','Travel through the southern country with Caleb and the scouts.'],['walk','The hills of Hebron','Survey the hill country and observe the settlements from a distance.'],['walk','The valley of Eshcol','Reach the vineyards and gather fruit from the land.'],['walk','The great cluster','Carry the cluster on a pole with Caleb and return toward Kadesh.'],['talk','The report','Show the fruit to Moses, Aaron and the assembly after forty days.'],['talk','Joshua and Caleb','Stand with Caleb against the fearful report.'],['walk','The wilderness years','Witness the consequence of the people’s refusal and the promise to Joshua and Caleb.']],
 3:[['talk','Moses’ commission','Moses calls Joshua before the elders.'],['walk','Gather the officers','Prepare the people for the crossing.'],['talk','The river camp','Joshua receives the charge to lead Israel.']],
 4:[['walk','Enter Jericho','The scouts approach Rahab’s house.'],['talk','Rahab’s shelter','Rahab hides the scouts and asks them to spare her family.'],['fight','Escape the patrol','Reach safety beyond the city.'],['walk','Return to Joshua','Bring back the report.']],
 5:[['talk','The ark leads','The priests carry the ark toward the Jordan.'],['walk','Cross the Jordan','Follow the path across the riverbed.'],['walk','Gather memorial stones','Carry the memory of the crossing to Gilgal.'],['talk','Memorial at Gilgal','Twelve stones mark the crossing.']],
@@ -1124,10 +1284,30 @@ const missions={
 13:[['walk','Gather at Shiloh','The tribes assemble at the sanctuary.'],['talk','Tribal reports','The representatives present their accounts.'],['walk','Survey the land','Visit the boundary marker.'],['talk','The allotments','The land is apportioned among the tribes.']],
 14:[['walk','Journey to Shechem','The tribes gather before the aged Joshua.'],['talk','Joshua’s address','Joshua recalls the journey of Israel.'],['talk','Choose whom to serve','The people answer the call to covenant.'],['walk','The witness stone','A stone is set up as a witness.']]
 };
+missions[3]=[
+ ['talk','Moses gathers Israel','Hear Moses address the people on the plains of Moab.'],
+ ['walk','The charge to Joshua','Approach Moses before the assembly.'],
+ ['talk','The commission','Receive the charge to lead Israel across the Jordan.'],
+ ['walk','The tent of meeting','Witness the commissioning at the tent of meeting.'],
+ ['walk','Mount Nebo','Witness Moses’ final view of the promised land.'],
+ ['talk','Thirty days of mourning','Gather with Israel after Moses dies.'],
+ ['talk','The Lord speaks to Joshua','Receive the command to cross the Jordan and keep the law.'],
+ ['walk','Prepare the people','Visit the officers and prepare provisions for the crossing.'],
+ ['talk','The tribes answer','The eastern tribes pledge to stand with Joshua.']
+];
 // Additional story beats are playable visits, not automatic dialogue skips.
 missions[2].splice(2,0,['walk','The fortified cities','Observe the cities from the ridge before returning.']);
-missions[3].splice(2,0,['walk','The farewell','Walk with the elders toward the river camp.']);
-missions[4].splice(3,0,['boss','Patrol captain','Escape the city patrol and protect the scouts.']);
+
+missions[4]=[
+ ['talk','The secret commission','Joshua sends two scouts from Shittim to examine Jericho.'],
+ ['walk','Approach the city','Travel with the scouts toward the fortified city.'],
+ ['walk','Through the streets','Avoid the king’s patrols and reach Rahab’s house.'],
+ ['talk','Hidden on the roof','Rahab conceals the scouts beneath the drying flax.'],
+ ['talk','Rahab’s request','Rahab speaks of the Lord and asks for mercy for her household.'],
+ ['walk','The scarlet cord','Receive the sign and descend through the window.'],
+ ['walk','Three days in the hills','Hide in the hill country until the pursuers return.'],
+ ['talk','The scouts’ report','Return to Joshua and report what happened.']
+];
 missions[5].splice(2,0,['walk','The priests stand firm','Pass the priests carrying the ark in the riverbed.']);
 missions[8].splice(2,0,['walk','The two mountains','Pass between the assembled tribes.']);
 missions[9].splice(2,0,['talk','The discovery','The council learns that the visitors came from nearby Gibeon.']);
@@ -1135,6 +1315,17 @@ missions[13].splice(2,0,['talk','The eastern tribes','The eastern tribes explain
 missions[14].splice(2,0,['talk','The assembly responds','The people answer Joshua before the covenant is renewed.']);
 // Campaign production pass: authored route patterns, camera grammar and encounter rules.
 // All coordinates are local to each chapter set; no external model assets are needed.
+missions[5]=[
+ ['talk','Prepare provisions','Joshua orders the officers to prepare the people.'],
+ ['talk','Consecrate yourselves','The priests take up the ark before the people.'],
+ ['walk','The river stops','Follow the priests to the water’s edge.'],
+ ['walk','The priests stand firm','Cross the dry riverbed beside the ark.'],
+ ['walk','All Israel crosses','Reach the western bank with the people.'],
+ ['walk','Twelve stones','Collect a stone from the riverbed for each tribe.'],
+ ['walk','Memorial at Gilgal','Carry the stones to the camp at Gilgal.'],
+ ['talk','The waters return','The priests leave the river and the waters return.'],
+ ['talk','Passover at Gilgal','Israel keeps the Passover and eats the produce of the land.']
+];
 const chapterPlans={
 1:{shots:[[-18,7,15],[0,10,-22],[12,4,6]],route:[[-8,12],[0,3],[0,-15]],theme:0xe3a15b,mechanic:'reinforcements'},
 2:{shots:[[18,8,12],[-12,5,-12],[8,3,4]],route:[[-10,8],[8,-4],[0,-15]],theme:0x8ed079},
@@ -1156,7 +1347,7 @@ function routeClear(){routeStep=0;routePoints=[];routeHold=0;if(routeFx){scene.r
 function routeBegin(m){
  routeClear();const plan=chapterPlans[campaign.id];
  const base=plan.route,offset=campaign.stage%base.length;
- if(campaign.id===1){const paths=[[[0,18],[0,8],[0,-5]],[[0,-13]],[[5,-20]],[[0,-19]],[],[],[[0,-19]],[[0,-16]]];routePoints=paths[campaign.stage]||[[0,-15]];}else{
+ if(campaign.id===7){routePoints=aiPaths[campaign.stage];}else if(campaign.id===5){const paths=[[[0,18]],[[0,15]],[[0,10]],[[0,5],[0,0],[0,-8]],[[0,-14],[0,-19]],[[-4,-5],[-2,-5],[0,-5],[2,-5],[4,-5],[4,-2],[2,-2],[0,-2],[-2,-2],[-4,-2],[-4,1],[-2,1]],[[0,-15],[7,-22]],[[0,-15]],[[7,-22],[11,-22]]];routePoints=paths[campaign.stage];}else if(campaign.id===4){const paths=[[[0,15]],[[0,10],[0,4]],[[0,3],[-3,-5],[-7,-12]],[[-7,-16]],[[-7,-16]],[[-5.5,-12]],[[-11,-7],[-17,0],[-12,13]],[[0,18]]];routePoints=paths[campaign.stage]||[[0,18]];}else if(campaign.id===3){const paths=[[[0,-10]],[[0,-15]],[[0,-15]],[[0,-18]],[[0,-20],[-22,-5]],[[0,-10]],[[0,-15]],[[0,5],[0,15]],[[0,-10]]];routePoints=paths[campaign.stage]||[[0,-10]];}else if(campaign.id===2){const paths=[[[0,17]],[[0,7],[0,-4],[0,-17]],[[0,-17],[4,-23]],[[4,-23],[0,-17]],[[0,-12],[0,-19]],[[0,-16],[0,-3],[0,13]],[[0,15]],[[0,15]],[[0,15],[0,4]]];routePoints=paths[campaign.stage]||[[0,15]];}else if(campaign.id===1){const paths=[[[0,18],[0,8],[0,-5]],[[0,-13]],[[3,-16],[6,-18]],[[0,-19]],[],[],[[0,-19]],[[-3,-16]]];routePoints=paths[campaign.stage]||[[0,-15]];}else{
  // Dialogue is an approach plus a second observation point; travel has three stops.
  const count=m[0]==='talk'?2:3;
  for(let i=0;i<count;i++)routePoints.push(base[(offset+i)%base.length]);}
@@ -1164,9 +1355,191 @@ function routeBegin(m){
  routeFx.rotation.x=-Math.PI/2;scene.add(routeFx);routeMark(m);
 }
 function routeMark(m){const [x,z]=routePoints[routeStep];beacon.position.set(x,7,z);beacon.visible=true;routeFx.position.set(x,.18,z);obj(m[1]+' · '+(m[0]==='talk'?'Gather at the council':'Follow the route')+' ('+(routeStep+1)+'/'+routePoints.length+')');}
+function eshStartPatrol(){
+ // Guards are non-combat scouts of the land. Detection returns the player to cover.
+ const defs=[[-5,-8,0], [5,-15,1.8],[-4,-22,3.5]];
+ for(const [x,z,phase] of defs){const h=human({variant:'soldier',lod:true,skin:0x946341,tunic:0x866246,armor:0x625749,helmet:0x716653,spear:true,hair:0x34251c});scene.add(h.g);h.g.position.set(x,0,z);eshGuards.push({h,x,z,phase});}
+}
+function eshCarryStart(){
+ if(eshCollected)return;eshCollected=true;
+ if(eshFruit)eshFruit.visible=false;
+ // A light pole and bunch follow Joshua; Caleb walks alongside as the second bearer.
+ eshCarry=new THREE.Group();hero.g.add(eshCarry);eshCarry.position.set(0,1.55,.05);
+ const pole=mesh(cyl(.07,.07,3.3,8),0x795238,eshCarry,0,0,0);pole.rotation.z=Math.PI/2;
+ for(let i=0;i<20;i++){let row=Math.floor(i/5),col=i%5;mesh(new THREE.IcosahedronGeometry(.19,1),0x67436e,eshCarry,(col-2)*(.27-row*.035),-.2-row*.19,0);}
+ for(let i=0;i<3;i++)mesh(new THREE.IcosahedronGeometry(.18,1),i===1?0xb34439:0x738447,eshCarry,.7+i*.25,-.15,0);
+ cap('Fruit gathered. Carry the cluster back with Caleb.',3);
+}
+function eshPatrolTick(dt){
+ if(!eshGuards.length)return;eshPatrolClock+=dt;let seen=false;
+ for(const g of eshGuards){const a=eshPatrolClock*.55+g.phase,p=g.h.g.position;
+  p.set(g.x+Math.sin(a)*2,0,g.z+Math.cos(a)*1.1);
+  const facing=Math.atan2(Math.cos(a)*2,-Math.sin(a)*1.1);g.h.g.rotation.y=facing;
+  animate(g.h,dt,.45,null,false,time);
+  const dx=P.pos.x-p.x,dz=P.pos.z-p.z,d=Math.hypot(dx,dz);
+  if(d<5&&Math.abs(angDiff(Math.atan2(dx,dz),facing))<.75)seen=true;
+ }
+ eshSeen=seen?eshSeen+dt:Math.max(0,eshSeen-dt*2);
+ if(eshSeen>.65){P.pos.set(0,0,-10);P.y=0;P.vy=0;P.act=null;eshSeen=0;routeStep=0;routeHold=0;routeMark(director);cap('Patrol spotted you. Return to cover and try again.',3);}
+}
+function rahabPatrolStart(){
+ clearRahab();for(const [x,z,phase] of [[-3,5,0],[4,-2,2],[-2,-9,4]]){
+ const h=human({variant:'soldier',lod:true,skin:0x946341,tunic:0x783b38,armor:0x746451,helmet:0x786e5b,spear:true,hair:0x302016});scene.add(h.g);rahabGuards.push({h,x,z,phase});}
+}
+function rahabPatrolTick(dt){
+ rahabClock+=dt;let seen=false;
+ for(const g of rahabGuards){const a=rahabClock*.5+g.phase,p=g.h.g.position;
+ p.set(g.x+Math.sin(a)*1.5,0,g.z+Math.cos(a)*1.2);const f=Math.atan2(Math.cos(a)*1.5,-Math.sin(a)*1.2);g.h.g.rotation.y=f;animate(g.h,dt,.4,null,false,time);
+ const dx=P.pos.x-p.x,dz=P.pos.z-p.z;if(Math.hypot(dx,dz)<4.6&&Math.abs(angDiff(Math.atan2(dx,dz),f))<.72)seen=true;
+ }
+ rahabSeen=seen?rahabSeen+dt:Math.max(0,rahabSeen-dt*2);
+ if(rahabSeen>.65){P.pos.set(0,0,10);P.y=0;P.vy=0;P.act=null;rahabSeen=0;routeStep=0;routeHold=0;routeMark(director);cap('The patrol noticed you. Return to cover.',3);}
+}
+const rahabDialogue=[
+ [['Joshua','Go and examine the land, especially Jericho.'],['Narrator','Two scouts leave Shittim in secret. (Joshua 2:1)']],
+ [['Narrator','The scouts approach Jericho and enter the house of Rahab.'],['Scout','We must learn what we can without drawing attention.']],
+ [['Narrator','News of the scouts reaches the king of Jericho.'],['Scout','The king’s men are searching. Reach Rahab’s house.']],
+ [['Narrator','Rahab hides the men beneath flax laid out on her roof.'],['Rahab','Stay here. I will send the searchers away.'],['Narrator','The king’s men pursue them toward the Jordan. The gate is shut.']],
+ [['Rahab','I know the Lord has given you this land. We have heard how he dried the sea before you.'],['Rahab','Please spare my father, mother, brothers and sisters. Give me a sure sign.'],['Scout','We will deal faithfully with your household if you keep our mission secret.']],
+ [['Scout','Tie this scarlet cord in the window and gather your household inside.'],['Narrator','Rahab lowers the scouts through the window by a rope.'],['Rahab','Go into the hills and hide for three days.']],
+ [['Narrator','The scouts remain in the hill country for three days.'],['Narrator','The pursuers search in vain and return to the city.']],
+ [['Narrator','The two scouts cross back and tell Joshua all that happened.'],['Scout','The Lord has given the land into our hands. Its people are afraid.']]
+];
+missions[7]=[
+ ['talk','The scouts return','Scouts report that Ai is small. Joshua sends a force against the city.'],
+ ['walk','The first retreat','Withdraw from the city to the camp as the first assault fails.'],
+ ['talk','Joshua before the ark','Joshua and the elders mourn before the Lord.'],
+ ['talk','The matter of Achan','Achan confesses taking forbidden goods; Israel confronts the breach.'],
+ ['walk','Set the ambush','Move to the concealed western position behind Ai.'],
+ ['walk','The feigned retreat','Draw the defenders away from the city, then escape to the northern ridge.'],
+ ['walk','The signal','Return to the ambush position and give the signal.'],
+ ['walk','The capture of Ai','Lead the second advance against the city commander.'],
+ ['talk','The aftermath','Return to the camp after the capture of Ai.']
+];
+const aiDialogue=[
+ [['Narrator','Joshua sends scouts from Jericho to Ai, near Beth-aven.'],['Scout','Send only two or three thousand men; the city is small.']],
+ [['Narrator','The men of Ai pursue Israel down the slope.'],['Joshua','Fall back to the camp.']],
+ [['Narrator','Joshua tears his clothes and falls before the ark with the elders.'],['Joshua','Why have we been brought across the Jordan?'],['The Lord','Israel has sinned. Rise and consecrate the people.']],
+ [['Narrator','The tribes are brought forward, and Achan is identified.'],['Achan','I have sinned. I saw a robe, silver and gold, and took them.'],['Narrator','The goods are recovered; the account describes judgment in the valley of Achor.']],
+ [['The Lord','Do not fear. Take the fighting men and set an ambush behind the city.'],['Joshua','We will approach from the north. The hidden force waits to the west.']],
+ [['Narrator','The defenders come out, thinking Israel is fleeing as before.'],['Joshua','Draw them away from the city.']],
+ [['Joshua','Raise the javelin toward Ai.'],['Narrator','The ambush rises and enters the city. Smoke rises behind the defenders.']],
+ [['Narrator','Israel turns back as the ambush enters Ai.'],['Joshua','Advance together.']],
+ [['Narrator','The king of Ai is captured. Joshua marks the victory with a heap of stones at the gate.'],['Joshua','Gather the people.']]
+];
+// Ai: visible tactical formations, pursuit and city capture.
+let aiActors=[],aiFX=null,aiPhase=0,aiClock=0,aiStones=null;
+function aiClear(){
+ for(const a of aiActors)scene.remove(a.h.g);aiActors=[];
+ if(aiFX){scene.remove(aiFX);aiFX.traverse(o=>{if(o.geometry)o.geometry.dispose();});aiFX=null;}
+ aiPhase=0;aiClock=0;aiStones=null;
+}
+function aiSetup(stage){
+ aiClear();if(campaign.id!==7)return;
+ aiFX=new THREE.Group();scene.add(aiFX);
+ const add=(x,z,side)=>{const h=human({variant:'soldier',lod:true,skin:0x986447,tunic:side?0x85633c:0x8b3d35,armor:0x645b4e,helmet:0x716653,spear:true,hair:0x35271c});scene.add(h.g);h.g.position.set(x,0,z);aiActors.push({h,x,z,side});};
+ if(stage===4||stage===5||stage===6||stage===7){
+  for(let i=0;i<6;i++)add(-11+(i%3)*1.6,-13-Math.floor(i/3)*1.5,true);
+  if(stage===5||stage===6)for(let i=0;i<5;i++)add(-4+i*2,-24,false);
+  if(stage===6){
+   const shaft=mesh(cyl(.045,.06,2.6,8),0x795438,aiFX,-9,1.3,-13);
+   mesh(new THREE.ConeGeometry(.16,.45,6),0xaaa69b,aiFX,-9,2.75,-13);
+  }
+  if(stage===7){
+   // Smoke and flame mark the captured gate, without blocking the approach.
+   for(let i=0;i<12;i++){let m=mesh(new THREE.IcosahedronGeometry(.45+(i%3)*.18,0),i%2?0xe59038:0xa84c2b,aiFX,-3+(i%6)*1.2,1+(i%3)*.45,-26);}
+   for(let i=0;i<8;i++){let m=mesh(new THREE.IcosahedronGeometry(.7,1),0x665d54,aiFX,-3+(i%4)*2,3+(i%3),-27);}
+  }
+ }
+  if(stage===8){
+   aiStones=new THREE.Group();aiFX.add(aiStones);aiStones.position.set(0,0,-23);
+   for(let i=0;i<12;i++){const a=i*2.4;const r=.25+Math.floor(i/5)*.22;const m=mesh(new THREE.DodecahedronGeometry(.48,0),0x9a8769,aiStones,Math.cos(a)*r,.24+Math.floor(i/5)*.32,Math.sin(a)*r);m.visible=false;}
+ }
+}
+function aiTick(dt){
+ if(!aiFX)return;aiClock+=dt;
+ for(let i=0;i<aiActors.length;i++){
+  const a=aiActors[i],p=a.h.g.position;
+  if(campaign.stage===5&&!a.side){
+   const t=Math.min(1,routeStep/3),targetZ=-24+43*t;
+   p.z+=Math.max(-dt*3,Math.min(dt*3,targetZ-p.z));p.x=a.x+Math.sin(aiClock+i)*.25;
+   a.h.g.rotation.y=0;animate(a.h,dt,.65,null,false,time);
+  }else if(campaign.stage===6&&a.side){
+   if(routeStep>=1){p.z-=dt*2;p.x+=dt*.5;}
+   animate(a.h,dt,routeStep>=1?.6:0,null,false,time);
+  }else animate(a.h,dt,0,null,false,time);
+ }
+ if(campaign.stage===7)aiFX.children.forEach((m,i)=>{m.rotation.y+=dt*.4;m.position.y+=Math.sin(aiClock*2+i)*dt*.12;});
+}
+const aiPaths=[[[0,15]],[[0,8],[0,18],[0,23]],[[0,17]],[[0,15]],[[-8,10],[-9,-3],[-9,-13]],[[0,-14],[0,-4],[3,7],[0,19]],[[-9,-13],[0,-19]],[[-7,-13],[0,-19],[0,-25],[0,-19]],[[0,19],[0,-23],[0,19]]];
+let rahabHideTime=0,rahabHideStage=0;
 function routeTick(dt,m){
+ if(campaign.id===4&&campaign.stage===2){rahabPatrolTick(dt);}
+ if(campaign.id===2&&campaign.stage===2)eshPatrolTick(dt);
+ if(campaign.id===2&&campaign.stage===4&&routeStep===1&&!eshCollected)eshCarryStart();
+ if(campaign.id===2&&campaign.stage===5&&eshCarry){const p=P.pos;const h=chapterCast[2];if(h){h.g.position.set(p.x+2,0,p.z);h.g.rotation.y=P.face;animate(h,dt,.55,null,false,time);}}
+
  if(!routePoints.length)return false;
- const [x,z]=routePoints[routeStep];routeFx.scale.setScalar(1.5+.2*Math.sin(time*3));
+ if(campaign.id===5&&campaign.stage===5){const [x,z]=routePoints[routeStep];if(Math.hypot(P.pos.x-x,P.pos.z-z)<2.7){routeHold+=dt;if(routeHold>=1.2){routeHold=0;routeStep++;jordanStoneCount=routeStep;if(jordan&&jordan.stones.children[routeStep-1])jordan.stones.children[routeStep-1].visible=false;if(!jordanCarry){jordanCarry=new THREE.Group();hero.g.add(jordanCarry);jordanCarry.position.set(0,1.15,.3);mesh(new THREE.DodecahedronGeometry(.35,0),0x927b58,jordanCarry,0,0,0);}cap('Stone '+routeStep+'/12 collected for the memorial.',2);if(routeStep>=routePoints.length){routeClear();advanceMission();return true;}routeMark(m);}}else routeHold=0;return false;}
+ if(campaign.id===5&&campaign.stage===6&&jordan&&routeStep===1){
+  const near=Math.hypot(P.pos.x-7,P.pos.z+22)<2.7;
+  if(!near){routeHold=0;obj('Build the memorial · Return to the Gilgal site');return false;}
+  routeHold+=dt;const n=Math.min(12,Math.floor(routeHold/.45));
+  jordan.memorial.visible=true;for(let i=0;i<12;i++)jordan.memorial.children[i].visible=i<n;
+  obj('Build the memorial · Stones placed '+n+'/12');
+  if(n===12){jordanCarryClear();routeClear();advanceMission();return true;}return false;
+ }
+ const [x,z]=routePoints[routeStep];
+ if(campaign.id===7&&campaign.stage===7){
+  const near=Math.hypot(P.pos.x-x,P.pos.z-z)<2.7;
+  const labels=['Rally the ambush force','Secure the city gate','Clear the inner approach','Rejoin Joshua’s army'];
+  if(aiPhase!==1&&aiPhase!==3)obj(labels[routeStep]+' · '+(routeStep+1)+'/4');
+  if(aiPhase===1){
+   if(enemies.some(e=>!e.dead))return false;
+   clearEnemies();aiPhase=2;cap('The gate is secured. Enter the city.',3);routeMark(m);
+  }
+  if(aiPhase===3){
+   if(enemies.some(e=>!e.dead))return false;
+   clearEnemies();aiPhase=4;cap('The inner approach is secure.',3);routeMark(m);
+  }
+  if(!near){routeHold=0;return false;}
+  routeHold+=dt;if(routeHold<.6)return false;routeHold=0;
+  if(routeStep===0){routeStep++;aiPhase=1;for(let i=0;i<4;i++)spawn(-4+i*2,-22,false);cap('Gate defenders · Secure the approach',3);obj('Defeat the gate defenders');return false;}
+  if(routeStep===1){routeStep++;aiPhase=3;for(let i=0;i<3;i++)spawn(-4+i*4,-26,false);cap('The king of Ai stands at the inner approach.',3);const b=spawn(0,-24,true);boss=b;b.title='King of Ai';b.style=7;P.lock=b;obj('Defeat the king and his defenders');return false;}
+  if(routeStep===2){routeStep++;aiPhase=5;routeMark(m);return false;}
+  routeClear();advanceMission();return true;
+ }
+ if(campaign.id===7&&campaign.stage===8){
+  if(routeStep===1&&aiStones){
+   if(Math.hypot(P.pos.x-x,P.pos.z-z)>2.7){routeHold=0;obj('Return to the gate to build the memorial');return false;}
+   routeHold+=dt;const n=Math.min(12,Math.floor(routeHold/.35));
+   aiStones.children.forEach((m,i)=>m.visible=i<n);obj('Raise the stone heap · '+n+'/12');
+   if(n===12){routeHold=0;routeStep++;cap('The stone heap is raised at the gate.',3);routeMark(m);}return false;
+  }
+ }
+ if(campaign.id===7&&campaign.stage===5){
+  const near=Math.hypot(P.pos.x-x,P.pos.z-z)<2.7;
+  obj('Feigned retreat · Lead the defenders north ('+(routeStep+1)+'/4)');
+  if(near){routeStep++;cap(routeStep===4?'The defenders have left Ai.':'The defenders follow the retreat.',2);if(routeStep>=routePoints.length){routeClear();advanceMission();return true;}routeMark(m);}return false;
+ }
+ if(campaign.id===7&&campaign.stage===6){
+  if(Math.hypot(P.pos.x-x,P.pos.z-z)<2.7){routeHold+=dt;obj('Signal the ambush · '+Math.max(0,Math.ceil(2-routeHold))+'s');if(routeHold>=2){routeHold=0;routeStep++;horn(.8);cap(routeStep===1?'Joshua raises the javelin. The ambush enters Ai!':'The signal is answered. Advance!',3);if(routeStep>=routePoints.length){routeClear();advanceMission();return true;}routeMark(m);}}else routeHold=0;return false;
+ }
+ if(campaign.id===4&&campaign.stage===3){
+  if(Math.hypot(P.pos.x-x,P.pos.z-z)<1.7){routeHold+=dt;obj('Hide beneath the flax · '+Math.max(0,Math.ceil(3-routeHold))+'s');
+   if(routeHold>=3){routeClear();advanceMission();return true;}}
+  else {routeHold=0;obj('Reach the flax on Rahab’s roof');}return false;
+ }
+ if(campaign.id===4&&campaign.stage===6){
+  // Three successive shelters, each requiring a full night of concealment.
+  const near=Math.hypot(P.pos.x-x,P.pos.z-z)<2.7;
+  if(!near){rahabHideTime=0;obj('Find shelter for night '+(routeStep+1)+'/3');return false;}
+  rahabHideTime+=dt;obj('Hide in the hills · Night '+(routeStep+1)+'/3 · '+Math.max(0,Math.ceil(4-rahabHideTime))+'s');
+  if(rahabHideTime<4)return false;
+  rahabHideTime=0;routeStep++;cap('Night '+routeStep+' passed. The pursuers search in vain.',2);
+  if(routeStep>=routePoints.length){routeClear();advanceMission();return true;}routeMark(m);return false;
+ }
+ routeFx.scale.setScalar(1.5+.2*Math.sin(time*3));
  if(Math.hypot(P.pos.x-x,P.pos.z-z)<2.7){routeHold+=dt;if(routeHold>.45){routeHold=0;routeStep++;if(routeStep>=routePoints.length){routeClear();advanceMission();return true;}routeMark(m);}}
  else routeHold=0;return false;
 }
@@ -1236,7 +1609,9 @@ function bossTechnique(e,dt,d,toP){
  return false;
 }
 function startChapter(id,stage=0){
- close();routeClear();director=null;sceneShot=null;missionWait=0;if(id===6){newGame();return}if(!chapterThemes[id])return mainMenu();
+ aiClear();
+ clearRahab();
+ close();routeClear();director=null;sceneShot=null;missionWait=0;if(id===6){close();startOpening();return}if(!chapterThemes[id])return mainMenu();
  buildChapterSet(id);campaign={id,stage:Math.max(0,Math.min((missions[id]||[]).length-1,Number(stage)||0)),t:0};
  gameMode='campaign';caleb.g.visible=id!==1;phase='battle';seq=null;fading=null;paused=false;big();clearEnemies();procession.visible=false;rahab.g.visible=false;setSky(chapterThemes[id].sky);
  stats={time:0,taken:0,combo:0,kills:0,falls:0};P.cg=0;resetPlayer(0,25,Math.PI);caleb.g.position.set(3,0,25);hudMode('battle');
@@ -1258,6 +1633,17 @@ const sceneDirection={
  13:[0,-14,9,3,'The tribes gather at Shiloh to hear their allotments.'],
  14:[5,-16,10,4,'Joshua gathers the people at Shechem.']
 };
+// Scripted paraphrases, not verbatim Bible quotations. Each beat is shown in its own shot.
+const rephidimDialogue=[
+ [['Narrator','From the wilderness of Sin, Israel camps at Rephidim.'],['Israelite','There is no water here for the people to drink.']],
+ [['People','Give us water to drink!'],['Moses','Why do you quarrel with me? Why test the Lord?'],['Moses','What shall I do with this people?']],
+ [['The Lord','Take the elders and the staff with which you struck the Nile.'],['The Lord','I will stand before you at the rock at Horeb. Strike the rock, and water will come out.'],['Narrator','Moses strikes the rock before the elders. Water flows.']],
+ [['Narrator','Amalek comes and fights against Israel at Rephidim.'],['Moses','Choose men for us and go out to fight Amalek. Tomorrow I will stand on the hill with the staff of God.'],['Joshua','I will gather the men.']],
+ [['Narrator','Joshua fights Amalek. Moses, Aaron and Hur go up the hill.'],['Narrator','When Moses raises his hands, Israel prevails; when he lowers them, Amalek prevails.']],
+ [['Narrator','Moses grows weary. Aaron and Hur place a stone beneath him.'],['Narrator','They support his hands, one on each side, until sunset.']],
+ [['Narrator','Joshua overcomes Amalek and his people.'],['The Lord','Write this as a memorial and recount it to Joshua.']],
+ [['Narrator','Moses builds an altar and names it The Lord Is My Banner.'],['Moses','The Lord Is My Banner.']]
+];
 const rephidimScenes=[
  ['Exodus 17:1','Israel travels from the wilderness of Sin and camps at Rephidim. There is no water to drink.'],
  ['Exodus 17:2–4','The people quarrel with Moses. He cries to the Lord for help.'],
@@ -1268,26 +1654,103 @@ const rephidimScenes=[
  ['Exodus 17:13–14','Joshua defeats Amalek. The Lord tells Moses to record the event and recount it to Joshua.'],
  ['Exodus 17:15–16','Moses builds an altar and calls it The Lord Is My Banner.']
 ];
-let rephWater=null,rephAltar=null,rephWave=0;
+// Numbers 13–14: paraphrased dialogue; camera scenes are dramatized.
+const eshDialogue=[
+ [['Narrator','The Lord tells Moses to send a leader from each tribe to explore Canaan.'],['Moses','Go through the Negev and into the hill country. Bring back some of the fruit.'],['Narrator','Moses names Hoshea son of Nun Joshua.']],
+ [['Narrator','The twelve go up through the Negev to explore the land.'],['Caleb','Let us see what the land is like.']],
+ [['Narrator','At Hebron they see the descendants of Anak.'],['Scout','The cities are large and fortified.'],['Joshua','Remember what we have seen.']],
+ [['Narrator','In the valley of Eshcol they cut a branch bearing a single cluster of grapes.'],['Caleb','Take the fruit back with us.'],['Narrator','They also gather figs and pomegranates.']],
+ [['Narrator','Two men carry the cluster on a pole. After forty days the scouts return to Kadesh.'],['Joshua','We must bring the report to Moses and the people.']],
+ [['Narrator','The scouts show the fruit to Moses, Aaron and the congregation.'],['Scout','The land is fruitful, but its people are strong and its cities fortified.'],['Narrator','The people become afraid.']],
+ [['Caleb','Let us go up and take the land. We are able to do it.'],['Joshua','Do not rebel against the Lord. Do not fear the people of the land.'],['Narrator','The congregation refuses to listen.']],
+ [['Narrator','The Lord declares that the people will wander for forty years, one year for each day of the exploration.'],['Narrator','Joshua and Caleb are spared. The people mourn, and the journey turns back toward the wilderness.']]
+];
+eshDialogue.splice(2,0,[['Narrator','The scouts watch the fortified settlements from a ridge.'],['Joshua','Keep out of sight and remember the way.']]);
+const moabDialogue=[
+ [['Narrator','Israel is gathered in the plains of Moab.'],['Moses','I am one hundred and twenty years old. I cannot lead you across the Jordan.']],
+ [['Narrator','Moses summons Joshua before all Israel.'],['Moses','Be strong and courageous. You will lead this people into the land promised to their ancestors.']],
+ [['Moses','The Lord goes before you. Do not be afraid.'],['Narrator','Moses lays his hands on Joshua, who is filled with wisdom.']],
+ [['Narrator','At the tent of meeting the Lord commissions Joshua.'],['The Lord','Be courageous, for you will bring Israel into the land I promised.']],
+ [['Narrator','Moses climbs Mount Nebo. The Lord shows him the land, but he will not cross the Jordan.'],['Narrator','Moses dies in Moab. His burial place is unknown.']],
+ [['Narrator','Israel mourns Moses for thirty days.'],['Narrator','The days of mourning come to an end.']],
+ [['The Lord','Moses has died. Now arise and cross the Jordan with all the people.'],['The Lord','Keep the law before you, and be strong and courageous.']],
+ [['Joshua','Prepare provisions. In three days you will cross the Jordan.'],['Narrator','The officers carry the command through the camp.']],
+ [['Narrator','The tribes east of the Jordan promise to help their brothers.'],['Joshua','The Lord your God is with you.']]
+];
+let rephWater=null,rephAltar=null,rephStaff=null,rephSeat=null,rephWave=0,rephSupport=0,rephSupportLast=-1;
 function rephScene(){return gameMode==='campaign'&&campaign.id===1;}
 function sceneStart(title,line){
  if(rephScene()){const b=rephidimScenes[campaign.stage];if(b){title=b[0]+' · '+title;line=b[1];}
  if(rephWater)rephWater.visible=campaign.stage>=3;
  if(rephAltar)rephAltar.visible=campaign.stage>=7;
+ if(rephSeat)rephSeat.visible=campaign.stage===5;
  }
 
  const d=sceneDirection[campaign.id]||[0,-15,9,3,''];
- sceneShot={t:0,title,line,origin:P.pos.clone(),cast:chapterCast[0]||null,stage:campaign.stage,dir:d};
+ sceneShot={t:0,title,line,origin:P.pos.clone(),cast:chapterCast[0]||null,stage:campaign.stage,dir:d,dialogueIndex:-1};
  hudMode('none');cap(title+' — '+line,5);missionWait=0;
 }
 function sceneTick(dt){
  const s=sceneShot;if(!s)return false;s.t+=dt;
  const plan=chapterPlans[campaign.id], [x,z,wide,high]=s.dir;
- const k=Math.min(1,s.t/(rephScene()?9:6.4)),p=s.cast?s.cast.g.position:P.pos;
+ const beats=campaign.id===7?aiDialogue[campaign.stage]:campaign.id===5?jordanDialogue[campaign.stage]:rephScene()?rephidimDialogue[campaign.stage]:campaign.id===2?eshDialogue[campaign.stage]:campaign.id===3?moabDialogue[campaign.stage]:campaign.id===4?rahabDialogue[campaign.stage]:null;
+ const duration=beats?Math.max(10,beats.length*4.5):6.4;
+ const k=Math.min(1,s.t/duration),p=s.cast?s.cast.g.position:P.pos;
+ if(beats){const idx=Math.min(beats.length-1,Math.floor(k*beats.length));if(idx!==s.dialogueIndex){s.dialogueIndex=idx;cap(s.title+' — '+beats[idx][0]+': '+beats[idx][1],duration/beats.length+.15);}}
  const shot=plan.shots[Math.min(2,Math.floor(k*3))], local=(k*3)%1;
+ if(campaign.id===7&&(campaign.stage===7||campaign.stage===8)){
+   const z=campaign.stage===7?-22:-20;
+   if(k<.34)view(12-4*k,7,-12,0,2,z);
+   else if(k<.67)view(-8,4,-17,0,1.5,z);
+   else view(7,4,1,0,1.5,z);
+   if(k>=1){sceneShot=null;hudMode('battle');activateMission();}return true;
+ }
+ if(campaign.id===5){
+   jordanCinematic(k,dt);
+   if(k>=1){sceneShot=null;hudMode('battle');activateMission();}return true;
+ }
+ if(campaign.id===4){
+   const st=campaign.stage;
+   if(st===3||st===4)view(-1-3*k,7,-8,-7,4.6,-17);
+   else if(st===5){
+     view(-1,4,-9,-5.5,2,-15);
+     // Lower one scout at a time down the window on a visible rope.
+     if(chapterCast[1]&&chapterCast[2]){
+       const a=clamp((k-.15)/.35,0,1),b=clamp((k-.5)/.35,0,1);
+       chapterCast[1].g.position.set(-5.5,4.4*(1-a),-14.5);
+       chapterCast[2].g.position.set(-6.5,4.4*(1-b),-14.5);
+     }
+   }
+   else if(st===6)view(-17,6,9,-10,1,0);
+   else if(st===7)view(7,4,22,0,1.5,15);
+   else view(12-5*k,6,12-5*k,0,1.5,-15);
+   for(let i=0;i<chapterCast.length;i++)animate(chapterCast[i],dt,0,{name:st===4&&i===0?'raise':'guard',t:k},false,time);
+   animate(hero,dt,0,null,false,time);
+   if(k>=1){sceneShot=null;hudMode('battle');activateMission();}return true;
+ }
+ if(campaign.id===3){
+   const st=campaign.stage;
+   if(st===4)view(-13-7*k,7,-2,-22,1,-5);
+   else if(st===5)view(10-4*k,4,-5,0,1.5,-15);
+   else if(st===6)view(-9+3*k,4,-8,-2,1.5,-17);
+   else view(13-6*k,5,-7,0,1.5,-16);
+   for(const h of chapterCast)animate(h,dt,0,{name:st===2?'raise':'guard',t:k},false,time);
+   animate(hero,dt,0,null,false,time);
+   if(k>=1){sceneShot=null;hudMode('battle');activateMission();}return true;
+ }
+ if(campaign.id===2){
+   const stage=campaign.stage;const focus=chapterCast[stage>=6?0:2]?.g.position||P.pos;
+   if(stage===4||stage===5)view(7-3*k,3,-9,0,1.5,-15);
+   else if(stage>=6)view(8-3*k,3,10,0,1.5,16);
+   else view(16-7*k,6,8-6*k,focus.x,1.4,focus.z);
+   for(let i=0;i<chapterCast.length;i++)animate(chapterCast[i],dt,0,{name:stage===7&&i===2?'raise':'guard',t:k},false,time);
+   animate(hero,dt,0,null,false,time);
+   if(k>=1){sceneShot=null;hudMode('battle');activateMission();}return true;
+ }
  if(rephScene()){
    const stage=campaign.stage;
-   if(stage===2){if(rephWater)rephWater.visible=k>.48;view(10-3*k,2.8,-15,6,1,-21);}
+   if(stage===2){if(rephWater)rephWater.visible=k>.48;view(10-3*k,2.8,-15,6,1,-21);
+      if(k>.48&&k<.52){burst(6,.6,-20,0x82c9e4,3,2);}}
    else if(stage===4||stage===5){view(11-4*k,5,-18,0,2,-25);}
    else if(stage===7){view(-9,3,-12,-4,1,-18);}
    else if(stage===0){view(18-8*k,8,20-7*k,0,1,0);}
@@ -1307,18 +1770,54 @@ function sceneTick(dt){
  if(k>=1){sceneShot=null;hudMode('battle');activateMission();}return true;
 }
 function beginMission(intro=false){
+ aiClear();if(campaign.id===7)aiSetup(campaign.stage);
+ if(campaign.id===5){jordanStage(campaign.stage);if(campaign.stage===6)jordanCarryStart();}
+ else jordanCarryClear();
+ if(campaign.id===4){
+  clearRahab();const rope=chapterRoot.getObjectByName('rahab-descent-rope');if(rope)rope.visible=campaign.stage===5;if(rahabCord)rahabCord.visible=campaign.stage>=5;if(rahabFlax)rahabFlax.visible=campaign.stage>=3;
+  const positions=campaign.stage>=6?[[-2,0,14],[0,0,14],[2,0,14]]:[[-7,0,-12],[-5,0,-10],[-9,0,-10]];
+  chapterCast.forEach((h,i)=>h.g.position.set(...positions[i]));
+  if(campaign.stage===3||campaign.stage===4||campaign.stage===5){
+   chapterCast.forEach((h,i)=>h.g.position.set(-8+i,4.5,-17));
+  }
+ }
+ if(campaign.id===7){
+  if(aiSet)aiSet.visible=campaign.stage>=4;
+  const places=campaign.stage>=7?[[0,15],[3,15],[-3,15]]:[[0,18],[3,18],[-3,18]];
+  chapterCast.forEach((h,i)=>h.g.position.set(...[places[i][0],0,places[i][1]]));
+ }
  const m=missions[campaign.id][campaign.stage];clearEnemies();director=m;missionWait=0;
+ if(campaign.id===2){
+  clearEshActors();
+  if(eshFruit){eshFruit.visible=campaign.stage===4||campaign.stage===6||campaign.stage===7;eshFruit.position.set(0,0,campaign.stage>=6?13:-15);}
+  if(eshReport)eshReport.visible=campaign.stage>=6;
+  const positions=campaign.stage>=6?[[-3,0,17],[0,0,17],[3,0,13],[-4,0,11],[4,0,11]]:campaign.stage===0?[[-3,0,16],[0,0,16],[3,0,12],[-4,0,10],[4,0,10]]:[[-5,0,-13],[0,0,-16],[3,0,-12],[-4,0,-18],[4,0,-18]];
+  chapterCast.forEach((h,i)=>h.g.position.set(...positions[i]));
+ }
+ if(rephScene()&&rephStaff&&chapterCast[0]){const p=chapterCast[0].g.position;rephStaff.position.set(p.x+.65,1.35,p.z);}
  if(rephScene()&&chapterCast.length>=3){const battle=campaign.stage===4||campaign.stage===5;
  chapterCast[0].g.position.set(0,0,-24);chapterCast[1].g.position.set(battle?-1.1:0,0,battle?-24:-24);chapterCast[2].g.position.set(battle?1.1:3,0,-24);
  if(!battle)chapterCast[1].g.position.x=-3;
+ if(campaign.stage===2){chapterCast[0].g.position.set(4,0,-19);chapterCast[1].g.position.set(2,0,-18);chapterCast[2].g.position.set(0,0,-18);}
+ if(campaign.stage===7){chapterCast[0].g.position.set(-3,0,-19);chapterCast[1].g.position.set(-5,0,-19);chapterCast[2].g.position.set(-1,0,-19);}
+ if(rephStaff){const p=chapterCast[0].g.position;rephStaff.position.set(p.x+.65,1.35,p.z);}
  }
+ if(campaign.id===2&&campaign.stage===5)eshCarryStart();
  campaignSave();sceneStart(m[1],m[2]);
 }
 function activateMission(){
  const m=director;if(!m)return;
- if(m[0]==='talk'||m[0]==='walk'||m[0]==='water'){routeBegin(m);return;}
- beacon.visible=false;obj(m[1]+' · Defeat the enemies');
- if(rephScene()&&campaign.stage===4)rephWave=0;
+ if(campaign.id===5&&campaign.stage===7&&jordan){jordan.ark.visible=true;}
+ 
+ if(campaign.id===4){
+  if(campaign.stage===3||campaign.stage===4){P.pos.set(-7,0,-16);P.y=4.5;P.vy=0;P.act=null;}
+  if(campaign.stage===5){P.pos.set(-5.5,0,-12);P.y=0;P.vy=0;P.act=null;}
+  if(campaign.stage===6){P.pos.set(-11,0,-7);P.y=0;P.vy=0;P.act=null;rahabHideTime=0;rahabHideStage=0;}
+ }
+
+ if(m[0]==='talk'||m[0]==='walk'||m[0]==='water'){if(campaign.id===2&&campaign.stage===2)eshStartPatrol();if(campaign.id===4&&campaign.stage===2)rahabPatrolStart();routeBegin(m);return;}
+ beacon.visible=false;obj(m[1]+' · '+(rephScene()&&campaign.stage===4?'Wave 1/3':'Defeat the enemies'));
+ if(rephScene()&&campaign.stage===4){rephWave=0;rephSupport=0;rephSupportLast=-1;}
  const n=m[0]==='boss'?2:3+campaign.id%3;
  for(let i=0;i<n;i++){const a=i*TAU/n;spawn(Math.sin(a)*8,Math.cos(a)*7,false);}
  if(m[0]==='boss'){
@@ -1334,17 +1833,29 @@ function activateMission(){
  }
 }
 function advanceMission(){
+ if(campaign.id===5&&campaign.stage!==5)jordanCarryClear();
+ if(campaign.id===4)clearRahab();
  routeClear();beacon.visible=false;clearEnemies();sceneShot=null;
+ if(campaign.id===2){for(const g of eshGuards)scene.remove(g.h.g);eshGuards=[];if(eshCarry){hero.g.remove(eshCarry);eshCarry=null;}}
  if(campaign.stage+1>=missions[campaign.id].length){finishChapter();return;}
  campaign.stage++;beginMission();
 }
-function finishChapter(){const id=campaign.id,c=chapters[id-1];unlockChapter(id+1);save=id<14?{version:4,phase:'campaign',chapter:id+1,stage:0,stats:{...stats}}:{version:4,phase:'done',chapter:id};store.set('joshua.save',save);phase='done';hudMode('none');obj('');menu('<h2>Chapter '+id+' complete</h2><p>'+c[6]+'</p><p>'+c[1]+'</p>',[[id<14?'Next chapter':'Chapter select',()=>id<14?startChapter(id+1):chapterSelect()],['Chapter select',chapterSelect],['Main menu',mainMenu]]);}
+function finishChapter(){aiClear();const id=campaign.id,c=chapters[id-1];unlockChapter(id+1);save=id<14?{version:4,phase:'campaign',chapter:id+1,stage:0,stats:{...stats}}:{version:4,phase:'done',chapter:id};store.set('joshua.save',save);phase='done';hudMode('none');obj('');menu('<h2>Chapter '+id+' complete</h2><p>'+c[6]+'</p><p>'+c[1]+'</p>',[[id<14?'Next chapter':'Chapter select',()=>id<14?startChapter(id+1):chapterSelect()],['Chapter select',chapterSelect],['Main menu',mainMenu]]);}
 function updateCampaign(dt){
- stats.time+=dt;for(const e of [...enemies])updateEnemy(e,dt);if(P.hp<=0)return;
- for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i];animate(h,dt,0,rephScene()&&campaign.stage>=4&&campaign.stage<=5&&i<3?{name:'raise',t:1}:null,false,time);}
+ stats.time+=dt;
+ if(campaign.id===7)aiTick(dt);
+ if(campaign.id===5&&jordan&&!sceneShot)jordanLive(dt);
+ if(rephScene()&&campaign.stage===4&&director&&director[0]==='fight'&&!sceneShot){
+   rephSupport+=dt;const cycle=rephSupport%18, raised=cycle<11||rephWave===2;
+   if(raised!==rephSupportLast){rephSupportLast=raised;cap(raised?'Moses raises his hands — Israel is strengthened.':'Moses grows weary — Amalek presses forward.',3);}
+   if(raised){P.st=Math.min(100,P.st+dt*2);P.cg=Math.min(100,P.cg+dt*.6);}
+ }
+ for(const e of [...enemies])updateEnemy(e,dt);if(P.hp<=0)return;
+ for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i];animate(h,dt,0,rephScene()&&campaign.stage>=4&&campaign.stage<=5&&i<3?{name:(i===0&&campaign.stage===4&&rephSupport%18>=11&&rephWave<2)?'guard':'raise',t:1}:null,false,time);}
  if(director&&(director[0]==='walk'||director[0]==='talk'||director[0]==='water')&&beacon.visible){if(routeTick(dt,director))return;}
  if(director&&(director[0]==='fight'||director[0]==='boss')&&!enemies.some(e=>!e.dead)){
-  if(rephScene()&&campaign.stage===4&&rephWave<2){rephWave++;clearEnemies();for(let i=0;i<3+rephWave;i++){const a=i*TAU/(3+rephWave);spawn(P.pos.x+Math.sin(a)*10,P.pos.z+Math.cos(a)*10,false);}cap('Amalekite reinforcements · Wave '+(rephWave+1)+'/3',3);return;}
+  if(rephScene()&&campaign.stage===4&&rephWave<2){rephWave++;clearEnemies();for(let i=0;i<3+rephWave;i++){const a=i*TAU/(3+rephWave);spawn(P.pos.x+Math.sin(a)*10,P.pos.z+Math.cos(a)*10,false);}obj('Battle of Rephidim · Wave '+(rephWave+1)+'/3');cap('Amalekite reinforcements · Wave '+(rephWave+1)+'/3',3);return;}
+  if(campaign.id===7&&campaign.stage===7){cap('Ai is taken. The defenders are defeated.',3);}
   advanceMission();return;
  }
  $('hp').firstChild.style.width=P.hp+'%';$('st').firstChild.style.width=P.st+'%';$('cg').firstChild.style.width=P.cg+'%';
@@ -1362,9 +1873,10 @@ function menu(html,buttons){
 function close(){$('menu').classList.add('hide');paused=false}
 function newGame(){stats={time:0,taken:0,combo:0,kills:0,falls:0};P.cg=0;fading=null;close();startOpening()}
 function resume(){const s=save;if(!s)return newGame();stats={...stats,...s.stats};P.cg=0;fading=null;close();
-  if(s.phase==='campaign'){startChapter(s.chapter,s.stage);return}if(s.phase==='march')startMarch(s.day);else if(s.phase==='boss')startBoss();else if(s.phase==='battle')startBattle();else newGame()}
+  if(s.phase==='campaign'){startChapter(s.chapter,s.stage);P.cg=Number(s.power)||0;return}if(s.phase==='march')startMarch(s.day);else if(s.phase==='boss')startBoss();else if(s.phase==='battle')startBattle();else newGame()}
 function mainMenu(){
-  routeClear();restoreJericho();gameMode='story';phase='menu';seq=null;fading=null;clearEnemies();resetWall(false);procession.visible=false;rahab.g.visible=false;beacon.visible=false;big();cap('',.1);obj('');setSky(1);hudMode('none');
+ aiClear();
+  routeClear();clearRescue();restoreJericho();gameMode='story';phase='menu';seq=null;fading=null;clearEnemies();resetWall(false);procession.visible=false;rahab.g.visible=false;beacon.visible=false;big();cap('',.1);obj('');setSky(1);hudMode('none');
   resetPlayer(0,44,Math.PI);caleb.g.position.set(5,0,49);
   const can=save&&save.phase!=='done';
   const where=can?(save.phase==='campaign'?'Chapter '+save.chapter:save.phase==='march'?'Day '+save.day:save.phase==='boss'?'Captain':'City battle'):'';
@@ -1375,7 +1887,7 @@ function pause(){
   if(['menu','done','dead'].includes(phase))return;
   if(!$('menu').classList.contains('hide')){close();return}
   keys.clear();input.x=input.z=0;
-  menu('<h2>Paused</h2><p>Progress saves at each march day, the city battle and the captain.</p>',[['Resume',close],['Settings',()=>settings(()=>{paused=false;pause()})],['Controls',()=>help(()=>{close();pause()})],['Main menu',mainMenu]]);
+  menu('<h2>Paused</h2><p>Progress saves at each march day, the city battle and the captain. The rescue restarts from the city battle if interrupted.</p>',[['Resume',close],['Settings',()=>settings(()=>{paused=false;pause()})],['Controls',()=>help(()=>{close();pause()})],['Main menu',mainMenu]]);
 }
 $('pauseB').onclick=()=>pause();
 async function toggleFullscreen(){
@@ -1424,7 +1936,7 @@ function archive(){menu(`<h2>Scripture and notes</h2><p>Chapter 1: Exodus 17:1�
 <p>“So the people shouted when the priests blew with the trumpets… the wall fell down flat.” (6:20)</p>
 <p>Read Joshua 2 and 6 for the full account.</p>
 <h2>Creative additions</h2>
-<p>Character base mesh: MakeHuman project (CC0). All combat abilities, the parry and retry systems, the Captain of the Guard, Caleb’s part in this battle, the characters’ faces, clothing and armour, the order of the rescue and the look of the city and people are invented for the game. The march is compressed.</p>`,[['Back',mainMenu]])}
+<p>Character base mesh: MakeHuman project (CC0). All combat abilities, the parry and retry systems, the Captain of the Guard, Caleb’s part in this battle, the characters’ faces, clothing and armour, the order of the rescue and the look of the city and people are invented for the game. The march uses a scaled-down city and accelerated travel.</p>`,[['Back',mainMenu]])}
 
 /* ---------- loop ---------- */
 let prev=performance.now(),acc=0,fN=0,fT=0;
@@ -1463,6 +1975,112 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menu').
 
 applyCfg();mainMenu();requestAnimationFrame(frame);
 window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},startMarch,startBattle,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
+</script>
+<script>
+// Joshua 3–5: a dedicated river crossing, not the generic river template.
+let jordan=null;
+let jordanStoneCount=0,jordanCarry=null;
+function jordanCarryClear(){if(jordanCarry){hero.g.remove(jordanCarry);jordanCarry=null;}jordanStoneCount=0;}
+function jordanCarryStart(){jordanCarryClear();jordanStoneCount=12;jordanCarry=new THREE.Group();hero.g.add(jordanCarry);jordanCarry.position.set(0,1.15,.3);mesh(new THREE.DodecahedronGeometry(.35,0),0x927b58,jordanCarry,0,0,0);}
+function buildJordan(){
+ const root=chapterRoot, sand=0xc7ae78, clay=0x927b58, green=0x66834d, gold=0xcda84d, wood=0x785239;
+ const add=(g,c,x,y,z)=>mesh(g,c,root,x,y,z);
+ const floor=add(new THREE.CircleGeometry(210,48),sand,0,0,0);floor.rotation.x=-Math.PI/2;
+ // Jordan flows east-west. The player crosses from the south bank (+z) to the north.
+ const water=add(box(12,.09,19),0x448a9c,0,.045,0);
+ for(const x of [-39.25,39.25]){const side=add(box(66.5,.09,19),0x448a9c,x,.045,0);side.material=new THREE.MeshStandardMaterial({color:0x448a9c,roughness:.24});}
+ water.material=new THREE.MeshStandardMaterial({color:0x448a9c,roughness:.24,transparent:true,opacity:.86});
+ const dry=add(box(12,.035,20),0xb9a478,0,.105,0);dry.visible=false;
+ const banks=[];for(const z of [-10,10])for(let i=0;i<22;i++){const x=-66+i*6;if(Math.abs(x)<8)continue;add(new THREE.DodecahedronGeometry(1.3,0),clay,x,.3,z);}
+ // Reeds and riverbank palms.
+ for(let i=0;i<42;i++){const x=(i%2?-1:1)*(12+(i*13)%49),z=(i%3?-1:1)*(9.5+(i%4)*.6);add(cyl(.04,.06,1.3,5),green,x,.65,z);add(cyl(.12,.12,.35,6),wood,x,1.35,z);}
+ for(let i=0;i<18;i++){const x=(i%2?-1:1)*(17+(i*11)%42),z=(i%3?-1:1)*(15+(i*7)%30);add(cyl(.18,.32,4,7),wood,x,2,z);for(let j=0;j<5;j++){const a=j*Math.PI*2/5;const m=add(new THREE.IcosahedronGeometry(1.4,0),green,x+Math.sin(a),4,z+Math.cos(a));m.scale.set(1,.23,1.3);}}
+ // Ark of the covenant: gilded chest, poles, lid and two winged figures.
+ const ark=new THREE.Group();root.add(ark);mesh(box(1.7,.85,.85),gold,ark,0,1.1,0);mesh(box(1.85,.13,.96),gold,ark,0,1.58,0);
+ for(const x of [-.65,.65]){const p=mesh(cyl(.055,.055,3.5,8),wood,ark,x,.85,0);p.rotation.x=Math.PI/2;const w=mesh(new THREE.ConeGeometry(.32,.65,4),gold,ark,x,1.92,0);w.rotation.z=x>0?-.5:.5;}
+ const memorial=new THREE.Group();root.add(memorial);memorial.position.set(7,0,-22);
+ for(let i=0;i<12;i++){const a=i*Math.PI*2/12;mesh(new THREE.DodecahedronGeometry(.65,0),clay,memorial,Math.sin(a)*2,.48,Math.cos(a)*2);}
+ const ripples=[];for(let i=0;i<14;i++){const m=add(new THREE.RingGeometry(.4,.47,16),0x9acbd0,-42+i*6,.12,(i%2?5:-5));m.rotation.x=-Math.PI/2;ripples.push(m);}
+ const cast=[];for(const [i,name] of ['Priest','Priest','Priest','Priest','Caleb','Elder'].entries()){const h=human({variant:'elder',lod:true,skin:0x9d6b49,tunic:i<4?0xe5dcc8:0x857050,long:true,sash:0x486f8b,hair:0x544438,beard:0x665346});root.add(h.g);cast.push(h);}
+ const stones=new THREE.Group();root.add(stones);stones.visible=false;
+ const stonePath=[[-4,-5],[-2,-5],[0,-5],[2,-5],[4,-5],[4,-2],[2,-2],[0,-2],[-2,-2],[-4,-2],[-4,1],[-2,1]];
+ for(const [x,z] of stonePath)mesh(new THREE.DodecahedronGeometry(.55,0),clay,stones,x,.35,z);
+ const crowd=new THREE.Group();root.add(crowd);crowd.visible=false;
+ for(let i=0;i<18;i++){
+  const h=human({variant:'civilian',lod:true,skin:0x9d6b49,tunic:[0xb59a70,0x8a7859,0xd3c4a0,0x807452][i%4],long:true,hair:0x493b30});
+  crowd.add(h.g);h.g.userData.jordanHuman=h;
+ }
+ const feast=new THREE.Group();root.add(feast);feast.position.set(11,0,-22);feast.visible=false;
+ // Gilgal meal: low table, flatbread, bowls and produce, distinct from the stone memorial.
+ const table=mesh(box(2.8,.18,1.5),wood,feast,0,.65,0);
+ for(const x of [-1,1])for(const z of [-.5,.5])mesh(cyl(.09,.09,.6,6),wood,feast,x,.3,z);
+ for(let i=0;i<5;i++){const x=-.9+i*.45;const bread=mesh(new THREE.SphereGeometry(.23,10,6),0xd6a85f,feast,x,.8,0);bread.scale.y=.24;}
+ for(let i=0;i<4;i++)mesh(new THREE.SphereGeometry(.14,8,6),i%2?0x8c6539:0x8a793f,feast,-.7+i*.45,.85,.4);
+ chapterCast=cast;jordan={ark,dry,water,memorial,ripples,crowd,feast,stones,clock:0};
+}
+function jordanStage(stage){
+ if(!jordan)return;const {ark,dry,water,memorial,crowd,feast}=jordan;
+ dry.visible=stage>=2&&stage<=6;water.visible=true;water.scale.y=1;
+ memorial.visible=stage>=6;memorial.children.forEach((m,i)=>m.visible=stage>=7);
+ feast.visible=stage===8;crowd.visible=stage===4;ark.visible=stage<=7;
+ jordan.stones.visible=stage===5;jordan.stones.children.forEach(m=>m.visible=true);
+ jordan.clock=0;
+ if(stage===5)jordanCarryClear();
+ const z=stage<2?13:stage===2?8:stage===3?0:stage===7?-13:-15;
+ ark.position.set(0,0,z);
+ chapterCast.forEach((h,i)=>{h.g.visible=stage<8;h.g.position.set(i<4?(i%2?1.5:-1.5):i===4?-4:4,0,i<4?z+(i<2?1:-1):z+3);h.g.rotation.y=Math.PI;});
+ jordanWater(stage>=2&&stage<=6?1:0);
+}
+function jordanWater(open){
+ if(!jordan)return;const {water,dry,ripples}=jordan;
+ // Two river halves remain visible on either side of the crossing.
+ water.visible=open<.999;water.scale.x=1;water.scale.y=1;
+ if(water.material)water.material.opacity=.86*(1-open);
+ dry.visible=open>.01;dry.scale.x=Math.max(.001,open);
+ for(const r of ripples)r.visible=open<.95;
+}
+function jordanCinematic(k,dt){
+ if(!jordan)return;const st=campaign.stage,{ark,crowd,feast,memorial}=jordan;
+ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+ if(st===2){
+  const q=smooth((k-.15)/.55);jordanWater(q);const z=10-8*q;ark.position.z=z;
+  chapterCast.slice(0,4).forEach((h,i)=>h.g.position.z=z+(i<2?1:-1));
+  view(9-3*k,4,13-8*k,0,1,0);
+ }else if(st===3){jordanWater(1);ark.position.z=0;view(8-3*k,3,5,0,1.5,0);}
+ else if(st===4){
+  jordanWater(1);crowd.visible=true;moveJordanCrowd(k);
+  view(13-5*k,6,12-14*k,0,1,-4);
+ }else if(st===6){view(12-4*k,4,-14,7,.8,-22);}
+ else if(st===7){
+  const q=smooth((k-.28)/.55);jordanWater(1-q);ark.position.z=-13-5*q;
+  chapterCast.slice(0,4).forEach((h,i)=>h.g.position.z=ark.position.z+(i<2?1:-1));
+  view(10-3*k,4,-12,0,1,0);
+ }else if(st===8){feast.visible=true;view(15-4*k,3.5,-14,11,1,-22);}
+ else view(11-4*k,4,20,0,1.5,12);
+ for(let i=0;i<chapterCast.length;i++)animate(chapterCast[i],dt,0,{name:'guard',t:k},false,time);
+ if(st===4)for(const h of crowd.children)animate(h.userData.jordanHuman,dt,.55,null,false,time);
+ animate(hero,dt,0,null,false,time);
+}
+function moveJordanCrowd(k){
+ if(!jordan)return;
+ jordan.crowd.children.forEach((g,i)=>{const lane=(i%6-2.5)*1.65, row=Math.floor(i/6);g.position.set(lane,0,13+row*1.8-33*k);g.rotation.y=Math.PI;});
+}
+function jordanLive(dt){
+ if(campaign.stage===4){jordan.clock+=dt;moveJordanCrowd((jordan.clock*.045)%1);for(const g of jordan.crowd.children)animate(g.userData.jordanHuman,dt,.55,null,false,time);}
+ if(campaign.stage===8){jordan.clock+=dt;for(const h of chapterCast)animate(h,dt,0,{name:'guard',t:1},false,time);}
+}
+const jordanDialogue=[
+ [['Joshua','Prepare provisions. In three days you will cross this Jordan.'],['Narrator','The officers go through the camp with the command.']],
+ [['Joshua','Consecrate yourselves, for tomorrow the Lord will do wonders among you.'],['Priest','Take up the ark and pass before the people.']],
+ [['Narrator','The priests carrying the ark approach the overflowing river.'],['Joshua','When the soles of the priests’ feet rest in the water, the waters will stand in a heap.']],
+ [['Narrator','The priests stand firm on dry ground in the middle of the Jordan.'],['Joshua','Cross over, and do not come near the ark.']],
+ [['Narrator','All Israel passes over on dry ground.'],['Joshua','Choose one man from each tribe.']],
+ [['Joshua','Take twelve stones from the middle of the Jordan, where the priests stood.'],['Narrator','The people carry the stones to their lodging place.']],
+ [['Narrator','Joshua sets up the twelve stones at Gilgal.'],['Joshua','When your children ask what these stones mean, tell them how the Lord dried up the Jordan.']],
+ [['Narrator','The priests come up from the river, and the waters return.'],['Joshua','Remember what the Lord has done.']],
+ [['Narrator','Israel camps at Gilgal. The people keep the Passover.'],['Narrator','The manna ceases when they eat the produce of the land.']]
+];
+
 </script>
 </body>
 </html>
