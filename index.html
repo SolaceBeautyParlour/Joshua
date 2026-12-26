@@ -29,7 +29,20 @@ canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display
 #panel{max-height:94dvh;overflow-y:auto;touch-action:pan-y}
 @media(max-width:600px){#top,#boss{width:min(170px,34vw)}#top .hudname,#boss .hudname{font-size:10px}#top .hudlabel,#boss .hudlabel{font-size:9px}}
 </style>
-</head>
+<style>
+#top,#boss{backdrop-filter:none}
+#top{width:min(185px,29vw)} #boss{width:min(185px,29vw)}
+#obj{font:11px/1.25 Arial,sans-serif}
+#fullB{right:calc(12px + env(safe-area-inset-right));bottom:auto;top:calc(56px + env(safe-area-inset-top))}
+@media(orientation:portrait){
+ #top{width:42vw} #boss{width:35vw;right:calc(55px + env(safe-area-inset-right))}
+ #btns{transform:scale(.82);bottom:calc(8px + env(safe-area-inset-bottom))}
+ #joy{width:96px;height:96px;left:12px;bottom:16px} #knob{left:23px;top:23px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #btns{transform:scale(.75)} #joy{width:92px;height:92px;left:14px;bottom:14px} #knob{left:21px;top:21px}
+}
+</style></head>
 <body>
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
@@ -113,14 +126,14 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {loadHumans,human,animate,weave} from './humans.js';
-import {loadPack,dress} from './pack.js';
-import {loadMotion,applyMotion} from './motion.js';
+
+
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -132,7 +145,7 @@ let save=store.get('joshua.save');
 if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
 
-try{await Promise.all([loadHumans(),loadPack(),loadMotion()])}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
+try{await loadHumans()}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
 /* Supplied static GLBs are automatically skinned to the procedural actor rig. */
 /* ---------- renderer ---------- */
 let renderer;
@@ -341,13 +354,13 @@ function music(dt){if(phase!=='march'&&phase!=='battle')return;beatT-=dt;if(beat
   if(beatN%8===0){const n=[147,175,196,220][(beatN/8)%4|0];tone(n,2.2,'triangle',.06);tone(n*1.5,2.2,'triangle',.035)}}
 
 /* ---------- actors ---------- */
-const hero=human({variant:'hero',skin:0xa26b48,tunic:0x1f3a70,armor:0x9a6c2c,greaves:0xa87a34,sash:0x8e1f2b,cape:0x8e1520,hair:0x1c100a,beard:0x1c100a,longHair:true,sword:0xe8e2d4,swordLen:.86,swordW:.028,glow:true});dress(hero,"03");scene.add(hero.g);
-const caleb=human({variant:'brute',skin:0x8e5a3c,tunic:0x5a3b1e,armor:0x6a5a44,greaves:0x6a5a44,cape:0x2f4a2a,hair:0x3a2a1e,beard:0x5a4a3a,longBeard:true,spear:true,shield:0x8a5a24,scale:1.03});dress(caleb,"01");scene.add(caleb.g);
+const hero=human({variant:'hero',skin:0xa26b48,tunic:0x1f3a70,armor:0x9a6c2c,greaves:0xa87a34,sash:0x8e1f2b,cape:0x8e1520,hair:0x1c100a,beard:0x1c100a,longHair:true,sword:0xe8e2d4,swordLen:.86,swordW:.028,glow:true});scene.add(hero.g);
+const caleb=human({variant:'brute',skin:0x8e5a3c,tunic:0x5a3b1e,armor:0x6a5a44,greaves:0x6a5a44,cape:0x2f4a2a,hair:0x3a2a1e,beard:0x5a4a3a,longBeard:true,spear:true,shield:0x8a5a24,scale:1.03});scene.add(caleb.g);
 const rahab=human({variant:'woman',skin:0xac7652,tunic:0x7a2a55,long:true,sash:0xc99a45,cape:0xa02a22,hair:0x140a06,longHair:true});scene.add(rahab.g);
 rahab.g.position.set(rahabPos.x*.86,0,rahabPos.z*.86);rahab.g.rotation.y=RAHAB+Math.PI;
 const procession=new THREE.Group();scene.add(procession);
 const marchers=[];
-function addMarcher(o,ox,oz,act){const h=human({lod:true,...o});dress(h,act==='blow'?'04':act==='carry'?'02':o.variant==='soldier'?'01':'05');procession.add(h.g);marchers.push({h,ox,oz,act})}
+function addMarcher(o,ox,oz,act){const h=human({lod:true,...o});procession.add(h.g);marchers.push({h,ox,oz,act})}
 for(let i=0;i<7;i++)addMarcher({variant:'elder',skin:0x9c6a4a,tunic:0xd8cfbc,long:true,sash:0x2c4f8a,hair:0xb8b0a4,beard:0xc8c0b4,longBeard:true,horn:true},(i%2?.7:-.7),9-i*1.1,'blow');
 for(const x of[-.9,.9])for(const z of[-1.2,1.2])addMarcher({variant:'elder',skin:0x96603f,tunic:0xd8cfbc,long:true,sash:0x2c4f8a,hair:0x3a2a1a,beard:0x3a2a1a},x,z-1,'carry');
 for(let i=0;i<6;i++)addMarcher({variant:'soldier',tunic:0x6a5030,armor:0x8a6a3a,helmet:0x8a6320,hair:0x1c100a,beard:i%2?0x1c100a:null,spear:true,shield:0x6b3a22},(i%2?1:-1),13+Math.floor(i/2)*1.6,null);
@@ -367,7 +380,7 @@ for(const z of[-1.55,-.45]){mesh(new THREE.ConeGeometry(.16,.55,6),0xffd45a,ark,
 let phase='menu',paused=true,time=0,slow=0,shake=0,seq=null,flashV=0;
 let stats={time:0,taken:0,combo:0,kills:0,falls:0};
 const P={pos:new THREE.Vector3(0,0,44),vy:0,y:0,face:Math.PI,hp:100,st:100,cg:0,act:null,comboI:0,queued:false,inv:0,guardT:0,cd:{courage:0,resolve:0,sword:0,ally:0},focus:0,shield:0,combo:0,comboT:0,lock:null,stun:0};
-let camYaw=0,camPitch=.26,camHold=0,winT=0,hitStop=0;
+let camYaw=0,camPitch=.14,camHold=0,winT=0,hitStop=0;
 const enemies=[];let boss=null,wave=0,waveWait=0,gameMode="story",trainingHits=0;
 
 function cap(text,dur=4){const c=$('cap');c.textContent=text;c.style.opacity=1;clearTimeout(cap.t);if(dur)cap.t=setTimeout(()=>c.style.opacity=0,dur*1000)}
@@ -380,7 +393,7 @@ function hudMode(m){ /* none | march | battle */
   $('btns').classList.toggle('hide',m!=='battle');document.body.classList.toggle('cine',m==='none'&&phase!=='menu');
   if(m!=='battle'){$('boss').classList.add('hide');$('combo').textContent=''}}
 function clearEnemies(){winT=0;beacon.visible=false;for(const e of enemies)scene.remove(e.h.g,e.tell);enemies.length=0;boss=null}
-function resetPlayer(x,z,face){P.pos.set(x,0,z);Object.assign(P,{counterT:0,sprintT:0,airN:0,y:0,vy:0,face,hp:100,st:100,act:null,inv:1,focus:0,shield:0,combo:0,lock:null,queued:false,stun:0});for(const k in P.cd)P.cd[k]=0;camYaw=face;camPitch=.26;hero.g.position.copy(P.pos);hero.g.rotation.y=face}
+function resetPlayer(x,z,face){P.pos.set(x,0,z);Object.assign(P,{counterT:0,sprintT:0,airN:0,y:0,vy:0,face,hp:100,st:100,act:null,inv:1,focus:0,shield:0,combo:0,lock:null,queued:false,stun:0});for(const k in P.cd)P.cd[k]=0;camYaw=face;camPitch=.14;hero.g.position.copy(P.pos);hero.g.rotation.y=face}
 
 /* ---------- phases ---------- */
 function startOpening(){
@@ -491,7 +504,7 @@ function defeat(){
 function spawn(x,z,isBoss){
   const h=human(isBoss?{variant:'brute',skin:0x7a4a32,tunic:0x2a1020,armor:0x3c3c48,greaves:0x3c3c48,sash:0x8e1520,cape:0x4a0810,helmet:0x45454f,crest:0xc02030,hair:0x0c0806,beard:0x0c0806,longBeard:true,sword:0x8a909c,swordLen:1.05,swordW:.055,shield:0x6a141c,scale:1.38}
     :{variant:'soldier',lod:true,skin:R()<.5?0x8a5838:0x9c6a48,tunic:0x6e1e2a,armor:0x55524a,helmet:0x60606a,hair:0x140c08,beard:R()<.6?0x140c08:null,spear:true,shield:R()<.5?0x55301c:null});
-  dress(h,isBoss?"09":"08");h.fight=true;
+  h.fight=true;
   h.g.position.set(x,0,z);scene.add(h.g);
   const tell=new THREE.Mesh(new THREE.RingGeometry(.8,1,32),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.8,side:THREE.DoubleSide}));
   tell.rotation.x=-Math.PI/2;tell.visible=false;scene.add(tell);
@@ -607,7 +620,7 @@ function updateEnemy(e,dt){
   }
   collide(p,e.r);
   animate(e.h,dt,sp?.6:0,act,p.y>.1,time+e.max);
-  applyMotion(e.h,dt,sp?.6:0,act,p.y>.1);
+
 }
 function collide(p,r){
   const push=(x,z,rr)=>{const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);if(d<rr&&d>.001){p.x=x+dx/d*rr;p.z=z+dz/d*rr}};
@@ -726,7 +739,7 @@ function updatePlayer(dt){
     if(d<e.r+.45&&d>.01&&P.y<1&&!(P.act&&['dodge','slide','dash'].includes(P.act.name))){P.pos.x=p.x+dx/d*(e.r+.45);P.pos.z=p.z+dz/d*(e.r+.45)}}
   hero.g.position.set(P.pos.x,P.y,P.pos.z);hero.g.rotation.y+=angDiff(P.face,hero.g.rotation.y)*Math.min(1,dt*18);
   animate(hero,dt,speed,heroAct(),P.y>0,time);
-  applyMotion(hero,dt,speed,heroAct(),P.y>0);
+
   /* weapon trail and embers */
   const n=P.act&&P.act.name,swing=['light','air','heavy','dash','sword','launch','slam','finisher'].includes(n);
   const hot=P.focus>0||n==='sword'||n==='charge'||P.cg>=100;
@@ -811,6 +824,27 @@ const heroTrail=Trail(hero);
 const beacon=new THREE.Mesh(cyl(.5,.5,14,12),new THREE.MeshBasicMaterial({color:0x70ff90,transparent:true,opacity:.3,depthWrite:false}));
 beacon.position.copy(rahab.g.position).setY(7);beacon.visible=false;scene.add(beacon);
 
+// Ground-plane crowd separation for the classic cast.
+function separateActors(){
+  if(phase!=='battle'||seq)return;
+  const actors=[{p:P.pos,r:.55,fixed:true},{p:caleb.g.position,r:.58},
+    ...enemies.filter(e=>!e.dead&&e.state!=='juggle'&&e.state!=='leap').map(e=>({p:e.h.g.position,r:e.r}))];
+  for(let pass=0;pass<3;pass++){
+    for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++){
+      const a=actors[i],b=actors[j];if(Math.abs(a.p.y-b.p.y)>1.1)continue;
+      let dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,d=Math.hypot(dx,dz),rr=a.r+b.r+.12;
+      if(d>=rr)continue;
+      if(d<.001){const angle=i*2.399+j*1.7;dx=Math.cos(angle);dz=Math.sin(angle);d=0}
+      else {dx/=d;dz/=d}
+      const push=rr-d,share=a.fixed?0:.5;
+      a.p.x-=dx*push*share;a.p.z-=dz*push*share;
+      b.p.x+=dx*push*(1-share);b.p.z+=dz*push*(1-share);
+    }
+    for(let i=1;i<actors.length;i++)collide(actors[i].p,actors[i].r);
+  }
+  hero.g.position.set(P.pos.x,P.y,P.pos.z);
+}
+
 /* ---------- camera ---------- */
 const look=new THREE.Vector3();
 function view(x,y,z,lx,ly,lz){cam.position.set(x,y,z);look.set(lx,ly,lz);cam.lookAt(look)}
@@ -822,9 +856,10 @@ function followCam(dt){
     else if(P.lock&&!P.lock.dead){const p=P.lock.h.g.position;want=Math.atan2(p.x-P.pos.x,p.z-P.pos.z)}
     if(want!==null)camYaw+=angDiff(want,camYaw)*Math.min(1,dt*2.5);
   }
-  const dist=(boss?7.8:6)*(cam.aspect<1?1.15:1);
+  const dist=(boss?9:7.5)*(cam.aspect<1?1.12:1);
   // Smooth tracking, with immediate pull-in when geometry obstructs the view.
   const target=new THREE.Vector3(P.pos.x,1.35+P.y*.6,P.pos.z);
+  if(P.lock&&!P.lock.dead){const q=P.lock.h.g.position;target.x+=(q.x-P.pos.x)*.22;target.z+=(q.z-P.pos.z)*.22;}
   const desired=new THREE.Vector3(P.pos.x-Math.sin(camYaw)*Math.cos(camPitch)*dist,1.35+Math.sin(camPitch)*dist+P.y*.55,P.pos.z-Math.cos(camYaw)*Math.cos(camPitch)*dist);
   // Sweep a camera sphere against building footprints and the city wall.
   const delta=desired.clone().sub(target);let fraction=1;
@@ -964,7 +999,7 @@ function step(dt){
     if(fading){fading.t+=dt;if(!fading.did&&fading.t>.6){fading.did=true;fading.fn()}if(fading&&fading.t>1.2)fading=null}
     if(seq)seq.run(dt);
     else if(phase==='march'){updatePlayer(gdt);updateCaleb(gdt);updateMarch(gdt);followCam(dt)}
-    else if(phase==='battle'||phase==='dead'||phase==='done'){updatePlayer(gdt);updateCaleb(gdt);if(phase==='battle')updateBattle(gdt);else for(const e of enemies)updateEnemy(e,gdt);followCam(dt)}
+    else if(phase==='battle'||phase==='dead'||phase==='done'){updatePlayer(gdt);updateCaleb(gdt);if(phase==='battle'){updateBattle(gdt);separateActors();}else for(const e of enemies)updateEnemy(e,gdt);followCam(dt)}
     animate(rahab,gdt,0,null,false,time);
     updateWall(gdt);updateFx(gdt);music(dt);
   }else if(phase==='menu'){const a=.35+Math.sin(time*.15)*.3,wide=cam.aspect>1,p=hero.g.position,dist=wide?3.3:4.6,fx=Math.sin(P.face+a),fz=Math.cos(P.face+a),side=wide?-1.75:0;
