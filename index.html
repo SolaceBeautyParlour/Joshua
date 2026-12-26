@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Joshua: The Fall of Jericho</title>
+<title>Joshua – The Promised Land | Jericho</title>
 <meta name="claude:search" content="A 3D action game prototype about Joshua 6, played in the browser with touch or keyboard. March around Jericho for seven days, watch the wall fall, fight through the city and face a guard captain. Cel-shaded low-poly style.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
@@ -12,6 +12,14 @@ html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--ink);font-f
 canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display:block}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+#top,#boss{background:linear-gradient(120deg,rgba(12,20,39,.92),rgba(25,23,34,.72));box-shadow:0 2px 12px #0007,inset 0 1px #f9df9b55;backdrop-filter:blur(5px)}
+#hp i,#st i,#cg i,#boss .bar i{box-shadow:inset 0 2px 2px #ffffff55,inset 0 -2px 3px #0005}
+#panel{padding:18px;background:linear-gradient(145deg,#111a31e8,#211824e8);border:1px solid #d4ad64aa;border-radius:12px;box-shadow:0 12px 50px #0008}
+#panel .m{background:linear-gradient(100deg,#671724,#a22d38);box-shadow:inset 0 1px #ffdb9a55;cursor:pointer}
+#panel .m:active,.b:active{filter:brightness(1.35)}
+@media(max-height:500px){#panel{padding:8px}#panel .m{padding:6px;margin:4px auto}#panel h1{font-size:25px}#panel p{margin:3px 0}}
 </style>
 </head>
 <body>
@@ -114,23 +122,8 @@ let save=store.get('joshua.save');
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};store.set('joshua.save',save)}
 
 try{await loadHumans()}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
-/* Character pack: static GLB models (no embedded skeleton or animation). */
-const packNames=['01_Israelite_soldier','02_Priest','03_Joshua_scout','04_Trumpet_priest','05_Elder','06_Scribe','07_Israelite_guard','08_Canaanite_soldier','09_Canaanite_commander','10_Israelite_standard_bearer','11_Horse'];
-const packModels={};
-const packLoader=new GLTFLoader();
-await Promise.all(packNames.map(async name=>{
-  try { const gltf=await packLoader.loadAsync('./'+name+'.glb');
-    const model=gltf.scene;
-    // Pack is Z-up, facing -Y. Convert to Three.js Y-up, facing +Z.
-    model.rotation.x=-Math.PI/2;
-    const root=new THREE.Group();root.add(model);root.updateMatrixWorld(true);
-    const bounds=new THREE.Box3().setFromObject(root), height=bounds.max.y-bounds.min.y;
-    const scale=2.05/(height||1);root.scale.setScalar(scale);
-    root.position.y=-bounds.min.y*scale;
-    packModels[name]=root;
-  } catch(e){console.warn('Character pack model unavailable:',name,e);}
-}));
-function packClone(name){return packModels[name]?.clone(true)||null;}
+/* The supplied GLB pack is static. The playable cast uses the skinned procedural
+   actors in humans.js; static models are retained in the package for future rigging. */
 /* ---------- renderer ---------- */
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
@@ -145,7 +138,7 @@ let resScale=1;
 function resize(){
   const q={low:1,medium:1.5,high:2}[cfg.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,q)*(cfg.dynres?resScale:1));
-  const w=Math.max(1,document.documentElement.clientWidth||innerWidth),h=Math.max(1,window.innerHeight||document.documentElement.clientHeight);
+  const w=Math.max(1,document.documentElement.clientWidth||innerWidth),h=Math.max(1,document.documentElement.clientHeight||window.innerHeight);
   renderer.setSize(w,h,false); cam.aspect=w/h;
   cam.fov=cam.aspect<1?72:52; cam.updateProjectionMatrix();
   if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}
@@ -336,7 +329,7 @@ let phase='menu',paused=true,time=0,slow=0,shake=0,seq=null,flashV=0;
 let stats={time:0,taken:0,combo:0,kills:0,falls:0};
 const P={pos:new THREE.Vector3(0,0,44),vy:0,y:0,face:Math.PI,hp:100,st:100,cg:0,act:null,comboI:0,queued:false,inv:0,guardT:0,cd:{courage:0,resolve:0,sword:0,ally:0},focus:0,shield:0,combo:0,comboT:0,lock:null,stun:0};
 let camYaw=0,camPitch=.26,camHold=0,winT=0,hitStop=0;
-const enemies=[];let boss=null,wave=0,waveWait=0;
+const enemies=[];let boss=null,wave=0,waveWait=0,gameMode="story",trainingHits=0;
 
 function cap(text,dur=4){const c=$('cap');c.textContent=text;c.style.opacity=1;clearTimeout(cap.t);if(dur)cap.t=setTimeout(()=>c.style.opacity=0,dur*1000)}
 function obj(t){$('obj').textContent=t}
@@ -352,6 +345,7 @@ function resetPlayer(x,z,face){P.pos.set(x,0,z);Object.assign(P,{counterT:0,spri
 
 /* ---------- phases ---------- */
 function startOpening(){
+  gameMode='story';
   phase='opening';paused=false;clearEnemies();resetWall(false);setSky(1);resetPlayer(0,44,Math.PI/2);
   procession.visible=false;rahab.g.visible=false;hudMode('none');obj('');
   caleb.g.position.set(2,0,45);caleb.g.rotation.y=Math.PI;
@@ -367,6 +361,7 @@ function startOpening(){
 }
 let march={day:1,a:0,t:0,far:0,dist:0};
 function startMarch(day){
+  gameMode='story';
   phase='march';seq=null;paused=false;big();checkpoint('march',day);resetWall(false);clearEnemies();rahab.g.visible=false;procession.visible=true;
   march={day,a:0,t:0,far:0,dist:0,len:day===1?22:day===7?34:7,speed:day===7?7.4:4.6,lap:1,done:false};
   setSky(day===7?.9:day%2?.25:.55);placeProcession();
@@ -410,11 +405,21 @@ function startCollapse(){
     if(t>10)startBattle()}};
 }
 function startBattle(){
+  gameMode='story';
   phase='battle';seq=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=true;setSky(.5);
-  checkpoint('battle');resetPlayer(0,32,Math.PI);caleb.g.position.set(3,0,33);
+  if(gameMode==='story')checkpoint('battle');resetPlayer(0,32,Math.PI);caleb.g.position.set(3,0,33);
   wave=0;waveWait=2.5;hudMode('battle');cap('Go up into the city. Guard just before a blow lands to parry.',5);obj('Break through the gate guard');
 }
+function startTraining(){
+  gameMode='training';trainingHits=0;phase='battle';seq=null;fading=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=false;setSky(.5);
+  resetPlayer(0,32,Math.PI);caleb.g.position.set(3,0,33);spawn(0,25,false);hudMode('battle');
+  obj('Training grounds · Practice combos, abilities and dodges');cap('Practice target does not attack. Pause to return to the menu.',4);
+}
+function startArena(){
+  startBattle();gameMode='arena';obj('Battle arena · Defeat the enemy waves');
+}
 function startBoss(){
+  gameMode='story';
   phase='battle';seq=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=false;setSky(.95);
   checkpoint('boss');resetPlayer(0,10,Math.PI);caleb.g.position.set(3,0,11);wave=3;hudMode('battle');
   boss=spawn(0,-10,true);P.lock=boss;obj('Defeat the Captain of the Guard');
@@ -459,7 +464,7 @@ function hurtEnemy(e,dmg,knock,stun,kind){
   if(e.dead||seq)return false;
   if(e.boss&&e.state!=='stagger')dmg*=.75; else if(e.state==='stagger')dmg*=1.7;
   if(P.focus>0)dmg*=1.35;
-  dmg=Math.round(dmg*(.9+R()*.2));e.hp-=dmg;const p=e.h.g.position,hy=p.y+(e.boss?1.8:1.2);
+  dmg=Math.round(dmg*(.9+R()*.2));e.hp-=dmg;if(gameMode==='training'){trainingHits++;e.hp=Math.max(1,e.hp);}const p=e.h.g.position,hy=p.y+(e.boss?1.8:1.2);
   burst(p.x,hy,p.z,0xffd070,12,9,1);particle(p.x,hy,p.z,0xfff2c0,e.boss?1.5:1,0,0,0,.14,0);noise(.09,2600,.28);tone(140+R()*40,.09,'square',.12,-60);
   floatText(p.x,hy+.5,p.z,dmg,dmg>=40?'big':'');
   hitStop=Math.max(hitStop,dmg>=40?.11:.055);
@@ -495,6 +500,16 @@ function damagePlayer(e,dmg){
 }
 function updateEnemy(e,dt){
   const g=e.h.g,p=g.position;
+  if(gameMode==='training'&&!e.dead){
+    // A stationary practice target can be hit, launched and knocked back.
+    e.hp=e.max;e.tell.visible=false;
+    animate(e.h,dt,0,{name:e.state==='hurt'?'guard':'guard',t:0},false,time);
+    if(e.state==='juggle'||e.state==='hurt'||e.state==='stagger'){
+      e.t+=dt;p.addScaledVector(e.kb,dt*2);e.kb.multiplyScalar(Math.pow(.01,dt));
+      p.y=Math.max(0,p.y-dt*6);if(e.t>1.1){e.state='chase';p.y=0;}
+    }
+    return;
+  }
   if(e.dead){e.dead+=dt;animate(e.h,dt,0,{name:'down',t:Math.min(1,e.dead)},false,time);p.addScaledVector(e.kb,dt*3);e.kb.multiplyScalar(Math.pow(.01,dt));if(p.y>0&&e.dead<1.6){e.vy-=22*dt;p.y=Math.max(0,p.y+e.vy*dt)}if(e.dead>1.6&&!e.boss)p.y-=dt*.6;return}
   if(e.state==='juggle'){e.vy-=(e.float>0?7:22)*dt;e.float=(e.float||0)-dt;p.y+=e.vy*dt;p.addScaledVector(e.kb,dt);e.kb.multiplyScalar(Math.pow(.01,dt));
     animate(e.h,dt,0,{name:'juggle',t:0},true,time);
@@ -690,6 +705,13 @@ function updateCaleb(dt){
 }
 function hurtCalebHit(e){const c=P.combo;hurtEnemy(e,8,1,0);P.combo=c}
 function updateBattle(dt){
+  if(gameMode==='training'){
+    for(const e of enemies)updateEnemy(e,dt);
+    $('hp').firstChild.style.width=P.hp+'%';$('st').firstChild.style.width=P.st+'%';$('cg').firstChild.style.width=P.cg+'%';
+    $('hpNum').textContent=Math.ceil(P.hp)+'/100';$('stNum').textContent=Math.round(P.st)+'/100';$('cgNum').textContent=Math.round(P.cg)+'/100';
+    const t=enemies[0];if(t){$('boss').classList.remove('hide');$('bname').textContent='Practice target';$('enemyNum').textContent='Hits '+trainingHits;$('bhp').style.width='100%';}
+    $('combo').textContent=P.combo>1?P.combo+' hits':'';return;
+  }
   if(winT>0){winT-=dt;if(winT<=0){victory();return}}else stats.time+=dt;
   for(const e of[...enemies])updateEnemy(e,dt);
   for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(e.dead>3&&!e.boss){scene.remove(e.h.g,e.tell);enemies.splice(i,1)}}
@@ -815,7 +837,7 @@ function mainMenu(){
   const can=save&&save.phase!=='done';
   const where=can?(save.phase==='march'?'Day '+save.day:save.phase==='boss'?'Captain':'City battle'):'';
   menu('<p>JOSHUA · THE PROMISED LAND</p><h1>The Fall of Jericho</h1><p>Playable prototype. Double-tap the game world for fullscreen. Landscape works best.</p>',
-    [...(can?[['Continue: '+where,resume]]:[]),['New game',newGame],['Settings',()=>settings(mainMenu)],['Controls',()=>help(mainMenu)],['Scripture and notes',archive]]);
+    [...(can?[['Continue: '+where,resume]]:[]),['New game',newGame],['Training grounds',()=>{close();startTraining()}],['Battle arena',()=>{close();startArena()}],['Settings',()=>settings(mainMenu)],['Controls',()=>help(mainMenu)],['Scripture and notes',archive]]);
 }
 function pause(){
   if(['menu','done','dead'].includes(phase))return;
@@ -827,11 +849,14 @@ $('pauseB').onclick=()=>pause();
 async function toggleFullscreen(){
  try{
   if(document.fullscreenElement||document.webkitFullscreenElement){await (document.exitFullscreen?.()||document.webkitExitFullscreen?.());}
-  else {const el=document.documentElement;const request=el.requestFullscreen||el.webkitRequestFullscreen;if(!request){cap('Fullscreen is unavailable in this browser.',3);return;}await request.call(el,{navigationUI:'hide'});try{await screen.orientation?.lock?.('landscape')}catch{}}
+  else {const el=document.documentElement;const request=el.requestFullscreen||el.webkitRequestFullscreen;if(!request){cap('Fullscreen unavailable here. Try Chrome or Safari.',3);return;}await request.call(el,{navigationUI:'hide'});try{await screen.orientation?.lock?.('landscape')}catch{}}
  }catch(e){cap('Fullscreen blocked by browser. Try opening the game in Chrome.',3)}
  setTimeout(applyCfg,150);
 }
 $('fullB').onclick=toggleFullscreen;
+// Prevent browser double-tap zoom from consuming the game gesture.
+cv.style.touchAction='none';
+addEventListener('blur',()=>{input.x=input.z=0;input.guard=false;keys.clear()});
 let tapTime=0,tapX=0,tapY=0;
 cv.addEventListener('pointerup',e=>{
  if(e.pointerType==='mouse'&&e.button!==0)return;
