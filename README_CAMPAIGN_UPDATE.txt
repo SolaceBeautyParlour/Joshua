@@ -26,3 +26,11 @@ Chapter 3: Plains of Moab, nine story stages based on Deuteronomy 31–34 and
 Joshua 1:1–9; original paraphrased dialogue, plateau and council camp.
 Mountain and river views are compact dramatizations. All stages save at entry.
 Other chapters remain prototypes. Syntax checked; browser playtesting pending.
+
+Chapter 8: Mount Ebal and Gerizim (Joshua 8:30–35). Seven stages: assembly,
+uncut stone collection, progressive altar construction, offerings, inscription,
+assembly beside the ark, and reading the law. Procedural valley and two slopes,
+assembly, altar and scroll. Dialogue is original paraphrase; geography and
+interaction are dramatized. Offerings and reading are represented by timed
+interactions and dialogue, not a full ritual simulation. Syntax checked; no
+browser or device playtest performed. Earlier chapters retained.

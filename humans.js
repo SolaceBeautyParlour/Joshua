@@ -246,6 +246,29 @@ export function human(o){
   if(o.lod){const s=new THREE.Mesh(blobGeo,blobMat);s.rotation.x=-Math.PI/2;s.position.y=.035;g.add(s)}
   if(!o.lod)for(const s of['L','R']){const r=J['eyer'+s].x;const e=M(new THREE.SphereGeometry(r*.9,20,14),eyes(),B.head);e.position.copy(J['eye'+s]).sub(J.head);e.position.z-=.0012;e.castShadow=false}
   if(o.armor!=null){const t=M(new THREE.TorusGeometry(.078,.012,8,28),gear.gold,B.chest,0,J.neck.y-J.chest.y-.035,J.neck.z-J.chest.z+.008);t.rotation.x=Math.PI/2+.22;t.scale.set(1,1.05,1);t.castShadow=false}
+  // Layered costume fittings, attached to the animated skeleton.
+  if(near){
+    const trim=gear.gold, leather=gear.leather;
+    const ring=(parent,r,t,x,y,z,material)=>{const m=M(new THREE.TorusGeometry(r,t,6,20),material,parent,x,y,z);m.rotation.x=Math.PI/2;m.castShadow=false;return m};
+    if(o.armor!=null){
+      const y=J.neck.y-J.chest.y-.09;
+      for(const side of [-1,1]){
+        const plate=M(new THREE.SphereGeometry(1,12,8),gear.gold,B.chest,side*.105,y,.105);plate.scale.set(.034,.045,.013);
+        const inset=M(new THREE.SphereGeometry(1,10,7),gear.dark,B.chest,side*.105,y,.117);inset.scale.set(.019,.027,.007);
+      }
+    }
+    for(const side of ['L','R']){
+      const a=J.handR;const f=B['farm'+side],len=J['hand'+side].distanceTo(J['farm'+side]);
+      // Narrow embossed bands follow the forearm axis.
+      if(o.armor!=null){
+        const d=J['hand'+side].clone().sub(J['farm'+side]).normalize();
+        for(const t of [.56,.83]){const p=d.clone().multiplyScalar(len*t);const band=M(new THREE.TorusGeometry(.045,.006,6,16),trim,f,p.x,p.y,p.z);band.quaternion.setFromUnitVectors(new V3(0,0,1),d);band.castShadow=false;}
+      }
+    }
+    if(o.helmet==null && o.sash!=null){
+      const band=ring(B.head,.088,.009,0,J.eyeL.y-J.head.y+.062,J.eyeL.z-J.head.z-.075,leather);band.scale.z=1.12;
+    }
+  }
   if(o.helmet!=null)B.head.add(fuse(helmet(metalFor(o.helmet),o.crest,J),near));
   const h={g,body,B,J,o,cur:{},walk:rnd()*6,d0:{}};
   const dir=(a,b)=>J[b].clone().sub(J[a]).normalize();
