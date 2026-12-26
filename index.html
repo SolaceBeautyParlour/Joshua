@@ -20,6 +20,14 @@ canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display
 #panel .m{background:linear-gradient(100deg,#671724,#a22d38);box-shadow:inset 0 1px #ffdb9a55;cursor:pointer}
 #panel .m:active,.b:active{filter:brightness(1.35)}
 @media(max-height:500px){#panel{padding:8px}#panel .m{padding:6px;margin:4px auto}#panel h1{font-size:25px}#panel p{margin:3px 0}}
+/* Core HUD: readable at phone sizes, independent player/enemy panels. */
+#top,#boss{border-radius:5px;border-top:2px solid #e2b45a;background:linear-gradient(110deg,rgba(13,20,34,.94),rgba(28,23,31,.79));backdrop-filter:none}
+#top .bar,#boss .bar{border-radius:2px;overflow:hidden;border:1px solid #caa15b88}
+#top .hudname,#boss .hudname{letter-spacing:.06em;text-transform:uppercase}
+#obj{font-family:Arial,sans-serif;color:#f6e5be}
+#menu{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#panel{max-height:94dvh;overflow-y:auto;touch-action:pan-y}
+@media(max-width:600px){#top,#boss{width:min(170px,34vw)}#top .hudname,#boss .hudname{font-size:10px}#top .hudlabel,#boss .hudlabel{font-size:9px}}
 </style>
 </head>
 <body>
@@ -111,19 +119,21 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {loadHumans,human,animate,weave} from './humans.js';
+import {loadPack,dress} from './pack.js';
+import {loadMotion,applyMotion} from './motion.js';
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 
 /* ---------- settings and save ---------- */
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
-const cfg=Object.assign({quality:'high',battery:false,dynres:false,size:1,opacity:.85,sens:1,sound:true,assist:true},store.get('joshua.cfg'));
+const cfg=Object.assign({quality:'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true},store.get('joshua.cfg'));
 let save=store.get('joshua.save');
-function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};store.set('joshua.save',save)}
+if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
+function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
 
-try{await loadHumans()}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
-/* The supplied GLB pack is static. The playable cast uses the skinned procedural
-   actors in humans.js; static models are retained in the package for future rigging. */
+try{await Promise.all([loadHumans(),loadPack(),loadMotion()])}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
+/* Supplied static GLBs are automatically skinned to the procedural actor rig. */
 /* ---------- renderer ---------- */
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
@@ -136,7 +146,7 @@ const sun=new THREE.DirectionalLight(0xffe2b0,2); sun.position.set(25,45,20); sc
 sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:130}); sun.shadow.bias=-.001;
 let resScale=1;
 function resize(){
-  const q={low:1,medium:1.5,high:2}[cfg.quality];
+  const q={low:1,medium:1.35,high:1.7}[cfg.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,q)*(cfg.dynres?resScale:1));
   const w=Math.max(1,document.documentElement.clientWidth||innerWidth),h=Math.max(1,document.documentElement.clientHeight||window.innerHeight);
   renderer.setSize(w,h,false); cam.aspect=w/h;
@@ -148,7 +158,7 @@ function applyCfg(){
   scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
   document.documentElement.style.setProperty('--bs',cfg.size*Math.min(1,innerWidth/520,innerHeight/360));
   document.documentElement.style.setProperty('--bo',cfg.opacity);
-  store.set('joshua.cfg',cfg); setBloom(cfg.quality!=='low'&&!cfg.battery); resize();
+  store.set('joshua.cfg',cfg); setBloom(cfg.quality==='high'&&!cfg.battery&&Math.min(innerWidth,innerHeight)>500); resize();
 }
 addEventListener('resize',applyCfg);
 window.visualViewport?.addEventListener('resize',applyCfg);
@@ -266,20 +276,49 @@ houses.push({x:rahabPos.x,z:rahabPos.z,r:2.6});
 {const jar=new THREE.LatheGeometry([[0,0],[.16,0],[.3,.25],[.28,.5],[.12,.68],[.16,.76],[0,.76]].map(p=>new THREE.Vector2(...p)),12);
  for(const h of houses)for(let i=0;i<3;i++){const a=Math.atan2(-h.x,-h.z)+(.55+i*.2)*(i%2?1:-1);mesh(jar,i%2?0xa8603a:0x8a4a2c,scene,h.x+Math.sin(a)*(h.r+.15),0,h.z+Math.cos(a)*(h.r+.15)).scale.setScalar(.8+R()*.5)}}
 
+/* Architectural dressing: instanced timber, masonry, awnings and market goods. */
+{
+ const timber=[],trim=[],cloth=[],pots=[],baskets=[];
+ const add=(list,x,y,z,sx,sy,sz,rot=0)=>list.push({x,y,z,sx,sy,sz,rot});
+ for(let i=0;i<houses.length-1;i++){
+   const h=houses[i],a=Math.atan2(-h.x,-h.z),s=h.r/2.7;
+   const at=(lx,y,lz)=>[h.x+Math.cos(a)*lx+Math.sin(a)*lz,y,h.z-Math.sin(a)*lx+Math.cos(a)*lz];
+   const put=(list,lx,y,lz,sx,sy,sz,extra=0)=>{const p=at(lx,y,lz);add(list,...p,sx,sy,sz,a+extra)};
+   // projecting roof beams and plaster courses
+   for(let k=-2;k<=2;k++)put(timber,k*.75*s,2.8*s,1.9*s,.12,.15,.8);
+   put(trim,0,.25,1.82*s,4.5*s,.28,.16);
+   for(const x of [-1.6,1.6]){put(timber,x*s,1.2*s,1.85*s,.08,1.6*s,.12);put(trim,x*s,2.4*s,1.85*s,.9,.12,.25)}
+   // striped shade canopy on selected houses
+   if(i%2===0){for(const x of [-1.7,1.7])put(timber,x*s,1.2,3.1*s,.09,2.4,.09);
+     for(let k=0;k<8;k++)put(cloth,(k-3.5)*.46*s,2.45,2.55*s,.46*s,.07,1.45*s);
+     for(let k=0;k<3;k++)put(baskets,(k-1)*.7, .3,2.4*s,.5,.5,.5)}
+ }
+ const batch=(list,geo,material)=>{if(!list.length)return;const m=new THREE.InstancedMesh(geo,material,list.length);list.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.rotation.set(0,v.rot,0);dummy.scale.set(v.sx,v.sy,v.sz);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)});m.castShadow=true;m.receiveShadow=true;scene.add(m)};
+ batch(timber,box(1,1,1),mat(0x67452b));batch(trim,box(1,1,1),mat(0xb49a72));batch(cloth,box(1,1,1),mat(0x9b5436));batch(baskets,cyl(.5,.4,1,10),mat(0x977047));
+ // Small paving stones and fallen rubble, kept off the central path.
+ scatter(new THREE.DodecahedronGeometry(.18),0x998263,150,(d,i)=>{const a=R()*TAU,r=24+R()*5;far(d,a,r);d.position.y=.08;d.scale.set(.6+R(),.4+R()*.5,.7+R());d.rotation.y=R()*TAU});
+}
+
+// Local impact lighting is shared rather than allocating a light per attack.
+const impactLight=new THREE.PointLight(0xffa64c,0,16,2);scene.add(impactLight);
+let impactPower=0;
+function impactAt(x,y,z,power=65){impactLight.position.set(x,y,z);impactPower=Math.max(impactPower,power)}
 /* ---------- particles and rings ---------- */
 const dot=canvasTex(64,(x,n)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,n,n)});
 const parts=[],pool=[],pMats={};
 function particle(x,y,z,color,size,vx,vy,vz,life,grav){
-  if(parts.length>=320)return;const dust=color===0xd8c49a,key=color;
+  if(parts.length>=(cfg.quality==='low'?90:cfg.battery?140:240))return;const dust=color===0xd8c49a,key=color;
   const m=pool.pop()||new THREE.Sprite();m.material=pMats[key]||(pMats[key]=new THREE.SpriteMaterial({map:dot,color:dust?color:new THREE.Color(color).multiplyScalar(2),transparent:true,depthWrite:false,opacity:dust?.45:1,blending:dust?THREE.NormalBlending:THREE.AdditiveBlending}));
   m.position.set(x,y,z);m.scale.setScalar(size);scene.add(m);parts.push({m,vx,vy,vz,life,max:life,size,grav,dust})}
 function burst(x,y,z,color,n=8,spd=5,size=1){
   if(cfg.quality==='low')n=Math.ceil(n/3);const dust=color===0xd8c49a;
   for(let i=0;i<n;i++)particle(x,y,z,color,size*(dust?.5+R()*.9:.07+R()*.13),(R()-.5)*spd,R()*spd*(dust?.4:.8),(R()-.5)*spd,.3+R()*(dust?1.3:.5),dust?1.5:11)}
 const rings=[];
-function ring(x,z,color,max,dur,y=.15){const m=new THREE.Mesh(new THREE.RingGeometry(.85,1,48),new THREE.MeshBasicMaterial({color,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+function ring(x,z,color,max,dur,y=.15){
+  if(max>=4)impactAt(x,y+1,z,max*10);const m=new THREE.Mesh(new THREE.RingGeometry(.85,1,48),new THREE.MeshBasicMaterial({color,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
   m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m);rings.push({m,t:0,dur,max})}
 function updateFx(dt){
+  impactPower*=Math.exp(-dt*6);impactLight.intensity=impactPower;
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.vy-=p.grav*dt;p.m.position.x+=p.vx*dt;p.m.position.y=Math.max(.05,p.m.position.y+p.vy*dt);p.m.position.z+=p.vz*dt;
     const k=Math.max(0,p.life/p.max);p.m.scale.setScalar(p.dust?p.size*(2-k)*Math.min(1,k*3):p.size*k);
     if(p.life<=0){scene.remove(p.m);pool.push(p.m);parts.splice(i,1)}}
@@ -302,13 +341,13 @@ function music(dt){if(phase!=='march'&&phase!=='battle')return;beatT-=dt;if(beat
   if(beatN%8===0){const n=[147,175,196,220][(beatN/8)%4|0];tone(n,2.2,'triangle',.06);tone(n*1.5,2.2,'triangle',.035)}}
 
 /* ---------- actors ---------- */
-const hero=human({variant:'hero',skin:0xa26b48,tunic:0x1f3a70,armor:0x9a6c2c,greaves:0xa87a34,sash:0x8e1f2b,cape:0x8e1520,hair:0x1c100a,beard:0x1c100a,longHair:true,sword:0xe8e2d4,swordLen:.86,swordW:.028,glow:true});scene.add(hero.g);
-const caleb=human({variant:'brute',skin:0x8e5a3c,tunic:0x5a3b1e,armor:0x6a5a44,greaves:0x6a5a44,cape:0x2f4a2a,hair:0x3a2a1e,beard:0x5a4a3a,longBeard:true,spear:true,shield:0x8a5a24,scale:1.03});scene.add(caleb.g);
+const hero=human({variant:'hero',skin:0xa26b48,tunic:0x1f3a70,armor:0x9a6c2c,greaves:0xa87a34,sash:0x8e1f2b,cape:0x8e1520,hair:0x1c100a,beard:0x1c100a,longHair:true,sword:0xe8e2d4,swordLen:.86,swordW:.028,glow:true});dress(hero,"03");scene.add(hero.g);
+const caleb=human({variant:'brute',skin:0x8e5a3c,tunic:0x5a3b1e,armor:0x6a5a44,greaves:0x6a5a44,cape:0x2f4a2a,hair:0x3a2a1e,beard:0x5a4a3a,longBeard:true,spear:true,shield:0x8a5a24,scale:1.03});dress(caleb,"01");scene.add(caleb.g);
 const rahab=human({variant:'woman',skin:0xac7652,tunic:0x7a2a55,long:true,sash:0xc99a45,cape:0xa02a22,hair:0x140a06,longHair:true});scene.add(rahab.g);
 rahab.g.position.set(rahabPos.x*.86,0,rahabPos.z*.86);rahab.g.rotation.y=RAHAB+Math.PI;
 const procession=new THREE.Group();scene.add(procession);
 const marchers=[];
-function addMarcher(o,ox,oz,act){const h=human({lod:true,...o});procession.add(h.g);marchers.push({h,ox,oz,act})}
+function addMarcher(o,ox,oz,act){const h=human({lod:true,...o});dress(h,act==='blow'?'04':act==='carry'?'02':o.variant==='soldier'?'01':'05');procession.add(h.g);marchers.push({h,ox,oz,act})}
 for(let i=0;i<7;i++)addMarcher({variant:'elder',skin:0x9c6a4a,tunic:0xd8cfbc,long:true,sash:0x2c4f8a,hair:0xb8b0a4,beard:0xc8c0b4,longBeard:true,horn:true},(i%2?.7:-.7),9-i*1.1,'blow');
 for(const x of[-.9,.9])for(const z of[-1.2,1.2])addMarcher({variant:'elder',skin:0x96603f,tunic:0xd8cfbc,long:true,sash:0x2c4f8a,hair:0x3a2a1a,beard:0x3a2a1a},x,z-1,'carry');
 for(let i=0;i<6;i++)addMarcher({variant:'soldier',tunic:0x6a5030,armor:0x8a6a3a,helmet:0x8a6320,hair:0x1c100a,beard:i%2?0x1c100a:null,spear:true,shield:0x6b3a22},(i%2?1:-1),13+Math.floor(i/2)*1.6,null);
@@ -404,8 +443,8 @@ function startCollapse(){
       else{shake=Math.max(shake,.2);const a=(t-6)*.16+.6;view(Math.sin(a)*66,30,Math.cos(a)*66,0,2,0)}}
     if(t>10)startBattle()}};
 }
-function startBattle(){
-  gameMode='story';
+function startBattle(mode='story'){
+  gameMode=mode;
   phase='battle';seq=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=true;setSky(.5);
   if(gameMode==='story')checkpoint('battle');resetPlayer(0,32,Math.PI);caleb.g.position.set(3,0,33);
   wave=0;waveWait=2.5;hudMode('battle');cap('Go up into the city. Guard just before a blow lands to parry.',5);obj('Break through the gate guard');
@@ -416,12 +455,12 @@ function startTraining(){
   obj('Training grounds · Practice combos, abilities and dodges');cap('Practice target does not attack. Pause to return to the menu.',4);
 }
 function startArena(){
-  startBattle();gameMode='arena';obj('Battle arena · Defeat the enemy waves');
+  startBattle('arena');obj('Battle arena · Defeat the enemy waves');
 }
 function startBoss(){
   gameMode='story';
   phase='battle';seq=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=false;setSky(.95);
-  checkpoint('boss');resetPlayer(0,10,Math.PI);caleb.g.position.set(3,0,11);wave=3;hudMode('battle');
+  if(gameMode==='story')checkpoint('boss');resetPlayer(0,10,Math.PI);caleb.g.position.set(3,0,11);wave=3;hudMode('battle');
   boss=spawn(0,-10,true);P.lock=boss;obj('Defeat the Captain of the Guard');
   cap('Captain of the King’s Guard (an invented character)',4);horn(2);
   const b=boss;hudMode('none');
@@ -434,7 +473,7 @@ function victory(){
     view(p.x+Math.sin(a)*5,2.6,p.z+Math.cos(a)*5,p.x,1.6,p.z);
     if(this.t>5){seq=null;results()}}};
   cap('“And Joshua saved Rahab the harlot alive, and her father’s household…” (6:25)',5);
-  checkpoint('done');
+  if(gameMode==='story')checkpoint('done');
 }
 function results(){
   cap('',.1);$('cap').style.opacity=0;
@@ -452,7 +491,7 @@ function defeat(){
 function spawn(x,z,isBoss){
   const h=human(isBoss?{variant:'brute',skin:0x7a4a32,tunic:0x2a1020,armor:0x3c3c48,greaves:0x3c3c48,sash:0x8e1520,cape:0x4a0810,helmet:0x45454f,crest:0xc02030,hair:0x0c0806,beard:0x0c0806,longBeard:true,sword:0x8a909c,swordLen:1.05,swordW:.055,shield:0x6a141c,scale:1.38}
     :{variant:'soldier',lod:true,skin:R()<.5?0x8a5838:0x9c6a48,tunic:0x6e1e2a,armor:0x55524a,helmet:0x60606a,hair:0x140c08,beard:R()<.6?0x140c08:null,spear:true,shield:R()<.5?0x55301c:null});
-  h.fight=true;
+  dress(h,isBoss?"09":"08");h.fight=true;
   h.g.position.set(x,0,z);scene.add(h.g);
   const tell=new THREE.Mesh(new THREE.RingGeometry(.8,1,32),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.8,side:THREE.DoubleSide}));
   tell.rotation.x=-Math.PI/2;tell.visible=false;scene.add(tell);
@@ -529,7 +568,15 @@ function updateEnemy(e,dt){
     const busy=enemies.filter(o=>!o.boss&&!o.dead&&(o.state==='wind'||o.state==='strike')).length;
     if(e.boss&&e.cool<=0&&e.ph>=2&&d>4&&R()<.7){e.atk=e.ph===3&&R()<.55?'charge':'leap';e.dir.set(P.pos.x,0,P.pos.z);setState(e,'wind',e.atk==='charge'?.8:1)}
     else if(d<reach&&e.cool<=0&&(e.boss||busy<2)){e.atk='swing';setState(e,'wind',e.boss?(e.ph===3?.55:.75):.7);tone(e.boss?120:220,.2,'square',.06)}
-    else if(d>reach*.8){sp=e.boss?(e.ph===3?4.6:3.2):3.4;p.x+=dx/d*sp*dt;p.z+=dz/d*sp*dt}
+    else {
+      // Flank instead of stacking on the player; reserve attack slots.
+      const side=e.flank??(e.flank=R()<.5?-1:1),want=e.boss?reach*.8:reach*(.78+.22*(busy>=2));
+      let vx=0,vz=0;
+      if(d>want+.25){vx+=dx/d;vz+=dz/d}
+      if(!e.boss&&(busy>=2||d<reach+1)){vx+=side*dz/d*.7;vz-=side*dx/d*.7}
+      for(const other of enemies){if(other===e||other.dead)continue;const op=other.h.g.position,ax=p.x-op.x,az=p.z-op.z,dd=Math.hypot(ax,az)||.01;if(dd<1.7){vx+=ax/dd*(1.7-dd);vz+=az/dd*(1.7-dd)}}
+      const len=Math.hypot(vx,vz);if(len>.05){sp=e.boss?(e.ph===3?4.6:3.2):3.4;p.x+=vx/len*sp*dt;p.z+=vz/len*sp*dt}
+    }
   }else if(e.state==='wind'){
     act={name:'wind',t:e.t/e.dur};e.tell.visible=true;
     if(e.atk==='leap'){e.tell.position.set(e.dir.x,.2,e.dir.z);e.tell.scale.setScalar(4.2)}
@@ -560,6 +607,7 @@ function updateEnemy(e,dt){
   }
   collide(p,e.r);
   animate(e.h,dt,sp?.6:0,act,p.y>.1,time+e.max);
+  applyMotion(e.h,dt,sp?.6:0,act,p.y>.1);
 }
 function collide(p,r){
   const push=(x,z,rr)=>{const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);if(d<rr&&d>.001){p.x=x+dx/d*rr;p.z=z+dz/d*rr}};
@@ -678,6 +726,7 @@ function updatePlayer(dt){
     if(d<e.r+.45&&d>.01&&P.y<1&&!(P.act&&['dodge','slide','dash'].includes(P.act.name))){P.pos.x=p.x+dx/d*(e.r+.45);P.pos.z=p.z+dz/d*(e.r+.45)}}
   hero.g.position.set(P.pos.x,P.y,P.pos.z);hero.g.rotation.y+=angDiff(P.face,hero.g.rotation.y)*Math.min(1,dt*18);
   animate(hero,dt,speed,heroAct(),P.y>0,time);
+  applyMotion(hero,dt,speed,heroAct(),P.y>0);
   /* weapon trail and embers */
   const n=P.act&&P.act.name,swing=['light','air','heavy','dash','sword','launch','slam','finisher'].includes(n);
   const hot=P.focus>0||n==='sword'||n==='charge'||P.cg>=100;
@@ -774,10 +823,22 @@ function followCam(dt){
     if(want!==null)camYaw+=angDiff(want,camYaw)*Math.min(1,dt*2.5);
   }
   const dist=(boss?7.8:6)*(cam.aspect<1?1.15:1);
-  cam.position.set(P.pos.x-Math.sin(camYaw)*Math.cos(camPitch)*dist,1.35+Math.sin(camPitch)*dist+P.y*.55,P.pos.z-Math.cos(camYaw)*Math.cos(camPitch)*dist);
-  /* rise over a house instead of clipping into it */
-  if(houses.some(h=>Math.hypot(cam.position.x-h.x,cam.position.z-h.z)<h.r+.5))cam.position.y=Math.max(cam.position.y,7.2);
-  look.set(P.pos.x,1.35+P.y*.6,P.pos.z);cam.lookAt(look);
+  // Smooth tracking, with immediate pull-in when geometry obstructs the view.
+  const target=new THREE.Vector3(P.pos.x,1.35+P.y*.6,P.pos.z);
+  const desired=new THREE.Vector3(P.pos.x-Math.sin(camYaw)*Math.cos(camPitch)*dist,1.35+Math.sin(camPitch)*dist+P.y*.55,P.pos.z-Math.cos(camYaw)*Math.cos(camPitch)*dist);
+  // Sweep a camera sphere against building footprints and the city wall.
+  const delta=desired.clone().sub(target);let fraction=1;
+  for(const h of houses){const x=target.x-h.x,z=target.z-h.z,A=delta.x*delta.x+delta.z*delta.z,B=2*(x*delta.x+z*delta.z),C=x*x+z*z-(h.r+.3)**2,D=B*B-4*A*C;
+    if(A>0&&D>0&&C>0){const t=(-B-Math.sqrt(D))/(2*A);if(t>0&&t<fraction)fraction=Math.max(.18,t-.06)}}
+  if(Math.hypot(desired.x,desired.z)<WALL+1&&Math.hypot(target.x,target.z)>WALL+1){/* outside wall: keep camera outside */}
+  // The wall is a solid camera blocker except during the collapse.
+  const tr=Math.hypot(target.x,target.z),dr=Math.hypot(desired.x,desired.z);
+  if(!collapsed&&Math.abs(tr-WALL)>1&&((tr<WALL&&dr>WALL-1)||(tr>WALL&&dr<WALL+1))){
+    for(let i=1;i<=12;i++){const t=i/12,r=Math.hypot(target.x+delta.x*t,target.z+delta.z*t);if(Math.abs(r-WALL)<1.1){fraction=Math.min(fraction,Math.max(.18,t-.1));break}}
+  }
+  desired.copy(target).addScaledVector(delta,fraction);
+  const blend=1-Math.exp(-dt*10);if(fraction<1)cam.position.copy(desired);else cam.position.lerp(desired,blend);
+  look.lerp(target,1-Math.exp(-dt*14));cam.lookAt(look);
   if(P.act&&P.act.name==='finisher'){const a=P.face+1.9;view(P.pos.x+Math.sin(a)*3.6,1.5,P.pos.z+Math.cos(a)*3.6,P.pos.x+Math.sin(P.face),1.1,P.pos.z+Math.cos(P.face))}
 }
 
@@ -836,7 +897,7 @@ function mainMenu(){
   resetPlayer(0,44,Math.PI);caleb.g.position.set(5,0,49);
   const can=save&&save.phase!=='done';
   const where=can?(save.phase==='march'?'Day '+save.day:save.phase==='boss'?'Captain':'City battle'):'';
-  menu('<p>JOSHUA · THE PROMISED LAND</p><h1>The Fall of Jericho</h1><p>Playable prototype. Double-tap the game world for fullscreen. Landscape works best.</p>',
+  menu('<p>JOSHUA · THE PROMISED LAND</p><h1>The Fall of Jericho</h1><p>Core build · Jericho. Double-tap the world for fullscreen. Landscape recommended.</p>',
     [...(can?[['Continue: '+where,resume]]:[]),['New game',newGame],['Training grounds',()=>{close();startTraining()}],['Battle arena',()=>{close();startArena()}],['Settings',()=>settings(mainMenu)],['Controls',()=>help(mainMenu)],['Scripture and notes',archive]]);
 }
 function pause(){
@@ -926,8 +987,7 @@ function frame(now){
       if(old!==resScale)resize()}}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menu').classList.contains('hide'))pause()});
-if(!save)save=window.claude?.hot?.data?.save??null;
-window.claude?.hot?.snapshot?.(()=>({save}));
+
 applyCfg();mainMenu();requestAnimationFrame(frame);
 window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},startMarch,startBattle,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
 </script>
