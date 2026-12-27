@@ -22,25 +22,27 @@ jobs:
           root=pathlib.Path('assets/polyhaven'); root.mkdir(parents=True,exist_ok=True)
           for name in ids:
               try:
-              data=json.loads(get('https://api.polyhaven.com/files/'+name))
-          except Exception as e:
-              print('Skipping unavailable asset',name,str(e)); continue
-              entry=data.get('gltf',{}).get('1k',{}).get('gltf')
-              if not entry or 'url' not in entry:
-              print('No 1k glTF for',name); continue
-              folder=root/name; folder.mkdir(exist_ok=True)
-              print('Downloading',name,entry['url'])
-            raw=get(entry['url']); model=json.loads(raw)
-              (folder/(name+'.gltf')).write_bytes(raw)
-              for item in model.get('buffers',[])+model.get('images',[]):
-                  uri=item.get('uri','')
-                  if not uri or uri.startswith('data:'): continue
+                  data=json.loads(get('https://api.polyhaven.com/files/'+name))
+                  entry=data.get('gltf',{}).get('1k',{}).get('gltf')
+                  if not entry or 'url' not in entry:
+                      print('No 1k glTF for',name); continue
+                  raw=get(entry['url']); model=json.loads(raw)
+                  folder=root/name; folder.mkdir(exist_ok=True)
+                  (folder/(name+'.gltf')).write_bytes(raw)
                   from urllib.parse import urljoin,unquote
-                  p=pathlib.PurePosixPath(unquote(uri))
-                  if p.is_absolute() or '..' in p.parts: raise RuntimeError('Unsafe path')
-                  dest=folder.joinpath(*p.parts); dest.parent.mkdir(parents=True,exist_ok=True)
-                  dest.write_bytes(get(urljoin(entry['url'],uri)))
-              (folder/'SOURCE.txt').write_text('Source: https://polyhaven.com/a/'+name+'\nLicense: CC0\nDownloaded at 1K. Optimize geometry before mobile use.\n')
+                  for item in model.get('buffers',[])+model.get('images',[]):
+                      uri=item.get('uri','')
+                      if not uri or uri.startswith('data:'): continue
+                      p=pathlib.PurePosixPath(unquote(uri))
+                      if p.is_absolute() or '..' in p.parts: raise RuntimeError('Unsafe path')
+                      dest=folder.joinpath(*p.parts); dest.parent.mkdir(parents=True,exist_ok=True)
+                      dest.write_bytes(get(urljoin(entry['url'],uri)))
+                  (folder/'SOURCE.txt').write_text('Source: https://polyhaven.com/a/'+name+'\\nLicense: CC0\\n')
+                  print('Downloaded',name)
+              except Exception as e:
+                  print('Failed',name,str(e))
+                  import shutil
+                  shutil.rmtree(root/name,ignore_errors=True)
           PY
       - name: Commit downloaded assets
         run: |
