@@ -278,7 +278,7 @@ export function human(o){
         const zz=z+.118+Math.sin(u*Math.PI)*.025-v*.012;
         p.push(x,yy,zz);
       }
-      for(let j=0;j<4;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;ix.push(a,b,a+1,b,b+1,a+1);}
+      for(let j=0;j<4;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;if(side>0)ix.push(a,b,a+1,b,b+1,a+1);else ix.push(a,a+1,b,b,a+1,b+1);}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();
       M(g,gear.gold,B.chest);
       for(let i=0;i<5;i++){const u=(i+.5)/5;const x=side*(.012+u*.115);
