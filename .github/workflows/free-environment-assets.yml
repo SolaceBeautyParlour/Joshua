@@ -1,6 +1,9 @@
 name: Fetch free environment assets
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/free-environment-assets.yml'
 permissions:
   contents: write
 jobs:
