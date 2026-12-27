@@ -11,42 +11,59 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download CC0 Poly Haven models
+      - name: Download verified CC0 models
         run: |
           python3 - <<'PY'
-          import urllib.request,json,pathlib
-          ids=['rock_face_02','rock_boulder_01','rock_boulder_02','mountainside','tree_stump_01']
+          import urllib.request, json, pathlib, hashlib, shutil
+          from urllib.parse import urlparse, unquote
+          ids=['rock_moss_set_01','boulder_01','mountainside','tree_stump_01','pine_roots']
           def get(url):
-              req=urllib.request.Request(url,headers={'User-Agent':'JoshuaAssetPipeline/1.0'})
-              return urllib.request.urlopen(req,timeout=90).read()
-          root=pathlib.Path('assets/polyhaven'); root.mkdir(parents=True,exist_ok=True)
+              if urlparse(url).scheme != 'https': raise ValueError('HTTPS required')
+              req=urllib.request.Request(url,headers={'User-Agent':'JoshuaAssetPipeline/1.0 (https://github.com/SolaceBeautyParlour/Joshua; game assets)'})
+              with urllib.request.urlopen(req,timeout=120) as response:
+                  return response.read()
+          root=pathlib.Path('assets/polyhaven')
+          root.mkdir(parents=True,exist_ok=True)
+          successes=0
           for name in ids:
+              folder=root/name
               try:
                   data=json.loads(get('https://api.polyhaven.com/files/'+name))
-                  entry=data.get('gltf',{}).get('1k',{}).get('gltf')
-                  if not entry or 'url' not in entry:
-                      print('No 1k glTF for',name); continue
-                  raw=get(entry['url']); model=json.loads(raw)
-                  folder=root/name; folder.mkdir(exist_ok=True)
-                  (folder/(name+'.gltf')).write_bytes(raw)
-                  from urllib.parse import urljoin,unquote
+                  formats=data.get('gltf',{})
+                  entry=formats.get('1k',{}).get('gltf')
+                  if not isinstance(entry,dict) or not entry.get('url'):
+                      raise RuntimeError('No 1k glTF available; formats: '+str(list(data)))
+                  files={name+'.gltf':entry}
+                  files.update(entry.get('include',{}))
+                  if len(files)==1:
+                      raise RuntimeError('No glTF dependencies listed; inspect asset metadata')
+                  temp=root/('.tmp-'+name)
+                  shutil.rmtree(temp,ignore_errors=True); temp.mkdir()
+                  for filename,info in files.items():
+                      p=pathlib.PurePosixPath(unquote(filename))
+                      if p.is_absolute() or '..' in p.parts: raise ValueError('Unsafe path')
+                      raw=get(info['url'])
+                      if info.get('md5') and hashlib.md5(raw).hexdigest()!=info['md5']: raise ValueError('Checksum mismatch: '+filename)
+                      dest=temp.joinpath(*p.parts); dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(raw)
+                  model=json.loads((temp/(name+'.gltf')).read_text())
                   for item in model.get('buffers',[])+model.get('images',[]):
                       uri=item.get('uri','')
-                      if not uri or uri.startswith('data:'): continue
-                      p=pathlib.PurePosixPath(unquote(uri))
-                      if p.is_absolute() or '..' in p.parts: raise RuntimeError('Unsafe path')
-                      dest=folder.joinpath(*p.parts); dest.parent.mkdir(parents=True,exist_ok=True)
-                      dest.write_bytes(get(urljoin(entry['url'],uri)))
-                  (folder/'SOURCE.txt').write_text('Source: https://polyhaven.com/a/'+name+'\\nLicense: CC0\\n')
-                  print('Downloaded',name)
+                      if uri and not uri.startswith('data:'):
+                          p=pathlib.PurePosixPath(unquote(uri))
+                          if p.is_absolute() or '..' in p.parts or not (temp.joinpath(*p.parts)).is_file(): raise ValueError('Missing dependency: '+uri)
+                  (temp/'SOURCE.txt').write_text('Source: https://polyhaven.com/a/'+name+'\nLicense: CC0\n')
+                  shutil.rmtree(folder,ignore_errors=True); temp.rename(folder)
+                  successes+=1
+                  print('Verified',name)
               except Exception as e:
-                  print('Failed',name,str(e))
-                  import shutil
-                  shutil.rmtree(root/name,ignore_errors=True)
+                  shutil.rmtree(root/('.tmp-'+name),ignore_errors=True)
+                  print('FAILED',name,repr(e))
+          print('Verified assets:',successes,'/',len(ids))
+          if successes != len(ids): raise SystemExit('One or more downloads failed; inspect logs')
           PY
-      - name: Commit downloaded assets
+      - name: Commit verified assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/polyhaven
-          if ! git diff --cached --quiet; then git commit -m "Add CC0 environment source assets"; git push; fi
+          if ! git diff --cached --quiet; then git commit -m "Add verified CC0 environment assets"; git push; fi
