@@ -15,17 +15,22 @@ jobs:
         run: |
           python3 - <<'PY'
           import urllib.request,json,pathlib
-          ids=['namaqualand_cliff_01','namaqualand_boulder_02','namaqualand_rocks_01','rock_face_02','mountainside','tree_stump_01']
+          ids=['rock_face_02','rock_boulder_01','rock_boulder_02','mountainside','tree_stump_01']
           def get(url):
               req=urllib.request.Request(url,headers={'User-Agent':'JoshuaAssetPipeline/1.0'})
               return urllib.request.urlopen(req,timeout=90).read()
           root=pathlib.Path('assets/polyhaven'); root.mkdir(parents=True,exist_ok=True)
           for name in ids:
+              try:
               data=json.loads(get('https://api.polyhaven.com/files/'+name))
+          except Exception as e:
+              print('Skipping unavailable asset',name,str(e)); continue
               entry=data.get('gltf',{}).get('1k',{}).get('gltf')
-              if not entry or 'url' not in entry: raise RuntimeError('No 1k glTF for '+name)
+              if not entry or 'url' not in entry:
+              print('No 1k glTF for',name); continue
               folder=root/name; folder.mkdir(exist_ok=True)
-              raw=get(entry['url']); model=json.loads(raw)
+              print('Downloading',name,entry['url'])
+            raw=get(entry['url']); model=json.loads(raw)
               (folder/(name+'.gltf')).write_bytes(raw)
               for item in model.get('buffers',[])+model.get('images',[]):
                   uri=item.get('uri','')
