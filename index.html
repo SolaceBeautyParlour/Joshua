@@ -1353,8 +1353,25 @@ function buildChapterSet(id){
  case 10: arch(0,-27);banner(-8,-24,0x9d4732);banner(8,-24,t.accent);break;
  case 11: arch(0,-27);for(let i=0;i<3;i++)banner(-9+i*9,-24,t.accent);break;
  case 12: {const lake=add(box(35,.05,8),0x507e89,0,.02,-25);lake.material=new THREE.MeshStandardMaterial({color:0x507e89,roughness:.3});}banner(-7,-18,t.accent);break;
- case 13: table(0,-14);for(let i=0;i<4;i++)banner(-9+i*6,-23,t.accent);break;
- case 14: table(0,-12);add(new THREE.DodecahedronGeometry(1.2),stone,5,.8,-16);prop(5,-16,1.2);break;
+ case 13: {
+ // Sanctuary courtyard and survey stations at Shiloh.
+ const linen=0xd9c6a0,red=0x914f3d;
+ add(box(12,.12,9),0xb49b74,0,.06,-18);
+ add(box(9,3.4,6),linen,0,1.8,-19);
+ add(box(9.5,.3,6.5),red,0,3.55,-19);
+ add(box(2.3,2.6,.12),0x70583e,0,1.4,-15.94);
+ for(let i=0;i<7;i++){const x=-12+i*4;banner(x,-25,t.accent);}
+ for(let i=0;i<7;i++){const x=-12+i*4;add(box(1.5,.18,1.2),wood,x,.75,-8);add(cyl(.1,.1,.7,6),wood,x,.35,-8);}
+ table(0,-5);break;
+ }
+ case 14: {
+ // Shechem assembly under the oak, with a standing witness stone.
+ add(cyl(.5,.8,5,9),wood,-8,2.5,-17);
+ for(let i=0;i<7;i++){const a=i*TAU/7;const crown=add(new THREE.IcosahedronGeometry(2.4,1),leaf,-8+Math.sin(a)*2,5,-17+Math.cos(a)*2);crown.scale.y=.65;}
+ const stoneWitness=add(new THREE.DodecahedronGeometry(1.6,0),stone,6,1.25,-16);stoneWitness.scale.set(.75,1.3,.65);prop(6,-16,1.2);
+ for(let i=0;i<12;i++){const a=i*TAU/12;const x=Math.sin(a)*11,z=-8+Math.cos(a)*8;banner(x,z,t.accent);}
+ table(0,-14);break;
+ }
  }
  // Additional chapter-specific scenic dressing, kept clear of the central path.
  const marker=(x,z,c)=>{add(cyl(.09,.12,3,8),wood,x,1.5,z);add(box(1.5,.9,.06),c,x+.75,2.6,z);};
@@ -1460,7 +1477,7 @@ function routeClear(){routeStep=0;routePoints=[];routeHold=0;if(routeFx){scene.r
 function routeBegin(m){
  routeClear();const plan=chapterPlans[campaign.id];
  const base=plan.route,offset=campaign.stage%base.length;
- if(campaign.id===9){routePoints=gibPaths[campaign.stage];}else if(campaign.id===8){routePoints=ebalPaths[campaign.stage];}else if(campaign.id===7){routePoints=aiPaths[campaign.stage];}else if(campaign.id===5){const paths=[[[0,18]],[[0,15]],[[0,10]],[[0,5],[0,0],[0,-8]],[[0,-14],[0,-19]],[[-4,-5],[-2,-5],[0,-5],[2,-5],[4,-5],[4,-2],[2,-2],[0,-2],[-2,-2],[-4,-2],[-4,1],[-2,1]],[[0,-15],[7,-22]],[[0,-15]],[[7,-22],[11,-22]]];routePoints=paths[campaign.stage];}else if(campaign.id===4){const paths=[[[0,15]],[[0,10],[0,4]],[[0,3],[-3,-5],[-7,-12]],[[-7,-16]],[[-7,-16]],[[-5.5,-12]],[[-11,-7],[-17,0],[-12,13]],[[0,18]]];routePoints=paths[campaign.stage]||[[0,18]];}else if(campaign.id===3){const paths=[[[0,-10]],[[0,-15]],[[0,-15]],[[0,-18]],[[0,-20],[-22,-5]],[[0,-10]],[[0,-15]],[[0,5],[0,15]],[[0,-10]]];routePoints=paths[campaign.stage]||[[0,-10]];}else if(campaign.id===2){const paths=[[[0,17]],[[0,7],[0,-4],[0,-17]],[[0,-17],[4,-23]],[[4,-23],[0,-17]],[[0,-12],[0,-19]],[[0,-16],[0,-3],[0,13]],[[0,15]],[[0,15]],[[0,15],[0,4]]];routePoints=paths[campaign.stage]||[[0,15]];}else if(campaign.id===1){const paths=[[[0,18],[0,8],[0,-5]],[[0,-13]],[[3,-16],[6,-18]],[[0,-19]],[],[],[[0,-19]],[[-3,-16]]];routePoints=paths[campaign.stage]||[[0,-15]];}else{
+ if(campaign.id===13||campaign.id===14){routePoints=(campaign.id===13?shilohPaths:shechemPaths)[campaign.stage].map(p=>p.slice());}else if(campaign.id===9){routePoints=gibPaths[campaign.stage];}else if(campaign.id===8){routePoints=ebalPaths[campaign.stage];}else if(campaign.id===7){routePoints=aiPaths[campaign.stage];}else if(campaign.id===5){const paths=[[[0,18]],[[0,15]],[[0,10]],[[0,5],[0,0],[0,-8]],[[0,-14],[0,-19]],[[-4,-5],[-2,-5],[0,-5],[2,-5],[4,-5],[4,-2],[2,-2],[0,-2],[-2,-2],[-4,-2],[-4,1],[-2,1]],[[0,-15],[7,-22]],[[0,-15]],[[7,-22],[11,-22]]];routePoints=paths[campaign.stage];}else if(campaign.id===4){const paths=[[[0,15]],[[0,10],[0,4]],[[0,3],[-3,-5],[-7,-12]],[[-7,-16]],[[-7,-16]],[[-5.5,-12]],[[-11,-7],[-17,0],[-12,13]],[[0,18]]];routePoints=paths[campaign.stage]||[[0,18]];}else if(campaign.id===3){const paths=[[[0,-10]],[[0,-15]],[[0,-15]],[[0,-18]],[[0,-20],[-22,-5]],[[0,-10]],[[0,-15]],[[0,5],[0,15]],[[0,-10]]];routePoints=paths[campaign.stage]||[[0,-10]];}else if(campaign.id===2){const paths=[[[0,17]],[[0,7],[0,-4],[0,-17]],[[0,-17],[4,-23]],[[4,-23],[0,-17]],[[0,-12],[0,-19]],[[0,-16],[0,-3],[0,13]],[[0,15]],[[0,15]],[[0,15],[0,4]]];routePoints=paths[campaign.stage]||[[0,15]];}else if(campaign.id===1){const paths=[[[0,18],[0,8],[0,-5]],[[0,-13]],[[3,-16],[6,-18]],[[0,-19]],[],[],[[0,-19]],[[-3,-16]]];routePoints=paths[campaign.stage]||[[0,-15]];}else{
  // Dialogue is an approach plus a second observation point; travel has three stops.
  const count=m[0]==='talk'?2:3;
  for(let i=0;i<count;i++)routePoints.push(base[(offset+i)%base.length]);}
@@ -1843,7 +1860,7 @@ function sceneStart(title,line){
 function sceneTick(dt){
  const s=sceneShot;if(!s)return false;s.t+=dt;
  const plan=chapterPlans[campaign.id], [x,z,wide,high]=s.dir;
- const beats=campaign.id===9?gibDialogue[campaign.stage]:campaign.id===8?ebalDialogue[campaign.stage]:campaign.id===7?aiDialogue[campaign.stage]:campaign.id===5?jordanDialogue[campaign.stage]:rephScene()?rephidimDialogue[campaign.stage]:campaign.id===2?eshDialogue[campaign.stage]:campaign.id===3?moabDialogue[campaign.stage]:campaign.id===4?rahabDialogue[campaign.stage]:null;
+ const beats=campaign.id===13?shilohDialogue[campaign.stage]:campaign.id===14?shechemDialogue[campaign.stage]:campaign.id===9?gibDialogue[campaign.stage]:campaign.id===8?ebalDialogue[campaign.stage]:campaign.id===7?aiDialogue[campaign.stage]:campaign.id===5?jordanDialogue[campaign.stage]:rephScene()?rephidimDialogue[campaign.stage]:campaign.id===2?eshDialogue[campaign.stage]:campaign.id===3?moabDialogue[campaign.stage]:campaign.id===4?rahabDialogue[campaign.stage]:null;
  const duration=beats?Math.max(10,beats.length*4.5):6.4;
  const k=Math.min(1,s.t/duration),p=s.cast?s.cast.g.position:P.pos;
  if(beats){const idx=Math.min(beats.length-1,Math.floor(k*beats.length));if(idx!==s.dialogueIndex){s.dialogueIndex=idx;cap(s.title+' — '+beats[idx][0]+': '+beats[idx][1],duration/beats.length+.15);}}
@@ -2299,6 +2316,33 @@ function gibRoute(dt,m,x,z){
  if(routeHold<duration)return false;routeHold=0;routeStep++;
  if(routeStep>=routePoints.length){routeClear();advanceMission();return true;}routeMark(m);return false;
 }
+</script>
+<script>
+const shilohPaths=[
+ [[0,14],[0,2],[0,-12]],
+ [[-8,-7],[0,-7],[8,-7]],
+ [[-8,4],[-8,-10],[8,-10],[8,4]],
+ [[0,-4],[-8,-7],[0,-7],[8,-7]]
+];
+const shechemPaths=[
+ [[0,15],[0,5],[0,-6]],
+ [[-5,-8],[0,-10]],
+ [[-6,-5],[0,-8],[6,-5]],
+ [[0,-8],[6,-12]]
+];
+const shilohDialogue=[
+ [['Narrator','The whole congregation gathers at Shiloh and sets up the tent of meeting.'],['Joshua','Let the remaining tribes come before us.']],
+ [['Joshua','How long will you wait to possess the land?'],['Elder','Seven tribes remain without their inheritance.']],
+ [['Joshua','Choose three men from each tribe. Let them survey the land and describe it in seven portions.'],['Narrator','The men go through the land and return with their written descriptions.']],
+ [['Narrator','Joshua casts lots before the Lord at Shiloh.'],['Joshua','Receive your inheritance according to the portions assigned to your tribes.']]
+];
+const shechemDialogue=[
+ [['Narrator','Joshua gathers all the tribes of Israel at Shechem, with their elders and officers.'],['Elder','The assembly is ready.']],
+ [['Joshua','Your fathers served other gods beyond the river. The Lord took Abraham and led him through Canaan.'],['Joshua','Remember how the Lord brought you out of Egypt and gave you this land.']],
+ [['Joshua','Choose this day whom you will serve. As for me and my house, we will serve the Lord.'],['People','We will serve the Lord, for he is our God.']],
+ [['Joshua','You are witnesses against yourselves that you have chosen to serve the Lord.'],['People','We are witnesses.'],['Narrator','Joshua sets up a great stone under the oak as a witness.']],
+ [['Joshua','Behold, this stone shall be a witness unto us.'],['Narrator','Joshua dismisses the people, every man to his inheritance.']]
+];
 </script>
 </body>
 </html>
