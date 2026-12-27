@@ -1,0 +1,5 @@
+Source: https://github.com/marginsystems/the-lost-storm
+Original: Quaternius Modular Character Outfits - Fantasy (Standard)
+License: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+See source repository licenses/Quaternius-Modular-Character-Outfits-Fantasy.txt
+Character base and outfit parts require assembly and visual/rig compatibility checks.
