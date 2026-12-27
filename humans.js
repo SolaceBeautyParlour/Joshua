@@ -264,6 +264,30 @@ export function human(o){
   if(o.lod){const s=new THREE.Mesh(blobGeo,blobMat);s.rotation.x=-Math.PI/2;s.position.y=.035;g.add(s)}
   if(!o.lod)for(const s of['L','R']){const r=J['eyer'+s].x;const e=M(new THREE.SphereGeometry(r*.9,20,14),eyes(),B.head);e.position.copy(J['eye'+s]).sub(J.head);e.position.z-=.0012;e.castShadow=false}
   if(o.armor!=null){const t=M(new THREE.TorusGeometry(.078,.012,8,28),gear.gold,B.chest,0,J.neck.y-J.chest.y-.035,J.neck.z-J.chest.z+.008);t.rotation.x=Math.PI/2+.22;t.scale.set(1,1.05,1);t.castShadow=false}
+  // Joshua's ceremonial cuirass: curved, bone-attached embossed metalwork.
+  // Coordinates are local to the chest, so the plates follow the existing rig.
+  if(near && o.variant==='hero' && o.armor!=null) {
+    const y=J.neck.y-J.chest.y, z=J.neck.z-J.chest.z;
+    const gold=gear.gold, dark=gear.dark, leather=gear.leather;
+    const plate=(side)=>{
+      const p=[],ix=[],N=12;
+      for(let row=0;row<=4;row++)for(let col=0;col<=N;col++){
+        const u=col/N,v=row/4;
+        const x=side*(.012+u*(.14-.025*v));
+        const yy=y-.085-v*.22+u*.025;
+        const zz=z+.118+Math.sin(u*Math.PI)*.025-v*.012;
+        p.push(x,yy,zz);
+      }
+      for(let j=0;j<4;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;ix.push(a,b,a+1,b,b+1,a+1);}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();
+      M(g,gear.gold,B.chest);
+      for(let i=0;i<5;i++){const u=(i+.5)/5;const x=side*(.012+u*.115);
+        M(new THREE.SphereGeometry(.008,8,6),dark,B.chest,x,y-.28+u*.025,z+.115+Math.sin(u*Math.PI)*.025);}
+    };
+    plate(-1);plate(1);
+    const med=M(new THREE.SphereGeometry(1,12,8),gold,B.chest,0,y-.17,z+.151);med.scale.set(.026,.036,.012);
+    const inset=M(new THREE.SphereGeometry(1,10,6),dark,B.chest,0,y-.17,z+.162);inset.scale.set(.014,.022,.005);
+  }
   // Layered costume fittings, attached to the animated skeleton.
   if(near&&o.armor!=null&&!o.long)fittings(o,J,B);
   if(near){
