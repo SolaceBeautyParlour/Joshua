@@ -1335,7 +1335,19 @@ function buildChapterSet(id){
  if(t.kind==='altar'){altar(0,-18);stones(-15,0);spots.slice(0,4).forEach(([x,z])=>tree(x,z));}
  // Landmark set pieces distinguish the individual chapters sharing a landscape family.
  const banner=(x,z,c)=>{add(cyl(.08,.1,4,8),wood,x,2,z);add(box(1.8,1.1,.08),c,x+.9,3.4,z);};
- const arch=(x,z)=>{for(const u of [-2,2])add(box(1.2,4,1.4),stone,x+u,2,z);add(box(5.4,1,1.5),light,x,4,z);};
+ const arch=(x,z)=>{
+   // Masonry gate: stepped courses and radial voussoirs frame an open passage.
+   for(const u of [-2,2]){
+     add(box(1.5,.3,1.8),stone,x+u,.15,z);
+     for(let j=0;j<6;j++)add(box(1.14,.48,1.45),j%3===0?light:stone,x+u,.54+j*.49,z);
+     add(box(1.4,.24,1.65),light,x+u,3.32,z);
+   }
+   for(let j=0;j<11;j++){
+     const a=(j+.5)*Math.PI/11,rad=2;
+     const block=add(box(.69,.78,1.5),j===5?light:stone,x+Math.cos(a)*rad,3.3+Math.sin(a)*rad,z);
+     block.rotation.z=a-Math.PI/2;
+   }
+ };
  const table=(x,z)=>{add(box(3,.22,1.5),wood,x,1.1,z);for(const u of [-1,1])add(box(.18,1,.18),wood,x+u,.5,z);add(box(1,.08,.7),light,x,1.25,z);};
  switch(id){
  case 1: // Moses on the hill, with Aaron and Hur nearby
