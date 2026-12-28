@@ -21,7 +21,7 @@ const fbm=(x,y,o=4,w)=>{let s=0,a=.5,f=1;for(let k=0;k<o;k++){s+=a*noise(x*f,y*f
 /* ---------- canvas textures ---------- */
 function tex(w,h,draw,rx=1,ry=1,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
-function pixels(x,w,h,fn){const d=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const c=fn(i,j),k=(j*w+i)*4;d.data[k]=c[0];d.data[k+1]=c[1];d.data[k+2]=c[2];d.data[k+3]=255}x.putImageData(d,0,0)}
+function pixels(x,w,h,fn){const d=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const c=fn(i,j),k=(j*w+i)*4;d.data[k]=c[0];d.data[k+1]=c[1];d.data[k+2]=c[2];d.data[k+3]=c[3]??255}x.putImageData(d,0,0)}
 function normalFrom(size,height,strength){return tex(size,size,(x,n)=>{const H=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)H[j*n+i]=height(i/n,j/n);
   const at=(i,j)=>H[((j+n)%n)*n+(i+n)%n];
   pixels(x,n,n,(i,j)=>{const v=new V3((at(i-1,j)-at(i+1,j))*strength,(at(i,j+1)-at(i,j-1))*strength,1).normalize();return[(v.x*.5+.5)*255,(v.y*.5+.5)*255,(v.z*.5+.5)*255]})},1,1,false)}
@@ -364,8 +364,27 @@ export function getWorldStatus(root){
     loadedPaths:group?.userData?.loadedPaths||[]};
 }
 // Sparse world-space motes add depth without screen-space overdraw or collision.
+// Low-density world-space mist banks: depth-tested layers, not a screen overlay.
+let mistMap;
+function mistTexture(){
+ if(!mistMap)mistMap=tex(128,128,(ctx,n)=>pixels(ctx,n,n,(x,y)=>{
+   const u=(x/n-.5)*2,v=(y/n-.5)*2,d=Math.max(0,1-u*u-v*v);
+   const a=d*d*(.55+fbm(x/18,y/18,3)*.45)*255;
+   return [220,231,239,a];
+ }),1,1,true);
+ return mistMap;
+}
 function atmosphere(root,id){
  if(worldQuality==='low')return;
+ if(worldQuality==='high'){
+  const mat=new THREE.SpriteMaterial({map:mistTexture(),color:0xb8cbd6,transparent:true,opacity:.11,depthWrite:false});
+  for(let i=0;i<12;i++){
+   const fog=new THREE.Sprite(mat);fog.position.set(rr(-38,38),rr(.8,2.8),rr(-52,-20));
+   fog.scale.set(rr(12,23),rr(2,4),1);fog.userData.gfx=true;root.add(fog);
+   const x=fog.position.x,phase=R()*TAU;
+   movers.push({root:fog,fn:t=>{fog.position.x=x+Math.sin(t*.13+phase)*1.8;}});
+  }
+ }
  const count=worldQuality==='high'?100:35,positions=new Float32Array(count*3);
  for(let i=0;i<count;i++){positions[i*3]=rr(-22,22);positions[i*3+1]=rr(.3,4.5);positions[i*3+2]=rr(-28,20);}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
