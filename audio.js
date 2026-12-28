@@ -32,6 +32,7 @@ const AMBIENCE = {
 let context = null, master = null, ambienceGain = null, ambienceSource = null;
 let enabled = true, wantedAmbience = null, loading = null, attempted = false;
 const buffers = new Map();
+const loadErrors = [];
 const pathFor = key => CLIPS[key] || null;
 async function decode(url) {
   if (!context) return null;
@@ -52,10 +53,14 @@ export function initAssetAudio(ctx) {
   }
   if (!attempted) {
     attempted = true;
-    loading = Promise.all(Object.entries(CLIPS).map(async ([key, path]) => {
-      try { buffers.set(key, await decode(ROOT + path)); }
-      catch (error) { console.warn('[audio] Could not load', path, error); }
-    })).finally(() => { loading = null; startAmbience(); });
+    loading = (async () => {
+      // Decode sequentially: mobile browsers and headless Chromium can reject
+      // a large burst of simultaneous OGG decodes.
+      for (const [key, path] of Object.entries(CLIPS)) {
+        try { buffers.set(key, await decode(ROOT + path)); }
+        catch (error) { loadErrors.push({ path, message: String(error?.message || error) }); console.warn('[audio] Could not load', path, error); }
+      }
+    })().finally(() => { loading = null; startAmbience(); });
   }
   return loading;
 }
@@ -107,5 +112,5 @@ function stopAmbience() {
 }
 
 export function getAssetAudioStatus() {
-  return { loaded: buffers.size, total: Object.keys(CLIPS).length, ambience: wantedAmbience, ambiencePlaying: !!ambienceSource, enabled };
+  return { loaded: buffers.size, total: Object.keys(CLIPS).length, ambience: wantedAmbience, ambiencePlaying: !!ambienceSource, enabled, errors: loadErrors };
 }
