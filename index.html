@@ -1974,6 +1974,7 @@ function showChapterCard(id){
  small.textContent='CHAPTER '+id;small.style.fontSize='clamp(12px,2vw,17px)';
  name.textContent=chapters[id-1]?.[0]||'';name.style.fontSize='clamp(19px,4vw,34px)';
  chapterCard.append(small,name);chapterCard.style.opacity='1';
+ if(cfg.sound)playAssetSfx('quest',.22,.9);
  chapterCardTimer=setTimeout(()=>{chapterCard.style.opacity='0'},2200);
 }
 function startChapter(id,stage=0){
@@ -2058,6 +2059,7 @@ function sceneStart(title,line){
  const d=sceneDirection[campaign.id]||[0,-15,9,3,''];
  sceneShot={t:0,title,line,origin:P.pos.clone(),cast:chapterCast[0]||null,stage:campaign.stage,dir:d,dialogueIndex:-1};
  hudMode('none');cap(title+' — '+line,5);missionWait=0;
+ if(cfg.sound){playAssetSfx('checkpoint',.24,.85);tone(110,1.5,'sine',.045,-12);}
  big('Skip story',()=>{sceneShot=null;cap('Story scene skipped.',1.5);hudMode('battle');activateMission()});
 }
 function sceneTick(dt){
