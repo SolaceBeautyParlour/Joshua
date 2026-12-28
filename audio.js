@@ -14,6 +14,7 @@ const CLIPS = {
   'slide': 'movement/slide.ogg',
   'steps-sand': 'movement/steps-sand.ogg',
   'steps-grass': 'movement/steps-grass.ogg',
+  'steps-stone': 'movement/steps-stone.ogg',
   'wall': 'explosions/wall-collapse.ogg',
   'thud': 'explosions/heavy-thud.ogg',
   'victory': 'moments/victory.ogg',
