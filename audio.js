@@ -1,6 +1,7 @@
 /* Lightweight Web Audio integration for the CC0 game sound library.
    Audio is unlocked by the first user gesture; clips are decoded lazily and cached. */
 const ROOT = './assets/audio/world-sfx/';
+const UI_ROOT = './assets/audio/kenney-ui-audio/';
 const CLIPS = {
   'swing': 'combat/sword-swing.ogg',
   'hit': 'combat/armor-hit.ogg',
@@ -22,6 +23,8 @@ const CLIPS = {
   'checkpoint': 'moments/checkpoint.ogg',
   'quest': 'moments/quest-complete.ogg',
 };
+const UI_CLIPS = { 'ui-click': 'click1.wav', 'ui-hover': 'rollover1.wav' };
+const ALL_CLIPS = { ...CLIPS, ...UI_CLIPS };
 const AMBIENCE = {
   'desert': 'desert-wind.ogg',
   'camp': 'campfire.ogg',
@@ -56,8 +59,8 @@ export function initAssetAudio(ctx) {
     loading = (async () => {
       // Decode sequentially: mobile browsers and headless Chromium can reject
       // a large burst of simultaneous OGG decodes.
-      for (const [key, path] of Object.entries(CLIPS)) {
-        try { buffers.set(key, await decode(ROOT + path)); }
+      for (const [key, path] of Object.entries(ALL_CLIPS)) {
+        try { buffers.set(key, await decode((UI_CLIPS[key] ? UI_ROOT : ROOT) + path)); }
         catch (error) { loadErrors.push({ path, message: String(error?.message || error) }); console.warn('[audio] Could not load', path, error); }
       }
     })().finally(() => { loading = null; startAmbience(); });
@@ -112,5 +115,5 @@ function stopAmbience() {
 }
 
 export function getAssetAudioStatus() {
-  return { loaded: buffers.size, total: Object.keys(CLIPS).length, ambience: wantedAmbience, ambiencePlaying: !!ambienceSource, enabled, errors: loadErrors };
+  return { loaded: buffers.size, total: Object.keys(ALL_CLIPS).length, ambience: wantedAmbience, ambiencePlaying: !!ambienceSource, enabled, errors: loadErrors };
 }
