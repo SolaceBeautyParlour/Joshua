@@ -105,7 +105,10 @@ try {
   await page.locator('#menu .m').first().click();
   await page.waitForFunction(() => !!window.chapterRoot?.userData?.biblicalModelsPromise, null, { timeout: 15000 });
   const importedModels = await page.evaluate(() => window.chapterRoot.userData.biblicalModelsPromise);
-  assert.equal(importedModels, 2, 'chapter one should load its two imported biblical GLB models');
+  assert.ok(importedModels >= 5, 'chapter one should load its primary and secondary imported models');
+  const dressing = await page.evaluate(() => { const g=window.chapterRoot.userData.biblicalModelGroup; return {expected:g.userData.expectedCount, paths:g.userData.loadedPaths}; });
+  assert.equal(importedModels, dressing.expected, 'all chapter one dressing must load');
+  assert.ok(dressing.paths.includes('clay-jar'), 'chapter one should include the imported jar');
   await page.waitForFunction(() => { const s=window.__environmentStatus?.(); return s && !s.pending; }, null, { timeout: 45000 });
   const initialEnvironment = await page.evaluate(() => window.__environmentStatus());
   assert.equal(initialEnvironment.loaded, true, 'chapter one should load its HDR environment map');
