@@ -140,7 +140,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
 #panel label{display:flex;justify-content:space-between;gap:12px;margin:9px auto;max-width:340px;font-size:14px;align-items:center}
 #panel select,#panel input{accent-color:var(--gold)}
 </style>
-<div id="menu"><div id="panel"><p>Loading characters…</p></div></div>
+<div id="menu"><div id="panel"><p id="bootLabel">Preparing Joshua…</p><div style="height:9px;max-width:320px;margin:16px auto;background:#302a25;border:1px solid #d4ad64;border-radius:8px;overflow:hidden"><div id="bootBar" style="height:100%;width:3%;background:linear-gradient(90deg,#b7792b,#f3d18a);transition:width .18s ease"></div></div><p id="bootPercent" style="font:12px Arial,sans-serif;text-align:center">3%</p></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>{const a=document.getElementById('hpNum'),b=document.getElementById('hpNum2'),f=()=>b.textContent=a.textContent;new MutationObserver(f).observe(a,{childList:true,characterData:true,subtree:true});f()}</script>
 <script type="module">
@@ -161,13 +161,15 @@ const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 
 /* ---------- settings and save ---------- */
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
-const cfg=Object.assign({quality:'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true},store.get('joshua.cfg'));
+const cfg=Object.assign({quality:'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true},store.get('joshua.cfg'));
 let save=store.get('joshua.save');
 if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
 
-try{await loadHumans()}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
+const bootProgress=(value,label)=>{const bar=$('bootBar'),msg=$('bootLabel'),pct=$('bootPercent');if(bar)bar.style.width=Math.max(3,Math.min(100,value))+'%';if(msg)msg.textContent=label;if(pct)pct.textContent=Math.round(value)+'%'};
 const combatCharacterPromise=loadCombatCharacters();
+try{await loadHumans(bootProgress)}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
+bootProgress(100,'Building the world…');
 window.__characterStatus=getCombatCharacterStatus;
 /* Procedural actors and animation. */
 /* ---------- renderer ---------- */
@@ -424,6 +426,8 @@ function tone(f,dur,type='sine',vol=.2,slide=0,delay=0){if(!ac||!cfg.sound)retur
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.05)}
 function noise(dur,freq,vol=.3){if(!ac||!cfg.sound)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
   s.buffer=noiseBuf;s.loop=true;f.type='lowpass';f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+dur)}
+// Footsteps are synthesized locally for Joshua only; no crowd/ambient footstep recording is played.
+function playerFootstep(surface='stone'){if(!ac||!cfg.sound||ac.state!=='running')return;noise(.055,surface==='sand'?850:1450,surface==='sand'?.065:.075);tone(surface==='sand'?62:84,.055,'triangle',.045,-24)}
 const horn=(d=2)=>{for(const f of[196,197.5,294])tone(f,d,'sawtooth',.07,18)};
 function music(dt){if(phase!=='march'&&phase!=='battle')return;beatT-=dt;if(beatT>0)return;
   const fight=phase==='battle';beatT=fight?.3:.62;beatN++;
@@ -898,7 +902,7 @@ function updatePlayer(dt){
   }
   if(!P.act&&mag>.08){speed=mag>.95?1:mag*.75;const v=(mag>.95?7.4:5.4*mag)*(P.focus>0?1.3:1);P.pos.addScaledVector(m,v/mag*dt);
     if(!P.lock||mag>.95)P.face+=angDiff(Math.atan2(m.x,m.z),P.face)*Math.min(1,dt*14);else{const p=P.lock.h.g.position;P.face=Math.atan2(p.x-P.pos.x,p.z-P.pos.z)}
-    if(phase==='march')speed=Math.min(speed,.42);if(P.y===0&&stepSoundT<=0){playAssetSfx(phase==='march'?'steps-sand':'steps-stone',.18);stepSoundT=.42/Math.max(.8,mag)}}
+    if(phase==='march')speed=Math.min(speed,.42);if(P.y===0&&stepSoundT<=0){playerFootstep(phase==='march'?'sand':'stone');stepSoundT=.42/Math.max(.8,mag)}}
   if(!(P.act&&P.act.name==='guard'))P.st=Math.min(100,P.st+24*dt);
   if(P.y>0||P.vy>0){P.vy-=26*dt;P.y+=P.vy*dt;if(P.y<=0){P.y=0;P.vy=0;P.airN=0;playAssetSfx('land',.38);if(P.act&&P.act.name==='air')P.act=null;burst(P.pos.x,.1,P.pos.z,0xd8c49a,6,3)}}
   if(gameMode==='campaign'&&campaign.id===4&&(campaign.stage===3||campaign.stage===4)&&!sceneShot){
@@ -2207,8 +2211,8 @@ let tapTime=0,tapX=0,tapY=0;
 cv.addEventListener('pointerup',e=>{
  if(e.pointerType==='mouse'&&e.button!==0)return;
  const now=performance.now();
- if(now-tapTime<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<35){tapTime=0;toggleFullscreen()}
- else{tapTime=now;tapX=e.clientX;tapY=e.clientY}
+ if(cfg.doubleTapRelease&&now-tapTime<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<35){tapTime=0;document.exitPointerLock?.();toggleFullscreen()}
+ else{tapTime=cfg.doubleTapRelease?now:0;tapX=e.clientX;tapY=e.clientY}
 });
 document.addEventListener('fullscreenchange',()=>setTimeout(applyCfg,100));
 
@@ -2218,11 +2222,12 @@ function settings(back){
   <label>Battery saver (30 FPS)<input id="s_battery" type="checkbox"></label>
   <label>Dynamic resolution<input id="s_dynres" type="checkbox"></label>
   <label>Aim assist<input id="s_assist" type="checkbox"></label>
+  <label>Double Tap to Release Screen<input id="s_doubleTapRelease" type="checkbox"></label>
   <label>Sound<input id="s_sound" type="checkbox"></label>
   <label>Button size<input id="s_size" type="range" min="0.7" max="1.35" step="0.05"></label>
   <label>Button opacity<input id="s_opacity" type="range" min="0.3" max="1" step="0.05"></label>
   <label>Camera sensitivity<input id="s_sens" type="range" min="0.4" max="2" step="0.1"></label>`,[['Done',back]]);
-  for(const k of['quality','battery','dynres','assist','sound','size','opacity','sens']){const el=$('s_'+k),chk=el.type==='checkbox';
+  for(const k of['quality','battery','dynres','assist','doubleTapRelease','sound','size','opacity','sens']){const el=$('s_'+k),chk=el.type==='checkbox';
     if(chk)el.checked=cfg[k];else el.value=cfg[k];
     el.oninput=()=>{cfg[k]=chk?el.checked:el.type==='range'?+el.value:el.value;if(k==='dynres')resScale=1;applyCfg()}}
 }
