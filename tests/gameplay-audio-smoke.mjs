@@ -120,11 +120,11 @@ try {
   await page.waitForFunction(() => !!window.chapterRoot?.userData?.biblicalModelsPromise, null, { timeout: 15000 });
   const importedModels = await page.evaluate(() => window.chapterRoot.userData.biblicalModelsPromise);
   assert.ok(importedModels >= 5, 'chapter one should load its primary and secondary imported models');
-  const dressing = await page.evaluate(() => { const g=window.chapterRoot.userData.biblicalModelGroup; return {expected:g.userData.expectedCount, paths:g.userData.loadedPaths}; });
+  const dressing = await page.evaluate(() => { const g=window.chapterRoot.userData.biblicalModelGroup,w=window.__game.worldStatus; return {expected:g.userData.expectedCount, paths:g.userData.loadedPaths,batchMeshes:w.batchMeshes,batchChunks:w.batchChunks}; });
   assert.equal(importedModels, dressing.expected, 'all chapter one dressing must load');
   assert.ok(dressing.paths.includes('clay-jar'), 'chapter one should include the imported jar');
-  assert.ok((chapterWorlds.find(x=>x.id===1)?.batchChunks||0)>1,'procedural scenery should be split into spatial chunks for frustum culling');
-  assert.ok((chapterWorlds.find(x=>x.id===1)?.batchMeshes||0)>1,'spatial chunks should produce independently cullable render meshes');
+  assert.ok(dressing.batchChunks>1,'procedural scenery should be split into spatial chunks for frustum culling');
+  assert.ok(dressing.batchMeshes>1,'spatial chunks should produce independently cullable render meshes');
   await page.waitForFunction(() => { const s=window.__environmentStatus?.(); return s && !s.pending; }, null, { timeout: 45000 });
   const initialEnvironment = await page.evaluate(() => window.__environmentStatus());
   assert.equal(initialEnvironment.loaded, true, 'chapter one should load its HDR environment map');
