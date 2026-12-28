@@ -307,7 +307,7 @@ const biblicalSets={
    visual set pieces, not collision geometry. Heights are in world units. */
 const secondarySets={
   1:[['assets/props/mint/medieval-wooden-cart.glb',-27,-24,1.8,.3],['assets/props/ancient-domestic/clay-jar.glb',-30,-22,1.0,0],['assets/nature/mint/limestone-boulder.glb',29,-25,1.5,.7]],
-  2:[['assets/nature/mint/grape-vine-with-grapes.glb',-27,-24,1.5,.2],['assets/nature/mint/olive-tree.glb',29,-25,4,1],['assets/props/ancient-domestic/basket.glb',0,0,1,0]],
+  2:[['assets/nature/mint/grape-vine-with-grapes.glb',-27,-24,1.5,.2],['assets/nature/mint/olive-tree.glb',29,-25,4,1],['assets/props/ancient-domestic/bowl.glb',-26,-23,.35,0]],
   3:[['assets/props/ancient-domestic/sleeping-mat.glb',-27,-24,.25,0],['assets/props/ancient-domestic/sack.glb',-29,-23,1,0],['assets/nature/mint/limestone-boulder.glb',29,-25,1.6,0]],
   4:[['assets/props/ancient-domestic/clay-jar.glb',-27,-24,1,0],['assets/props/ancient-domestic/bench.glb',28,-24,1,0],['assets/nature/mint/pomegranate-tree.glb',-29,-27,3.5,.4]],
   5:[['assets/nature/mint/palm-tree.glb',-29,-24,5,0],['assets/nature/mint/limestone-boulder.glb',29,-25,1.6,.5]],
@@ -321,7 +321,6 @@ const secondarySets={
   13:[['assets/nature/mint/olive-tree.glb',-29,-25,4,.5],['assets/props/ancient-domestic/clay-jar.glb',27,-24,1,0]],
   14:[['assets/nature/mint/old-oak-tree.glb',-29,-25,5,.4],['assets/props/ancient-domestic/bench.glb',27,-24,1,0]]
 };
-secondarySets[2].pop(); // no unverified basket asset
 
 function cachedBiblicalModel(path){
   if(!biblicalCache.has(path))biblicalCache.set(path,biblicalLoader.loadAsync('./'+path).then(g=>g.scene).catch(e=>{biblicalCache.delete(path);throw e}));
@@ -346,6 +345,8 @@ function loadBiblicalSet(root,id){
       model.name=path.split('/').pop().replace(/\.glb$/i,'');model.scale.setScalar(height/size.y);model.rotation.y=rotation;model.position.set(x,0,z);
       model.updateMatrixWorld(true);
       const floor=new THREE.Box3().setFromObject(model);
+      const center=floor.getCenter(new V3());
+      model.position.x+=x-center.x;model.position.z+=z-center.z;
       model.position.y-=floor.min.y;
       model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true}});
       group.add(model);return model;
