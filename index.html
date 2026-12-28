@@ -477,7 +477,24 @@ const ambientNPCs=[];
 function addAmbientNPC(h,radius=1.7){
  const p=h.g.position;ambientNPCs.push({h,x:p.x,z:p.z,radius,tx:p.x,tz:p.z,wait:1+Math.random()*4,phase:Math.random()*Math.PI*2});
 }
+// Ambient dialogue is separate from story captions and never plays during combat.
+const campLines={
+ 1:['The scouts have returned. Let us hear what they saw.','Keep the water skins close.','We should stay together on the road.','The hills ahead are steep.'],
+ 8:['The stones are ready for the reading.','Let the people gather to hear the words.','Stand with your family and listen.','We must remember what was spoken.']
+};
+let campSpeech=null,campSpeechUntil=0,campSpeechNext=0,campLineIndex=0;
+function updateCampSpeech(){
+ const active=!paused&&phase==='battle'&&gameMode==='campaign'&&chapterRoot.visible&&campLines[chapterSet]&&!enemies.some(e=>!e.dead);
+ if(!active){if(campSpeech)campSpeech.style.display='none';return;}
+ if(!campSpeech){campSpeech=document.createElement('div');campSpeech.setAttribute('aria-live','polite');Object.assign(campSpeech.style,{position:'fixed',bottom:'23%',left:'50%',transform:'translateX(-50%)',maxWidth:'80%',padding:'6px 12px',borderRadius:'8px',background:'rgba(24,20,16,.82)',color:'#f4e3bb',fontSize:'14px',textAlign:'center',pointerEvents:'none',zIndex:'12'});document.body.appendChild(campSpeech);}
+ if(time>=campSpeechUntil)campSpeech.style.display='none';
+ if(time<campSpeechNext)return;
+ const near=ambientNPCs.filter(n=>n.h.g.parent&&n.h.g.visible&&Math.hypot(n.h.g.position.x-P.pos.x,n.h.g.position.z-P.pos.z)<3.5);
+ if(!near.length)return;
+ const lines=campLines[chapterSet];campSpeech.textContent=lines[campLineIndex++%lines.length];campSpeech.style.display='block';campSpeechUntil=time+3.5;campSpeechNext=time+12;
+}
 function updateAmbientNPCs(dt){
+ updateCampSpeech();
  for(const n of ambientNPCs){
   const p=n.h.g.position,dx=P.pos.x-p.x,dz=P.pos.z-p.z,d=Math.hypot(dx,dz);
   if(d<4.2){n.tx=p.x;n.tz=p.z;n.wait=Math.max(n.wait,1.2);n.h.g.rotation.y=Math.atan2(dx,dz);}
