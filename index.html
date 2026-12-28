@@ -214,23 +214,24 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(360,32,20),skyMat);scene.add(s
  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(env).texture;pm.dispose() }
 const baseEnvironment=scene.environment,hdrLoader=new RGBELoader();
 const chapterHDR={
-  1:'mud_road_puresky.hdr',2:'kloppenheim_03_puresky.hdr',3:'mud_road_puresky.hdr',
-  4:'kloppenheim_05_puresky.hdr',5:'kloppenheim_03_puresky.hdr',6:'kloppenheim_05_puresky.hdr',
+  1:'mud_road_puresky.hdr',2:'kloppenheim_03_puresky.hdr',3:'kloppenheim_07_puresky.hdr',
+  4:'kloppenheim_05_puresky.hdr',5:'kloppenheim_03_puresky.hdr',6:'qwantani_dusk_1_puresky.hdr',
   7:'mud_road_puresky.hdr',8:'kloppenheim_05_puresky.hdr',9:'kloppenheim_03_puresky.hdr',
-  10:'mud_road_puresky.hdr',11:'mud_road_puresky.hdr',12:'kloppenheim_07_puresky.hdr',
-  13:'kloppenheim_03_puresky.hdr',14:'kloppenheim_05_puresky.hdr'
+  10:'mud_road_puresky.hdr',11:'kloppenheim_05_puresky.hdr',12:'kloppenheim_07_puresky.hdr',
+  13:'kloppenheim_03_puresky.hdr',14:'qwantani_dusk_2_puresky.hdr'
 };
-let activeEnvironmentChapter=1,environmentRequest=0,activeEnvironmentKey='',activeEnvironmentTexture=null;
+let activeEnvironmentChapter=1,environmentRequest=0,activeEnvironmentKey='',activeEnvironmentTexture=null,environmentPending=false;
 async function setChapterEnvironment(id){
   activeEnvironmentChapter=id;
   const request=++environmentRequest,file=chapterHDR[id];
   if(cfg.quality!=='high'||cfg.battery||!file){
-    scene.environment=baseEnvironment;
+    environmentPending=false;scene.environment=baseEnvironment;
     if(activeEnvironmentTexture)activeEnvironmentTexture.dispose();
     activeEnvironmentTexture=null;activeEnvironmentKey='';
     return;
   }
   if(activeEnvironmentKey===file&&activeEnvironmentTexture){scene.environment=activeEnvironmentTexture;return;}
+  environmentPending=true;
   try{
     const hdr=await hdrLoader.loadAsync('./assets/environment-lighting/'+file);
     hdr.mapping=THREE.EquirectangularReflectionMapping;
@@ -240,13 +241,13 @@ async function setChapterEnvironment(id){
     pm.dispose();hdr.dispose();
     if(request!==environmentRequest){env.dispose();return;}
     const previous=activeEnvironmentTexture;
-    activeEnvironmentTexture=env;activeEnvironmentKey=file;scene.environment=env;
+    environmentPending=false;activeEnvironmentTexture=env;activeEnvironmentKey=file;scene.environment=env;
     if(previous)previous.dispose();
   }catch(error){
-    if(request===environmentRequest){scene.environment=baseEnvironment;console.warn('[environment] HDR unavailable; using procedural lighting:',file,error);}
+    if(request===environmentRequest){environmentPending=false;scene.environment=baseEnvironment;console.warn('[environment] HDR unavailable; using procedural lighting:',file,error);}
   }
 }
-window.__environmentStatus=()=>({chapter:activeEnvironmentChapter,quality:cfg.quality,file:activeEnvironmentKey,loaded:!!activeEnvironmentTexture,fallback:!activeEnvironmentTexture});
+window.__environmentStatus=()=>({chapter:activeEnvironmentChapter,quality:cfg.quality,file:activeEnvironmentKey,loaded:!!activeEnvironmentTexture,pending:environmentPending,fallback:!activeEnvironmentTexture&&!environmentPending});
 function canvasTex(size,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t}
 const grain=(base,spread,dots,streak)=>(x,n)=>{x.fillStyle=base;x.fillRect(0,0,n,n);
