@@ -1,0 +1,72 @@
+name: Repair and import CC0 VFX and audio
+on:
+  push:
+    paths:
+      - '.github/workflows/repair-vfx-audio.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download, validate and stage VFX and UI audio
+        run: |
+          python3 - <<'PY'
+          import io, zipfile, urllib.request, pathlib, json
+          def get(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'JoshuaAssetImport/1.0'})
+              data=urllib.request.urlopen(req,timeout=120).read()
+              if not data.startswith(b'PK'):
+                  raise RuntimeError('Expected ZIP archive, got non-ZIP response from '+url)
+              z=zipfile.ZipFile(io.BytesIO(data))
+              bad=z.testzip()
+              if bad: raise RuntimeError('Corrupt archive member: '+bad)
+              return z
+          # CC0 Kenney particle pack mirror; licence is checked from upstream.
+          z=get('https://codeload.github.com/Calinou/kenney-particle-pack/zip/refs/heads/master')
+          lic=[n for n in z.namelist() if pathlib.Path(n).name.lower()=='license.txt']
+          license_text=z.read(lic[0]).decode('utf-8','replace') if lic else ''
+          if 'CC0' not in license_text.upper(): raise RuntimeError('VFX CC0 licence not verified')
+          root=pathlib.Path('assets/vfx/kenney-particle-pack'); root.mkdir(parents=True,exist_ok=True)
+          copied=[]
+          for n in z.namelist():
+              if n.lower().endswith('.png') and '/addons/kenney_particle_pack/' in n:
+                  raw=z.read(n)
+                  if raw.startswith(b'\x89PNG\r\n\x1a\n'):
+                      name=pathlib.Path(n).name; (root/name).write_bytes(raw)
+                      copied.append({'file':name,'bytes':len(raw),'source_path':n})
+          if len(copied)<40: raise RuntimeError('VFX texture count unexpectedly low: '+str(len(copied)))
+          (root/'LICENSE.txt').write_text(license_text)
+          (root/'manifest.json').write_text(json.dumps({'name':'Kenney Particle Pack','license':'CC0-1.0','source':'https://kenney.nl/assets/particle-pack','mirror':'https://github.com/Calinou/kenney-particle-pack','count':len(copied),'files':copied},indent=2))
+          (root/'SOURCES.txt').write_text('Kenney Particle Pack. CC0 1.0 Universal. https://kenney.nl/assets/particle-pack\n')
+          # Official Kenney UI audio, mirrored by Calinou; use WAV for browser compatibility.
+          a=get('https://codeload.github.com/Calinou/kenney-ui-audio/zip/refs/heads/master')
+          lic=[n for n in a.namelist() if pathlib.Path(n).name.lower()=='license.txt']
+          audio_license=a.read(lic[0]).decode('utf-8','replace') if lic else ''
+          if 'CC0' not in audio_license.upper(): raise RuntimeError('Audio CC0 licence not verified')
+          out=pathlib.Path('assets/audio/kenney-ui-audio'); out.mkdir(parents=True,exist_ok=True)
+          sounds=[]
+          for n in a.namelist():
+              if n.lower().endswith(('.wav','.ogg')):
+                  raw=a.read(n)
+                  if len(raw)>256:
+                      name=pathlib.Path(n).name; (out/name).write_bytes(raw)
+                      sounds.append({'file':name,'bytes':len(raw),'source_path':n})
+          if not sounds: raise RuntimeError('No audio files found in verified Kenney mirror')
+          (out/'LICENSE.txt').write_text(audio_license)
+          (out/'manifest.json').write_text(json.dumps({'name':'Kenney UI Audio','license':'CC0-1.0','source':'https://kenney.nl/assets/ui-audio','mirror':'https://github.com/Calinou/kenney-ui-audio','count':len(sounds),'files':sounds},indent=2))
+          (out/'SOURCES.txt').write_text('Kenney UI Audio. CC0 1.0 Universal. https://kenney.nl/assets/ui-audio\n')
+          print(json.dumps({'vfx_pngs':len(copied),'audio_files':len(sounds)},indent=2))
+          PY
+      - name: Commit safely on latest main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/vfx/kenney-particle-pack assets/audio/kenney-ui-audio
+          git commit -m "Import verified CC0 VFX and UI audio assets"
+          git pull --rebase origin main
+          git push origin HEAD:main
