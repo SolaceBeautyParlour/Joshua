@@ -740,7 +740,7 @@ function spawn(x,z,isBoss){
     :{variant:'soldier',lod:true,skin:R()<.5?0x8a5838:0x9c6a48,tunic:0x6e1e2a,armor:0x55524a,helmet:0x60606a,hair:0x140c08,beard:R()<.6?0x140c08:null,spear:true,shield:R()<.5?0x55301c:null};
   const importedLimit=cfg.quality==='low'?0:cfg.quality==='medium'?1:2;
   const importedActive=enemies.filter(o=>o.h.imported&&!o.dead).length;
-  const h=(!isBoss&&importedActive<importedLimit?createCombatSoldier():null)||human(options);
+  const h=(!isBoss&&importedActive<importedLimit?createCombatSoldier((campaign.id+enemies.length)%2?'ranger':'peasant'):null)||human(options);
   h.fight=true;
   h.g.position.set(x,0,z);scene.add(h.g);
   const tell=new THREE.Mesh(new THREE.RingGeometry(.8,1,32),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.8,side:THREE.DoubleSide}));
