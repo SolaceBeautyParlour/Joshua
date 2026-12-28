@@ -303,6 +303,26 @@ const biblicalSets={
   13:[['assets/architecture/biblical/worship-tent.glb',0,-38,4.8,0],['assets/landmarks/biblical/memorial-stones.glb',16,-30,2.6,0]],
   14:[['assets/landmarks/biblical/stone-altar.glb',0,-34,2.8,0],['assets/landmarks/biblical/village-well.glb',31,-28,2.5,0]]
 };
+/* Curated secondary dressing. Keep the central combat lane clear; these are
+   visual set pieces, not collision geometry. Heights are in world units. */
+const secondarySets={
+  1:[['assets/props/mint/medieval-wooden-cart.glb',-27,-24,1.8,.3],['assets/props/ancient-domestic/clay-jar.glb',-30,-22,1.0,0],['assets/nature/mint/limestone-boulder.glb',29,-25,1.5,.7]],
+  2:[['assets/nature/mint/grape-vine-with-grapes.glb',-27,-24,1.5,.2],['assets/nature/mint/olive-tree.glb',29,-25,4,1],['assets/props/ancient-domestic/basket.glb',0,0,1,0]],
+  3:[['assets/props/ancient-domestic/sleeping-mat.glb',-27,-24,.25,0],['assets/props/ancient-domestic/sack.glb',-29,-23,1,0],['assets/nature/mint/limestone-boulder.glb',29,-25,1.6,0]],
+  4:[['assets/props/ancient-domestic/clay-jar.glb',-27,-24,1,0],['assets/props/ancient-domestic/bench.glb',28,-24,1,0],['assets/nature/mint/pomegranate-tree.glb',-29,-27,3.5,.4]],
+  5:[['assets/nature/mint/palm-tree.glb',-29,-24,5,0],['assets/nature/mint/limestone-boulder.glb',29,-25,1.6,.5]],
+  6:[['assets/architecture/mint/ruined-brick-wall.glb',-27,-42,4,.2],['assets/props/mint/medieval-wooden-cart.glb',28,-27,1.8,.3],['assets/props/ancient-domestic/clay-jar.glb',26,-25,1,0]],
+  7:[['assets/nature/mint/limestone-boulder.glb',-29,-25,2,0],['assets/props/ancient-domestic/sack.glb',28,-24,1,0]],
+  8:[['assets/nature/mint/limestone-boulder.glb',-27,-24,2,.4],['assets/props/ancient-domestic/oil-lamp.glb',27,-24,.6,0]],
+  9:[['assets/props/ancient-domestic/bench.glb',-27,-24,1,0],['assets/nature/mint/olive-tree.glb',29,-25,4,.5],['assets/props/ancient-domestic/clay-jar.glb',27,-23,1,0]],
+  10:[['assets/architecture/mint/bedouin-tent.glb',-28,-26,3.2,.3],['assets/props/ancient-domestic/sack.glb',27,-24,1,0]],
+  11:[['assets/architecture/mint/bedouin-tent.glb',-28,-26,3.2,.3],['assets/nature/mint/limestone-boulder.glb',29,-25,2,.4]],
+  12:[['assets/nature/mint/old-oak-tree.glb',-29,-25,5,.4],['assets/props/mint/medieval-wooden-cart.glb',28,-24,1.8,.3]],
+  13:[['assets/nature/mint/olive-tree.glb',-29,-25,4,.5],['assets/props/ancient-domestic/clay-jar.glb',27,-24,1,0]],
+  14:[['assets/nature/mint/old-oak-tree.glb',-29,-25,5,.4],['assets/props/ancient-domestic/bench.glb',27,-24,1,0]]
+};
+secondarySets[2].pop(); // no unverified basket asset
+
 function cachedBiblicalModel(path){
   if(!biblicalCache.has(path))biblicalCache.set(path,biblicalLoader.loadAsync('./'+path).then(g=>g.scene).catch(e=>{biblicalCache.delete(path);throw e}));
   return biblicalCache.get(path).then(model=>model.clone(true));
@@ -313,7 +333,8 @@ function loadBiblicalSet(root,id){
     4:[['assets/researched-village/courtyard-house.glb',-35,-30,4.8,Math.PI*.15],['assets/researched-village/mudbrick-house.glb',34,-30,4.6,0]],
     9:[['assets/researched-village/courtyard-house.glb',-35,-30,4.7,0],['assets/researched-village/mudbrick-granary.glb',34,-29,4.3,Math.PI*.5]]
   };
-  const specs=worldQuality==='high'&&researchedVillageSets[id]?researchedVillageSets[id]:(biblicalSets[id]||[]);
+  const primary=worldQuality==='high'&&researchedVillageSets[id]?researchedVillageSets[id]:(biblicalSets[id]||[]);
+  const specs=[...primary,...(secondarySets[id]||[])];
   const group=new THREE.Group();group.name='Imported biblical set dressing';group.userData.gfx=true;group.userData.loadedPaths=[];root.add(group);
   root.userData.biblicalModelGroup=group;
   const promise=Promise.all(specs.map(async spec=>{
