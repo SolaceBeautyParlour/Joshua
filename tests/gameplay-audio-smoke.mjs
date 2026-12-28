@@ -19,7 +19,7 @@ try {
   assert.equal(characterStatus.ready, true, 'Imported character library should load: ' + (characterStatus.error || 'unknown loader failure'));
   assert.equal(characterStatus.modelLoaded, true, 'Quaternius base model should load');
   assert.ok(characterStatus.outfitMeshes >= 6, 'all peasant outfit mesh parts should be attached to the shared rig');
-  for (const clip of ['idle','walk','run','attack','block','dodge','death','hurt','talk']) {
+  for (const clip of ['idle','walk','run','attack','block','dodge','death','recover','hurt','talk']) {
     assert.ok(characterStatus.clips.includes(clip), 'combat animation should load: ' + clip);
   }
 
@@ -103,7 +103,7 @@ try {
   });
   assert.equal(importedEnemy.imported, true, 'training enemy should use the imported animated character');
   assert.equal(importedEnemy.bones, true, 'imported soldier should expose its compatible skeleton');
-  assert.equal(importedEnemy.actions.length, 9, 'all nine selected combat animation actions should be available');
+  assert.equal(importedEnemy.actions.length, 10, 'all ten selected combat animation actions should be available');
   await page.evaluate(() => window.__game.enemies[0].h.play('attack'));
   await page.waitForTimeout(160);
   const attackClip = await page.evaluate(() => window.__game.enemies[0].h.active);
