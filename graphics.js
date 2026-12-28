@@ -248,12 +248,12 @@ export function banner(b,root,x,z,h=4.6,ry=0){const g=shapes(),m=materials();
   b.add(g.cyl,m.woodDark,x,h/2,z,.07,h,.07);b.add(g.ball,m.gold,x,h+.1,z,.14,.2,.14);b.add(g.box,m.woodDark,x,h-.25,z,1.15,.08,.08,ry);
   const geo=new THREE.PlaneGeometry(1,2,6,12);geo.translate(0,-1,0);const base=geo.attributes.position.array.slice();
   const mesh=new THREE.Mesh(geo,m.banner);mesh.position.set(x,h-.28,z);mesh.rotation.y=ry;mesh.castShadow=true;mesh.userData.gfx=true;root.add(mesh);
-  const ph=R()*9;movers.push({root,fn:t=>{const p=geo.attributes.position;for(let i=0;i<p.count;i++){const y=base[i*3+1];p.setZ(i,.09+Math.sin(t*3+y*3+base[i*3]*2+ph)*-y*.07)}p.needsUpdate=true;geo.computeVertexNormals()}})}
+  const ph=R()*9;movers.push({owner:root,root,fn:t=>{const p=geo.attributes.position;for(let i=0;i<p.count;i++){const y=base[i*3+1];p.setZ(i,.09+Math.sin(t*3+y*3+base[i*3]*2+ph)*-y*.07)}p.needsUpdate=true;geo.computeVertexNormals()}})}
 export function brazier(b,root,x,z){const g=shapes(),m=materials();
   for(let i=0;i<3;i++){const a=i/3*TAU;b.add(g.cyl,m.iron,x+Math.cos(a)*.3,.45,z+Math.sin(a)*.3,.05,1,.05,0,-Math.sin(a)*.3,Math.cos(a)*.3)}
   b.add(g.taper,m.iron,x,1,z,.5,.34,.5,0,Math.PI);for(let i=0;i<5;i++)b.add(g.cyl,m.woodDark,x+rr(-.15,.15),1.2,z+rr(-.15,.15),.06,.55,.06,R()*3,1.3);
   const fl=[];for(let i=0;i<4;i++){const s=new THREE.Sprite(m.flame);s.userData.gfx=true;root.add(s);fl.push(s)}
-  movers.push({root,fn:t=>fl.forEach((s,i)=>{const k=(t*1.6+i*.25)%1;s.position.set(x+Math.sin(t*5+i*2)*.09,1.35+k*.7,z+Math.cos(t*4+i)*.09);
+  movers.push({owner:root,root,fn:t=>fl.forEach((s,i)=>{const k=(t*1.6+i*.25)%1;s.position.set(x+Math.sin(t*5+i*2)*.09,1.35+k*.7,z+Math.cos(t*4+i)*.09);
     const w=(1-k)*.75+.1;s.scale.set(w*.72,w*1.35,1)})});blob(b,x,z,.8,.8)}
 export function animateScenery(t){movers=movers.filter(m=>m.root.parent);for(const m of movers){let o=m.root,v=true;while(o){v=v&&o.visible;o=o.parent}if(v)m.fn(t)}}
 
@@ -411,7 +411,7 @@ function cachedBiblicalModel(path,root,generation){
 export function releaseChapterAssets(root){
  if(!root)return;
  root.userData.biblicalGeneration=(root.userData.biblicalGeneration||0)+1;
- movers=movers.filter(m=>m.root!==root);
+ movers=movers.filter(m=>m.owner!==root);
  for(const [path,entry] of [...biblicalCache]){
   entry.roots.delete(root);
   if(entry.roots.size)continue;
@@ -520,7 +520,7 @@ function atmosphere(root,id){
    const fog=new THREE.Sprite(mat);fog.position.set(rr(-38,38),rr(.8,2.8),rr(-52,-20));
    fog.scale.set(rr(12,23),rr(2,4),1);fog.userData.gfx=true;root.add(fog);
    const x=fog.position.x,phase=R()*TAU;
-   movers.push({root:fog,fn:t=>{fog.position.x=x+Math.sin(t*.13+phase)*1.8;}});
+   movers.push({owner:root,root:fog,fn:t=>{fog.position.x=x+Math.sin(t*.13+phase)*1.8;}});
   }
  }
  const count=worldQuality==='high'?100:35,positions=new Float32Array(count*3);
@@ -528,7 +528,7 @@ function atmosphere(root,id){
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
  const material=new THREE.PointsMaterial({color:[2,5,9,12,13,14].includes(id)?0xe1e3bd:0xe7c898,size:.045,transparent:true,opacity:.28,depthWrite:false,sizeAttenuation:true});
  const motes=new THREE.Points(geometry,material);motes.userData.gfx=true;root.add(motes);
- movers.push({root:motes,fn:t=>{motes.position.x=Math.sin(t*.18)*.6;motes.position.z=Math.cos(t*.13)*.35;}});
+ movers.push({owner:root,root:motes,fn:t=>{motes.position.x=Math.sin(t*.18)*.6;motes.position.z=Math.cos(t*.13)*.35;}});
 }
 export function dress(root,id){staticRoots.add(root);S=4000+id*31;const b=Batch(),m=materials(),profile=WORLD_PROFILES[id]||WORLD_PROFILES[1];root.userData.worldId=id;
   const old=[];root.updateMatrixWorld(true);
