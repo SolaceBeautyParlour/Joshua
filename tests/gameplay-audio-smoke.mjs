@@ -105,17 +105,23 @@ try {
   assert.equal(importedEnemy.imported, true, 'training enemy should use the imported animated character');
   assert.equal(importedEnemy.bones, true, 'imported soldier should expose its compatible skeleton');
   assert.equal(importedEnemy.actions.length, 10, 'all ten selected combat animation actions should be available');
-  await page.evaluate(() => window.__game.enemies[0].h.play('attack'));
-  await page.waitForTimeout(160);
-  const attackClip = await page.evaluate(() => window.__game.enemies[0].h.active);
+  const attackClip = await page.evaluate(() => {
+    const h = window.__game.enemies[0].h;
+    window.__game.animateEnemyModel(h,.016,0,{name:'strike'},false);
+    return h.active;
+  });
   assert.equal(attackClip, 'attack', 'imported sword attack clip should play on the soldier');
-  await page.evaluate(() => window.__game.enemies[0].h.play('recover'));
-  await page.waitForTimeout(120);
-  const recoveryClip = await page.evaluate(() => window.__game.enemies[0].h.active);
+  const recoveryClip = await page.evaluate(() => {
+    const h = window.__game.enemies[0].h;
+    window.__game.animateEnemyModel(h,.016,0,{name:'recover'},false);
+    return h.active;
+  });
   assert.equal(recoveryClip, 'recover', 'imported get-up recovery clip should play on the soldier');
-  await page.evaluate(() => window.__game.enemies[0].h.play('run'));
-  await page.waitForTimeout(120);
-  const runClip = await page.evaluate(() => window.__game.enemies[0].h.active);
+  const runClip = await page.evaluate(() => {
+    const h = window.__game.enemies[0].h;
+    window.__game.animateEnemyModel(h,.016,3.5,null,false);
+    return h.active;
+  });
   assert.equal(runClip, 'run', 'imported run cycle should play on the soldier');
 
   await page.evaluate(() => {
