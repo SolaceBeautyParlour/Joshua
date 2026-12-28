@@ -155,7 +155,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import * as GFX from './graphics.js';
 import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled,getAssetAudioStatus} from './audio.js';
-window.__riverCaustics=GFX.riverCaustics;
+window.__riverCaustics=GFX.riverCaustics;window.__riverReflection=GFX.riverReflection;
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -2365,7 +2365,7 @@ function portrait(){
   renderer.setPixelRatio(1);renderer.setSize(132,132,false);renderer.setClearColor(0x3a281c,1);renderer.render(sc,pc);
   $('port').getContext('2d').drawImage(renderer.domElement,0,0,132,132);renderer.setClearColor(0x000000,1);resize();
 }
-function draw(){if(typeof jordan!=='undefined'&&jordan?.caustics)jordan.caustics(performance.now()*.001);if(weatherPass){weatherPass.uniforms.clock.value=performance.now()*.001;weatherPass.uniforms.aspect.value=innerWidth/Math.max(1,innerHeight);weatherPass.uniforms.strength.value=cfg.cinematicRain?1:0;}composer?composer.render():renderer.render(scene,cam)}
+function draw(){if(typeof jordan!=='undefined'&&jordan?.caustics){jordan.caustics(performance.now()*.001);jordan.reflection.visible=cfg.quality==='high'&&!cfg.battery;}if(weatherPass){weatherPass.uniforms.clock.value=performance.now()*.001;weatherPass.uniforms.aspect.value=innerWidth/Math.max(1,innerHeight);weatherPass.uniforms.strength.value=cfg.cinematicRain?1:0;}composer?composer.render():renderer.render(scene,cam)}
 function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden){prev=now;fN=0;fT=0;return;}
@@ -2427,7 +2427,7 @@ function buildJordan(){
  for(const x of [-1,1])for(const z of [-.5,.5])mesh(cyl(.09,.09,.6,6),wood,feast,x,.3,z);
  for(let i=0;i<5;i++){const x=-.9+i*.45;const bread=mesh(new THREE.SphereGeometry(.23,10,6),0xd6a85f,feast,x,.8,0);bread.scale.y=.24;}
  for(let i=0;i<4;i++)mesh(new THREE.SphereGeometry(.14,8,6),i%2?0x8c6539:0x8a793f,feast,-.7+i*.45,.85,.4);
- chapterCast=cast;jordan={ark,dry,water,memorial,ripples,crowd,feast,stones,clock:0,caustics:window.__riverCaustics(water)};
+ chapterCast=cast;jordan={ark,dry,water,memorial,ripples,crowd,feast,stones,clock:0,caustics:window.__riverCaustics(water),reflection:window.__riverReflection(water,()=>window.__game?.cfg?.quality==='high'&&!window.__game?.cfg?.battery)};
 }
 function jordanStage(stage){
  if(!jordan)return;const {ark,dry,water,memorial,crowd,feast}=jordan;
