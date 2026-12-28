@@ -411,3 +411,31 @@ export const GradeShader={uniforms:{tDiffuse:{value:null},gradeTint:{value:[1,1,
   c=mix(vec3(l),c,1.08);c=mix(c,c*c*(3.-2.*c),gradeStrength);
   c*=mix(vec3(.95,.97,1.08),vec3(1.05,1.0,.93),smoothstep(.15,.75,l));
   c*=gradeTint;vec2 q=v-.5;c*=1.-dot(q,q)*.34;gl_FragColor=vec4(c,1.);}`};
+
+/* Cinematic weather is opt-in: preserve original chapter lighting and gameplay by default. */
+export const WeatherShader={
+ uniforms:{tDiffuse:{value:null},clock:{value:0},strength:{value:0},aspect:{value:1}},
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform sampler2D tDiffuse;uniform float clock,strength,aspect;varying vec2 v;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
+ float rain(vec2 p,float scale,float speed){
+  p.x+=p.y*.16;p*=scale;p.y+=clock*speed;
+  vec2 cell=floor(p),f=fract(p);float h=hash(cell);
+  float x=abs(f.x-(.12+.76*h)),y=abs(f.y-.5);
+  return (1.-smoothstep(.006,.025,x))*(1.-smoothstep(.08,.32,y))*step(.76,h);
+ }
+ void main(){
+  vec3 c=texture2D(tDiffuse,v).rgb;
+  if(strength>0.){
+   vec2 p=vec2(v.x*aspect,v.y);
+   float mist=noise(p*3.+vec2(clock*.025,0.))*.65+noise(p*7.-vec2(clock*.04,0.))*.35;
+   float fog=(.025+.07*mist)*smoothstep(.05,.85,v.y);
+   float l=dot(c,vec3(.2126,.7152,.0722));
+   vec3 cold=mix(vec3(l),c,.84)*vec3(.78,.91,1.08);
+   cold=mix(cold,vec3(.30,.39,.48),fog);
+   float drops=rain(p,31.,8.)*.18+rain(p,53.,13.)*.10;
+   c=mix(c,cold,strength)+vec3(.68,.79,.9)*drops*strength;
+  }
+  gl_FragColor=vec4(c,1.);
+ }`};
