@@ -2281,7 +2281,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menu').
 Object.defineProperties(window,{preSplice:{configurable:true,get:()=>preSplice},P:{configurable:true,get:()=>P},TAU:{configurable:true,get:()=>TAU},THREE:{configurable:true,get:()=>THREE},advanceMission:{configurable:true,get:()=>advanceMission},animate:{configurable:true,get:()=>animate},box:{configurable:true,get:()=>box},campaign:{configurable:true,get:()=>campaign,set:v=>{campaign=v}},chapterCast:{configurable:true,get:()=>chapterCast,set:v=>{chapterCast=v}},chapterObstacles:{configurable:true,get:()=>chapterObstacles,set:v=>{chapterObstacles=v}},chapterRoot:{configurable:true,get:()=>chapterRoot},clamp:{configurable:true,get:()=>clamp},cyl:{configurable:true,get:()=>cyl},far:{configurable:true,get:()=>far},ground:{configurable:true,get:()=>ground},hero:{configurable:true,get:()=>hero},human:{configurable:true,get:()=>human},mesh:{configurable:true,get:()=>mesh},obj:{configurable:true,get:()=>obj},palms:{configurable:true,get:()=>palms},routeClear:{configurable:true,get:()=>routeClear},routeHold:{configurable:true,get:()=>routeHold,set:v=>{routeHold=v}},routeMark:{configurable:true,get:()=>routeMark},routePoints:{configurable:true,get:()=>routePoints,set:v=>{routePoints=v}},routeStep:{configurable:true,get:()=>routeStep,set:v=>{routeStep=v}},time:{configurable:true,get:()=>time,set:v=>{time=v}},view:{configurable:true,get:()=>view}});
 applyCfg();portrait();mainMenu();requestAnimationFrame(frame);
 window.__campaignCoreDialogueCounts={1:rephidimDialogue.length,2:eshDialogue.length,3:moabDialogue.length,4:rahabDialogue.length,7:aiDialogue.length,8:ebalDialogue.length};
-window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},startChapter,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
+window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},getCampaignAudit(){return window.__getCampaignAudit?.()||[]},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},startChapter,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
 window.__audioStatus=getAssetAudioStatus;window.__audioPlay=playAssetSfx;
 </script>
 <script>
@@ -2521,7 +2521,7 @@ function getCampaignAudit(){
    };
  });
 }
-window.__game.getCampaignAudit=getCampaignAudit;
+window.__getCampaignAudit=getCampaignAudit;
 </script>
 </body>
 </html>
