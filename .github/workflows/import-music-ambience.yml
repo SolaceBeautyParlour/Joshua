@@ -1,0 +1,104 @@
+name: Import music cues and environmental ambience
+on:
+  push:
+    paths:
+      - '.github/workflows/import-music-ambience.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: import-music-ambience
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download, validate and stage CC0 audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/audio/music-jingles assets/audio/ambience
+          python - <<'PY'
+          import io, json, pathlib, urllib.request, zipfile
+          root = pathlib.Path('.')
+          sources = [
+            {
+              'name': 'Kenney Music Jingles',
+              'url': 'https://kenney.nl/media/pages/assets/music-jingles/f37e530b9e-1677590399/kenney_music-jingles.zip',
+              'dest': root/'assets/audio/music-jingles',
+              'source': 'https://kenney.nl/assets/music-jingles',
+              'license': 'CC0-1.0',
+              'formats': ('.ogg', '.wav')
+            },
+            {
+              'name': 'SpritePilot Ambient Loops',
+              'url': 'https://spritepilot.com/free-assets/sound-effects/ambient/spritepilot-sound-effects-ambient.zip?v=b75wv',
+              'dest': root/'assets/audio/ambience',
+              'source': 'https://spritepilot.com/free-game-assets/sound-effects/ambient',
+              'license': 'CC0-1.0',
+              'formats': ('.ogg',)
+            }
+          ]
+          for pack in sources:
+            req = urllib.request.Request(pack['url'], headers={'User-Agent':'Joshua-Game-Asset-Importer/1.0'})
+            with urllib.request.urlopen(req, timeout=90) as response:
+              data = response.read()
+            if not data.startswith(b'PK'):
+              raise SystemExit(f"Not a ZIP archive: {pack['name']}")
+            z = zipfile.ZipFile(io.BytesIO(data))
+            bad = z.testzip()
+            if bad:
+              raise SystemExit(f"Corrupt ZIP member in {pack['name']}: {bad}")
+            files = []
+            for info in z.infolist():
+              if info.is_dir() or pathlib.PurePosixPath(info.filename).suffix.lower() not in pack['formats']:
+                continue
+              name = pathlib.PurePosixPath(info.filename).name
+              if not name or name.startswith('.'):
+                continue
+              payload = z.read(info)
+              if len(payload) < 256:
+                continue
+              target = pack['dest']/name
+              target.write_bytes(payload)
+              files.append({'file':name,'bytes':len(payload),'archive_path':info.filename})
+            if not files:
+              raise SystemExit(f"No supported audio files found in {pack['name']}")
+            manifest = {
+              'name':pack['name'], 'license':pack['license'],
+              'source':pack['source'], 'download':pack['url'],
+              'format_policy':'OGG preferred for web/mobile; WAV retained only when supplied by the source pack',
+              'count':len(files), 'files':files
+            }
+            (pack['dest']/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+            (pack['dest']/'SOURCES.txt').write_text(
+              pack['name']+'\nLicense: '+pack['license']+
+              '\nSource: '+pack['source']+
+              '\nDownloaded from: '+pack['url']+
+              '\n\nFiles are included under the stated CC0 dedication.\n'
+            )
+            (pack['dest']/'LICENSE.txt').write_text(
+              'CC0 1.0 Universal (CC0 1.0) Public Domain Dedication\n'
+              'https://creativecommons.org/publicdomain/zero/1.0/\n'
+              'Source pack: '+pack['source']+'\n'
+            )
+            print(f"{pack['name']}: imported {len(files)} audio files")
+          PY
+      - name: Commit safely on latest main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/audio/music-jingles assets/audio/ambience
+          if git diff --cached --quiet; then
+            echo "No new audio files to commit."
+            exit 0
+          fi
+          git commit -m "Add CC0 music cues and ambient audio"
+          git pull --rebase origin main
+          git push origin HEAD:main
