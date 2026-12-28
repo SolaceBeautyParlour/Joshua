@@ -40,8 +40,8 @@ const matte=rim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.68,
 const skinMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:0,side:THREE.DoubleSide});
 skinMat.onBeforeCompile=shader=>{
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-  'float skinGrazing = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.0);\\n'+
-  'outgoingLight += diffuseColor.rgb * vec3(0.12, 0.035, 0.018) * skinGrazing;\\n#include <opaque_fragment>');
+  'float skinGrazing = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.0);\n'+
+  'outgoingLight += diffuseColor.rgb * vec3(0.12, 0.035, 0.018) * skinGrazing;\n#include <opaque_fragment>');
 };
 skinMat.customProgramCacheKey=()=>'skin-warm-grazing-v1';
 const metal=rim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.72,normalMap:weave,normalScale:new THREE.Vector2(.6,.6),side:THREE.DoubleSide}),'1.0,0.75,0.45',.4);
