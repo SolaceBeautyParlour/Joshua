@@ -1,6 +1,6 @@
 # Joshua — Performance and Production Roadmap
 
-Updated for optimization commit 4898bca and mobile-test commit 8aa57f.
+Updated for rendering optimization commit 4898bca, mobile-test commit 8aa57f, and chapter cleanup commit 55bb465.
 
 ## Current optimization pass
 

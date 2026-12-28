@@ -401,7 +401,7 @@ function loadBiblicalSet(root,id){
   };
   const primary=worldQuality==='high'&&researchedVillageSets[id]?researchedVillageSets[id]:(biblicalSets[id]||[]);
   const specs=[...primary,...(secondarySets[id]||[])];
-  const generation=root.userData.biblicalGeneration||0;
+  const generation=root.userData.biblicalGeneration??0;root.userData.biblicalGeneration=generation;
   const group=new THREE.Group();group.name='Imported biblical set dressing';group.userData.gfx=true;group.userData.loadedPaths=[];root.add(group);
   root.userData.biblicalModelGroup=group;
   const promise=Promise.all(specs.map(async spec=>{

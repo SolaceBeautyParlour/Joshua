@@ -167,6 +167,7 @@ try {
   const secondReload = await page.evaluate(() => ({graphics:window.__graphicsStatus(),geometries:window.__performanceStatus().geometries}));
   assert.equal(secondReload.graphics.sceneryAnimators, firstReload.graphics.sceneryAnimators, 'reloading a chapter must not accumulate scenery animation callbacks');
   assert.equal(secondReload.graphics.cachedModels, firstReload.graphics.cachedModels, 'reloading a chapter must keep the landmark asset cache bounded');
+  assert.equal(secondReload.graphics.cachedModelRoots, firstReload.graphics.cachedModelRoots, 'reloading a chapter must not leave stale roots holding cached assets');
   assert.ok(secondReload.geometries <= firstReload.geometries + 8, 'reloading a chapter should release chapter-local geometry');
   
   const campaignAudit = await page.evaluate(() => window.__game.getCampaignAudit());
