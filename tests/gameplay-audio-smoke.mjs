@@ -13,7 +13,7 @@ page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 try {
   const response = await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   assert.equal(response?.status(), 200, 'game page must load');
-  await page.waitForFunction(() => !!window.__game, { timeout: 90000 });
+  await page.waitForFunction(() => !!window.__game, null, { timeout: 90000 });
   const ready = await page.evaluate(() => ({
     phase: window.__game.phase,
     canvas: !!document.querySelector('canvas'),
@@ -52,7 +52,6 @@ try {
   await page.evaluate(() => {
     window.__game.startBattle('training');
     window.__game.press('jump');
-    window.__game.step(.1);
   });
   const gameplay = await page.evaluate(() => ({
     phase: window.__game.phase,
