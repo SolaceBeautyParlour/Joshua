@@ -352,10 +352,10 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(smoot
 }`;
 
 /* ---------- final colour grade (runs after tone mapping) ---------- */
-export const GradeShader={uniforms:{tDiffuse:{value:null}},
+export const GradeShader={uniforms:{tDiffuse:{value:null},gradeTint:{value:[1,1,1]},gradeStrength:{value:0.28}},
  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform sampler2D tDiffuse;varying vec2 v;
+ fragmentShader:`uniform sampler2D tDiffuse;uniform vec3 gradeTint;uniform float gradeStrength;varying vec2 v;
  void main(){vec3 c=texture2D(tDiffuse,v).rgb;float l=dot(c,vec3(.299,.587,.114));
-  c=mix(vec3(l),c,1.08);c=mix(c,c*c*(3.-2.*c),.28);
+  c=mix(vec3(l),c,1.08);c=mix(c,c*c*(3.-2.*c),gradeStrength);
   c*=mix(vec3(.95,.97,1.08),vec3(1.05,1.0,.93),smoothstep(.15,.75,l));
-  vec2 q=v-.5;c*=1.-dot(q,q)*.34;gl_FragColor=vec4(c,1.);}`};
+  c*=gradeTint;vec2 q=v-.5;c*=1.-dot(q,q)*.34;gl_FragColor=vec4(c,1.);}`};
