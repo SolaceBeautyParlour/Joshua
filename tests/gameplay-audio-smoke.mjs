@@ -14,6 +14,14 @@ try {
   const response = await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   assert.equal(response?.status(), 200, 'game page must load');
   await page.waitForFunction(() => !!window.__game, null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__characterStatus?.().ready === true, null, { timeout: 90000 });
+  const characterStatus = await page.evaluate(() => window.__characterStatus());
+  assert.equal(characterStatus.modelLoaded, true, 'Quaternius base model should load');
+  assert.equal(characterStatus.outfitMeshes, 6, 'all peasant outfit meshes should be attached to the shared rig');
+  for (const clip of ['idle','walk','run','attack','block','dodge','death','hurt','talk']) {
+    assert.ok(characterStatus.clips.includes(clip), 'combat animation should load: ' + clip);
+  }
+
   const ready = await page.evaluate(() => ({
     phase: window.__game.phase,
     canvas: !!document.querySelector('canvas'),
@@ -35,7 +43,18 @@ try {
     'assets/audio/kenney-ui-audio/rollover1.wav',
     'assets/vfx/kenney-particle-pack/fire_01.png',
     'assets/vfx/kenney-particle-pack/magic_01.png',
-    'assets/vfx/kenney-particle-pack/dirt_01.png'
+    'assets/vfx/kenney-particle-pack/dirt_01.png',
+    'assets/characters/quaternius/characters/man.glb',
+    'assets/characters/quaternius/wear/man/peasant.glb',
+    'assets/final-animations/GLB/Idle_relaxed.glb',
+    'assets/final-animations/GLB/Walk_forwards.glb',
+    'assets/final-animations/GLB/Run_jog_forwards.glb',
+    'assets/final-animations/GLB/Sword_slash.glb',
+    'assets/final-animations/GLB/Block_with_the_sword.glb',
+    'assets/final-animations/GLB/Dodge_roll.glb',
+    'assets/final-animations/GLB/Death_fall_backwards.glb',
+    'assets/final-animations/GLB/Hit_knockback.glb',
+    'assets/final-animations/GLB/Idle_talking.glb'
   ];
   const checks = await Promise.all(assets.map(async path => {
     const r = await page.request.get(new URL(path, base).href);
@@ -76,7 +95,7 @@ try {
   assert.equal(uiHover, true, 'menu hover sound should be playable');
 
   await page.evaluate(() => {
-    window.__game.startBattle('training');
+    window.__game.startTraining();
     window.__game.press('jump');
   });
   await page.waitForTimeout(140);
@@ -87,8 +106,20 @@ try {
   }));
   assert.equal(gameplay.phase, 'battle', 'battle mode should start');
   assert.ok(gameplay.y > 0, 'jump input should activate player physics');
+  const importedEnemy = await page.evaluate(() => {
+    const h = window.__game.enemies[0]?.h;
+    return { imported:!!h?.imported, active:h?.active, bones:!!h?.model?.getObjectByName('pelvis'), actions:Object.keys(h?.actions||{}) };
+  });
+  assert.equal(importedEnemy.imported, true, 'training enemy should use the imported animated character');
+  assert.equal(importedEnemy.bones, true, 'imported soldier should expose its compatible skeleton');
+  assert.equal(importedEnemy.actions.length, 9, 'all nine selected combat animation actions should be available');
+  await page.evaluate(() => window.__game.enemies[0].h.play('attack'));
+  await page.waitForTimeout(160);
+  const attackClip = await page.evaluate(() => window.__game.enemies[0].h.active);
+  assert.equal(attackClip, 'attack', 'imported sword attack clip should play on the soldier');
+
   assert.deepEqual(errors.filter(x => !/favicon|WebGL.*software/i.test(x)), [], 'no browser runtime errors');
-  console.log(JSON.stringify({ ok: true, ready, assetChecks: checks, decoded, audioStatus, fxStatus, importedModels, gameplay, consoleErrors: errors }, null, 2));
+  console.log(JSON.stringify({ ok: true, ready, characterStatus, importedEnemy, attackClip, assetChecks: checks, decoded, audioStatus, fxStatus, importedModels, gameplay, consoleErrors: errors }, null, 2));
 } finally {
   await browser.close();
 }
