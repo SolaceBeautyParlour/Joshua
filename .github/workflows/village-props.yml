@@ -15,7 +15,7 @@ jobs:
       - name: Fetch source models
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/agentkaerf/FreeModels.git /tmp/models
-          git -C /tmp/models sparse-checkout set 'Fantasy Props MegaKit[Standard]'
+          git -C /tmp/models sparse-checkout set --skip-checks 'Fantasy Props MegaKit[Standard]'
       - name: Collect civilian village props
         run: |
           python3 - <<'PY'
