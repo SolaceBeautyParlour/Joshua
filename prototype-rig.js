@@ -10,6 +10,29 @@ const names=['joshua','caleb','moses','rahab','priest','villager','israelite-sol
 let loading;
 const status={ready:false,loaded:[],errors:[]};
 export const prototypeStatus=()=>({...status,loaded:[...status.loaded],errors:[...status.errors]});
+// The source GLBs have neutral grey placeholder materials (no texture images).
+// Assign an authored palette once per template, not per actor or frame.
+function paintPrototype(scene,name){
+ const palettes={
+  joshua:[0x995f3d,0xc49a45,0x37577c,0x30211b],
+  caleb:[0x885439,0x9b713d,0x78543a,0x352820],
+  moses:[0xb17c58,0xbca16b,0xd8c8a4,0xb5a99a],
+  rahab:[0xa86c4c,0xb78b4d,0x923c3c,0x35231c],
+  priest:[0xa56f4e,0xb89445,0xe1d3ad,0x382920],
+  villager:[0x9c6648,0x9b764e,0xa98760,0x39291f],
+  'israelite-soldier':[0x925a3c,0xb68a3d,0x6e4933,0x30231c]
+ };
+ const p=palettes[name]||palettes['israelite-soldier'],seen=new Set();
+ scene.traverse(o=>{if(!o.isMesh)return;
+  for(const m of (Array.isArray(o.material)?o.material:[o.material])){
+   if(!m||seen.has(m))continue;seen.add(m);
+   const n=(m.name||'').toLowerCase();
+   if(!m.color||m.map)continue;
+   const color=/skin/.test(n)?p[0]:/trim/.test(n)?p[1]:/linen|cloth|robe/.test(n)?p[2]:/hair|beard/.test(n)?p[3]:/eyes/.test(n)?0x34271f:null;
+   if(color!==null){m.color.setHex(color);m.roughness=/trim/.test(n)?.55:.86;m.metalness=/trim/.test(n)?.18:0;m.needsUpdate=true;}
+  }
+ });
+}
 // Prototype assets are assembled from rigid pieces in a +Z-facing rest pose.
 function rig(scene){
  const root=new THREE.Group(); root.name='prototypeRig';
@@ -82,7 +105,7 @@ const clips=makeClips();
 export function loadPrototypes(){
  if(loading)return loading;
  loading=Promise.all(names.map(async name=>{
-  try{const gltf=await loader.loadAsync(base+name+'.glb');templates.set(name,rig(gltf.scene));status.loaded.push(name);}
+  try{const gltf=await loader.loadAsync(base+name+'.glb');paintPrototype(gltf.scene,name);templates.set(name,rig(gltf.scene));status.loaded.push(name);}
   catch(e){status.errors.push(name+': '+String(e.message||e));}
  })).then(()=>{status.ready=templates.size>0;return status.ready;});
  return loading;
