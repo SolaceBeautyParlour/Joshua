@@ -163,6 +163,15 @@ try {
   }
   const campaignStatus = await page.evaluate(() => window.__game.campaignStatus);
   assert.equal(campaignStatus.id, 14, 'campaign should remain on the final chapter after its final stage check');
+  await page.evaluate(() => window.__game.startChapter(10,2));
+  const combat = await page.evaluate(() => window.__game.combatStatus);
+  assert.equal(combat.active.length, 4, 'campaign combat should spawn the authored encounter group');
+  assert.deepEqual([...new Set(combat.active.map(e=>e.role))].sort(), ['flanker','spearman','vanguard'], 'campaign encounters should mix three tactical enemy roles');
+  assert.ok(combat.active.every(e=>e.hp===e.max && e.damage>0 && e.reach>0), 'each enemy role should expose valid health, damage and reach values');
+  assert.ok(combat.active.find(e=>e.role==='flanker').speed > combat.active.find(e=>e.role==='spearman').speed, 'flankers should move faster than spearmen');
+  assert.ok(combat.active.find(e=>e.role==='spearman').reach > combat.active.find(e=>e.role==='flanker').reach, 'spearmen should attack from farther away');
+  assert.ok(combat.difficulty > 1 && combat.difficulty <= 1.32, 'later campaign chapters should apply capped difficulty scaling');
+  assert.deepEqual(combat.bossStyles, [1,4,7,10,11,12], 'all six authored commander patterns should remain registered');
   await page.evaluate(() => window.__game.startTraining());
   await page.waitForTimeout(120);
   const importedEnemy = await page.evaluate(() => {
