@@ -1,0 +1,489 @@
+{
+  "name": "Kenney Particle Pack",
+  "license": "CC0-1.0",
+  "source": "https://kenney.nl/assets/particle-pack",
+  "mirror": "https://github.com/Calinou/kenney-particle-pack",
+  "count": 96,
+  "files": [
+    {
+      "file": "circle_01.png",
+      "bytes": 66234,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/circle_01.png"
+    },
+    {
+      "file": "circle_02.png",
+      "bytes": 41442,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/circle_02.png"
+    },
+    {
+      "file": "circle_03.png",
+      "bytes": 69716,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/circle_03.png"
+    },
+    {
+      "file": "circle_04.png",
+      "bytes": 56681,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/circle_04.png"
+    },
+    {
+      "file": "circle_05.png",
+      "bytes": 59553,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/circle_05.png"
+    },
+    {
+      "file": "dirt_01.png",
+      "bytes": 46129,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/dirt_01.png"
+    },
+    {
+      "file": "dirt_02.png",
+      "bytes": 52813,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/dirt_02.png"
+    },
+    {
+      "file": "dirt_03.png",
+      "bytes": 112585,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/dirt_03.png"
+    },
+    {
+      "file": "fire_01.png",
+      "bytes": 95429,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/fire_01.png"
+    },
+    {
+      "file": "fire_02.png",
+      "bytes": 84307,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/fire_02.png"
+    },
+    {
+      "file": "flame_01.png",
+      "bytes": 51191,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/flame_01.png"
+    },
+    {
+      "file": "flame_02.png",
+      "bytes": 64804,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/flame_02.png"
+    },
+    {
+      "file": "flame_03.png",
+      "bytes": 47727,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/flame_03.png"
+    },
+    {
+      "file": "flame_04.png",
+      "bytes": 67316,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/flame_04.png"
+    },
+    {
+      "file": "flame_05.png",
+      "bytes": 12625,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/flame_05.png"
+    },
+    {
+      "file": "flame_06.png",
+      "bytes": 15133,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/flame_06.png"
+    },
+    {
+      "file": "flare_01.png",
+      "bytes": 39143,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/flare_01.png"
+    },
+    {
+      "file": "light_01.png",
+      "bytes": 86592,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/light_01.png"
+    },
+    {
+      "file": "light_02.png",
+      "bytes": 87708,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/light_02.png"
+    },
+    {
+      "file": "light_03.png",
+      "bytes": 94243,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/light_03.png"
+    },
+    {
+      "file": "magic_01.png",
+      "bytes": 77122,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/magic_01.png"
+    },
+    {
+      "file": "magic_02.png",
+      "bytes": 82611,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/magic_02.png"
+    },
+    {
+      "file": "magic_03.png",
+      "bytes": 55275,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/magic_03.png"
+    },
+    {
+      "file": "magic_04.png",
+      "bytes": 46627,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/magic_04.png"
+    },
+    {
+      "file": "magic_05.png",
+      "bytes": 69579,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/magic_05.png"
+    },
+    {
+      "file": "muzzle_01.png",
+      "bytes": 77833,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/muzzle_01.png"
+    },
+    {
+      "file": "muzzle_02.png",
+      "bytes": 53879,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/muzzle_02.png"
+    },
+    {
+      "file": "muzzle_03.png",
+      "bytes": 53994,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/muzzle_03.png"
+    },
+    {
+      "file": "muzzle_04.png",
+      "bytes": 59586,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/muzzle_04.png"
+    },
+    {
+      "file": "muzzle_05.png",
+      "bytes": 51350,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/muzzle_05.png"
+    },
+    {
+      "file": "flame_05_rotated.png",
+      "bytes": 11368,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/flame_05_rotated.png"
+    },
+    {
+      "file": "flame_06_rotated.png",
+      "bytes": 14109,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/flame_06_rotated.png"
+    },
+    {
+      "file": "muzzle_01_rotated.png",
+      "bytes": 71320,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/muzzle_01_rotated.png"
+    },
+    {
+      "file": "muzzle_02_rotated.png",
+      "bytes": 45917,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/muzzle_02_rotated.png"
+    },
+    {
+      "file": "muzzle_03_rotated.png",
+      "bytes": 44439,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/muzzle_03_rotated.png"
+    },
+    {
+      "file": "muzzle_04_rotated.png",
+      "bytes": 47215,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/muzzle_04_rotated.png"
+    },
+    {
+      "file": "muzzle_05_rotated.png",
+      "bytes": 41198,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/muzzle_05_rotated.png"
+    },
+    {
+      "file": "spark_05_rotated.png",
+      "bytes": 52038,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/spark_05_rotated.png"
+    },
+    {
+      "file": "spark_06_rotated.png",
+      "bytes": 38202,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/spark_06_rotated.png"
+    },
+    {
+      "file": "trace_01_rotated.png",
+      "bytes": 24939,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/trace_01_rotated.png"
+    },
+    {
+      "file": "trace_02_rotated.png",
+      "bytes": 27041,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/trace_02_rotated.png"
+    },
+    {
+      "file": "trace_03_rotated.png",
+      "bytes": 30245,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/trace_03_rotated.png"
+    },
+    {
+      "file": "trace_04_rotated.png",
+      "bytes": 32911,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/trace_04_rotated.png"
+    },
+    {
+      "file": "trace_05_rotated.png",
+      "bytes": 32814,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/trace_05_rotated.png"
+    },
+    {
+      "file": "trace_06_rotated.png",
+      "bytes": 27261,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/trace_06_rotated.png"
+    },
+    {
+      "file": "trace_07_rotated.png",
+      "bytes": 24187,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/rotated/trace_07_rotated.png"
+    },
+    {
+      "file": "scorch_01.png",
+      "bytes": 57261,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/scorch_01.png"
+    },
+    {
+      "file": "scorch_02.png",
+      "bytes": 70510,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/scorch_02.png"
+    },
+    {
+      "file": "scorch_03.png",
+      "bytes": 87486,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/scorch_03.png"
+    },
+    {
+      "file": "scratch_01.png",
+      "bytes": 61785,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/scratch_01.png"
+    },
+    {
+      "file": "slash_01.png",
+      "bytes": 23710,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/slash_01.png"
+    },
+    {
+      "file": "slash_02.png",
+      "bytes": 35485,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/slash_02.png"
+    },
+    {
+      "file": "slash_03.png",
+      "bytes": 15675,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/slash_03.png"
+    },
+    {
+      "file": "slash_04.png",
+      "bytes": 16589,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/slash_04.png"
+    },
+    {
+      "file": "smoke_01.png",
+      "bytes": 91637,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/smoke_01.png"
+    },
+    {
+      "file": "smoke_02.png",
+      "bytes": 91493,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/smoke_02.png"
+    },
+    {
+      "file": "smoke_03.png",
+      "bytes": 38182,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/smoke_03.png"
+    },
+    {
+      "file": "smoke_04.png",
+      "bytes": 92360,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/smoke_04.png"
+    },
+    {
+      "file": "smoke_05.png",
+      "bytes": 79571,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/smoke_05.png"
+    },
+    {
+      "file": "smoke_06.png",
+      "bytes": 58581,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/smoke_06.png"
+    },
+    {
+      "file": "smoke_07.png",
+      "bytes": 74367,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/smoke_07.png"
+    },
+    {
+      "file": "smoke_08.png",
+      "bytes": 87848,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/smoke_08.png"
+    },
+    {
+      "file": "smoke_09.png",
+      "bytes": 85495,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/smoke_09.png"
+    },
+    {
+      "file": "smoke_10.png",
+      "bytes": 88139,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/smoke_10.png"
+    },
+    {
+      "file": "spark_01.png",
+      "bytes": 89628,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/spark_01.png"
+    },
+    {
+      "file": "spark_02.png",
+      "bytes": 96325,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/spark_02.png"
+    },
+    {
+      "file": "spark_03.png",
+      "bytes": 74008,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/spark_03.png"
+    },
+    {
+      "file": "spark_04.png",
+      "bytes": 78726,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/spark_04.png"
+    },
+    {
+      "file": "spark_05.png",
+      "bytes": 61925,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/spark_05.png"
+    },
+    {
+      "file": "spark_06.png",
+      "bytes": 45096,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/spark_06.png"
+    },
+    {
+      "file": "spark_07.png",
+      "bytes": 36199,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/spark_07.png"
+    },
+    {
+      "file": "star_01.png",
+      "bytes": 39485,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/star_01.png"
+    },
+    {
+      "file": "star_02.png",
+      "bytes": 47233,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/star_02.png"
+    },
+    {
+      "file": "star_03.png",
+      "bytes": 53910,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/star_03.png"
+    },
+    {
+      "file": "star_04.png",
+      "bytes": 28900,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/star_04.png"
+    },
+    {
+      "file": "star_05.png",
+      "bytes": 56993,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/star_05.png"
+    },
+    {
+      "file": "star_06.png",
+      "bytes": 33593,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/star_06.png"
+    },
+    {
+      "file": "star_07.png",
+      "bytes": 30831,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/star_07.png"
+    },
+    {
+      "file": "star_08.png",
+      "bytes": 25445,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/star_08.png"
+    },
+    {
+      "file": "star_09.png",
+      "bytes": 47732,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/star_09.png"
+    },
+    {
+      "file": "symbol_01.png",
+      "bytes": 7703,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/symbol_01.png"
+    },
+    {
+      "file": "symbol_02.png",
+      "bytes": 6506,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/symbol_02.png"
+    },
+    {
+      "file": "trace_01.png",
+      "bytes": 35209,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/trace_01.png"
+    },
+    {
+      "file": "trace_02.png",
+      "bytes": 36995,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/trace_02.png"
+    },
+    {
+      "file": "trace_03.png",
+      "bytes": 39767,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/trace_03.png"
+    },
+    {
+      "file": "trace_04.png",
+      "bytes": 43180,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/trace_04.png"
+    },
+    {
+      "file": "trace_05.png",
+      "bytes": 39617,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/trace_05.png"
+    },
+    {
+      "file": "trace_06.png",
+      "bytes": 34070,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/trace_06.png"
+    },
+    {
+      "file": "trace_07.png",
+      "bytes": 31200,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/trace_07.png"
+    },
+    {
+      "file": "twirl_01.png",
+      "bytes": 47461,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/twirl_01.png"
+    },
+    {
+      "file": "twirl_02.png",
+      "bytes": 70196,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/twirl_02.png"
+    },
+    {
+      "file": "twirl_03.png",
+      "bytes": 76052,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/twirl_03.png"
+    },
+    {
+      "file": "window_01.png",
+      "bytes": 31675,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/window_01.png"
+    },
+    {
+      "file": "window_02.png",
+      "bytes": 36550,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/window_02.png"
+    },
+    {
+      "file": "window_03.png",
+      "bytes": 15109,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/window_03.png"
+    },
+    {
+      "file": "window_04.png",
+      "bytes": 49829,
+      "source_path": "kenney-particle-pack-master/addons/kenney_particle_pack/window_04.png"
+    }
+  ]
+}

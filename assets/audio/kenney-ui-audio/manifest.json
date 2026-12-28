@@ -1,0 +1,264 @@
+{
+  "name": "Kenney UI Audio",
+  "license": "CC0-1.0",
+  "source": "https://kenney.nl/assets/ui-audio",
+  "mirror": "https://github.com/Calinou/kenney-ui-audio",
+  "count": 51,
+  "files": [
+    {
+      "file": "click1.wav",
+      "bytes": 18254,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/click1.wav"
+    },
+    {
+      "file": "click2.wav",
+      "bytes": 10062,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/click2.wav"
+    },
+    {
+      "file": "click3.wav",
+      "bytes": 15694,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/click3.wav"
+    },
+    {
+      "file": "click4.wav",
+      "bytes": 6734,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/click4.wav"
+    },
+    {
+      "file": "click5.wav",
+      "bytes": 6222,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/click5.wav"
+    },
+    {
+      "file": "mouseclick1.wav",
+      "bytes": 13646,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/mouseclick1.wav"
+    },
+    {
+      "file": "mouserelease1.wav",
+      "bytes": 15182,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/mouserelease1.wav"
+    },
+    {
+      "file": "rollover1.wav",
+      "bytes": 41806,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/rollover1.wav"
+    },
+    {
+      "file": "rollover2.wav",
+      "bytes": 11086,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/rollover2.wav"
+    },
+    {
+      "file": "rollover3.wav",
+      "bytes": 15182,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/rollover3.wav"
+    },
+    {
+      "file": "rollover4.wav",
+      "bytes": 21838,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/rollover4.wav"
+    },
+    {
+      "file": "rollover5.wav",
+      "bytes": 22862,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/rollover5.wav"
+    },
+    {
+      "file": "rollover6.wav",
+      "bytes": 31054,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/rollover6.wav"
+    },
+    {
+      "file": "switch1.wav",
+      "bytes": 57166,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch1.wav"
+    },
+    {
+      "file": "switch10.wav",
+      "bytes": 68430,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch10.wav"
+    },
+    {
+      "file": "switch11.wav",
+      "bytes": 55118,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch11.wav"
+    },
+    {
+      "file": "switch12.wav",
+      "bytes": 12110,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch12.wav"
+    },
+    {
+      "file": "switch13.wav",
+      "bytes": 8014,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch13.wav"
+    },
+    {
+      "file": "switch14.wav",
+      "bytes": 6222,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch14.wav"
+    },
+    {
+      "file": "switch15.wav",
+      "bytes": 46926,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch15.wav"
+    },
+    {
+      "file": "switch16.wav",
+      "bytes": 66382,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch16.wav"
+    },
+    {
+      "file": "switch17.wav",
+      "bytes": 62286,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch17.wav"
+    },
+    {
+      "file": "switch18.wav",
+      "bytes": 77134,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch18.wav"
+    },
+    {
+      "file": "switch19.wav",
+      "bytes": 69454,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch19.wav"
+    },
+    {
+      "file": "switch2.wav",
+      "bytes": 56142,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch2.wav"
+    },
+    {
+      "file": "switch20.wav",
+      "bytes": 64334,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch20.wav"
+    },
+    {
+      "file": "switch21.wav",
+      "bytes": 74062,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch21.wav"
+    },
+    {
+      "file": "switch22.wav",
+      "bytes": 65358,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch22.wav"
+    },
+    {
+      "file": "switch23.wav",
+      "bytes": 70478,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch23.wav"
+    },
+    {
+      "file": "switch24.wav",
+      "bytes": 49998,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch24.wav"
+    },
+    {
+      "file": "switch25.wav",
+      "bytes": 67918,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch25.wav"
+    },
+    {
+      "file": "switch26.wav",
+      "bytes": 41806,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch26.wav"
+    },
+    {
+      "file": "switch27.wav",
+      "bytes": 52046,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch27.wav"
+    },
+    {
+      "file": "switch28.wav",
+      "bytes": 38222,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch28.wav"
+    },
+    {
+      "file": "switch29.wav",
+      "bytes": 55630,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch29.wav"
+    },
+    {
+      "file": "switch3.wav",
+      "bytes": 64846,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch3.wav"
+    },
+    {
+      "file": "switch30.wav",
+      "bytes": 65870,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch30.wav"
+    },
+    {
+      "file": "switch31.wav",
+      "bytes": 78670,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch31.wav"
+    },
+    {
+      "file": "switch32.wav",
+      "bytes": 79182,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch32.wav"
+    },
+    {
+      "file": "switch33.wav",
+      "bytes": 90446,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch33.wav"
+    },
+    {
+      "file": "switch34.wav",
+      "bytes": 85326,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch34.wav"
+    },
+    {
+      "file": "switch35.wav",
+      "bytes": 60750,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch35.wav"
+    },
+    {
+      "file": "switch36.wav",
+      "bytes": 58190,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch36.wav"
+    },
+    {
+      "file": "switch37.wav",
+      "bytes": 55630,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch37.wav"
+    },
+    {
+      "file": "switch38.wav",
+      "bytes": 75086,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch38.wav"
+    },
+    {
+      "file": "switch4.wav",
+      "bytes": 76110,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch4.wav"
+    },
+    {
+      "file": "switch5.wav",
+      "bytes": 55630,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch5.wav"
+    },
+    {
+      "file": "switch6.wav",
+      "bytes": 64334,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch6.wav"
+    },
+    {
+      "file": "switch7.wav",
+      "bytes": 37710,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch7.wav"
+    },
+    {
+      "file": "switch8.wav",
+      "bytes": 60238,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch8.wav"
+    },
+    {
+      "file": "switch9.wav",
+      "bytes": 46414,
+      "source_path": "kenney-ui-audio-master/addons/kenney_ui_audio/switch9.wav"
+    }
+  ]
+}
