@@ -753,7 +753,7 @@ function updateEnemy(e,dt){
       if(d>want+.25){vx+=dx/d;vz+=dz/d}
       if(!e.boss&&(busy>=2||d<reach+1)){const orbit=e.role==='flanker'?1.15:e.role==='spearman'?.35:.7;vx+=side*dz/d*orbit;vz-=side*dx/d*orbit}
       for(const other of enemies){if(other===e||other.dead)continue;const op=other.h.g.position,ax=p.x-op.x,az=p.z-op.z,dd=Math.hypot(ax,az)||.01;if(dd<1.7){vx+=ax/dd*(1.7-dd);vz+=az/dd*(1.7-dd)}}
-      const len=Math.hypot(vx,vz);if(len>.05){sp=e.boss?(e.ph===3?4.6:3.2):3.4;p.x+=vx/len*sp*dt;p.z+=vz/len*sp*dt}
+      const len=Math.hypot(vx,vz);if(len>.05){sp=e.boss?(e.ph===3?4.6:3.2):(e.speed||3.4);p.x+=vx/len*sp*dt;p.z+=vz/len*sp*dt}
     }
   }else if(e.state==='wind'){
     act={name:'wind',t:e.t/e.dur};e.tell.visible=true;
