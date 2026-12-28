@@ -6,7 +6,8 @@ const browser = await chromium.launch({ headless: true, args: [
   '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader',
   '--enable-webgl', '--ignore-gpu-blocklist'
 ]});
-const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+await page.addInitScript(() => localStorage.setItem('joshua.cfg', JSON.stringify({quality:'high'})));
 const errors = [], failedRequests = [];
 page.on('pageerror', e => errors.push('pageerror: '+e.message));
 page.on('console', m => { if (m.type() === 'error') errors.push('console: '+m.text()); });
@@ -51,6 +52,9 @@ try {
   assert.ok(['low','medium','high'].includes(performanceStatus.quality), 'valid rendering quality');
   assert.ok(performanceStatus.renderScale >= .55 && performanceStatus.renderScale <= 1, 'bounded adaptive resolution');
   assert.ok(performanceStatus.pixelRatio > 0, 'valid renderer pixel ratio');
+  assert.equal(performanceStatus.mobile, true, 'browser smoke should exercise the touch-device rendering profile');
+  assert.equal(performanceStatus.targetFps, 50, 'touch devices should target a smoother 50 FPS');
+  assert.ok(performanceStatus.pixelRatio <= 1.0, 'mobile pixel ratio should respect the GPU-friendly cap');
   assert.ok(performanceStatus.targetFps >= 25 && performanceStatus.targetFps <= 60, 'adaptive controller exposes a sensible FPS target');
   assert.ok(performanceStatus.cpuFrameMs >= 0, 'CPU frame submission time is reported');
   assert.equal(performanceStatus.waterReflections, false, 'extra planar water render is opt-in by default');
