@@ -192,7 +192,9 @@ function resize(){
   const q={low:1,medium:1.35,high:1.7}[cfg.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,q)*(cfg.dynres?resScale:1));
   const w=Math.max(1,document.documentElement.clientWidth||innerWidth),h=Math.max(1,document.documentElement.clientHeight||window.innerHeight);
-  renderer.setSize(w,h,false); cam.aspect=w/h;
+  renderer.setSize(w,h,false);
+  document.documentElement.style.setProperty('--bs',cfg.size*Math.min(1,w/520,h/360));
+  cam.aspect=w/h;
   cam.fov=cam.aspect<1?72:52; cam.updateProjectionMatrix();
   if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}
 }
@@ -2330,7 +2332,8 @@ function archive(){menu(`<h2>Scripture and notes</h2><p>Chapter 1: Exodus 17:1�
 <p>Character base mesh: MakeHuman project (CC0). All combat abilities, the parry and retry systems, the Captain of the Guard, Caleb’s part in this battle, the characters’ faces, clothing and armour, the order of the rescue and the look of the city and people are invented for the game. The march uses a scaled-down city and accelerated travel.</p>`,[['Back',mainMenu]])}
 
 /* ---------- loop ---------- */
-let prev=performance.now(),acc=0,fN=0,fT=0;
+let prev=performance.now(),acc=0,fN=0,fT=0,measuredFps=0;
+window.__performanceStatus=()=>({mobile:mobileDevice,quality:cfg.quality,battery:cfg.battery,dynamicResolution:cfg.dynres,renderScale:resScale,pixelRatio:renderer.getPixelRatio(),fps:measuredFps});
 function step(dt){
   time+=dt;
   if(!paused){
@@ -2368,7 +2371,7 @@ function frame(now){
   if(raw>.25){raw=1/60;fN=0;fT=0;}
   step(Math.min(raw,.05));draw();
   fN++;fT+=raw;
-  if(fT>2){const fps=fN/fT;fN=0;fT=0;
+  if(fT>2){const fps=fN/fT;measuredFps=fps;fN=0;fT=0;
     if(cfg.dynres){const target=cfg.battery?27:mobileDevice?30:45,old=resScale;
       if(fps<target-2)resScale=Math.max(.55,resScale-.08);else if(fps>(cfg.battery?29:mobileDevice?34:56))resScale=Math.min(1,resScale+.04);
       if(old!==resScale)resize()}}
