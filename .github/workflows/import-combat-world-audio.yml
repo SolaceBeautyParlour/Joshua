@@ -1,0 +1,92 @@
+name: Import combat and world interaction sound effects
+on:
+  push:
+    paths:
+      - '.github/workflows/import-combat-world-audio.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: import-combat-world-audio
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download and validate all selected CC0 sound groups
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import io, json, pathlib, urllib.request, zipfile
+          root = pathlib.Path('assets/audio/world-sfx')
+          root.mkdir(parents=True, exist_ok=True)
+          headers = {'User-Agent':'Joshua-Game-Asset-Importer/1.0'}
+          def get(url):
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=120) as response:
+              return response.read()
+          # Verify the publisher's current CC0 statement before importing.
+          page = get('https://spritepilot.com/free-game-assets/sound-effects').decode('utf-8','replace')
+          if 'CC0 1.0' not in page or 'commercial' not in page.lower():
+            raise SystemExit('SpritePilot CC0 licence statement could not be verified')
+          groups = {
+            'combat': 'https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg',
+            'movement': 'https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143',
+            'explosions': 'https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89',
+            'creatures': 'https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3',
+            'moments': 'https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj',
+            'pickups': 'https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x'
+          }
+          manifest = []
+          for group, url in groups.items():
+            payload = get(url)
+            if not payload.startswith(b'PK'):
+              raise SystemExit(f'{group}: response was not a ZIP archive')
+            archive = zipfile.ZipFile(io.BytesIO(payload))
+            bad = archive.testzip()
+            if bad:
+              raise SystemExit(f'{group}: corrupt archive member {bad}')
+            count = 0
+            for info in archive.infolist():
+              if info.is_dir() or not info.filename.lower().endswith('.ogg'):
+                continue
+              data = archive.read(info)
+              if len(data) < 256 or not data.startswith(b'OggS'):
+                raise SystemExit(f'{group}: invalid OGG {info.filename}')
+              name = pathlib.PurePosixPath(info.filename).name
+              target = root/group/name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              if target.exists():
+                raise SystemExit(f'Duplicate destination: {target}')
+              target.write_bytes(data)
+              manifest.append({'group':group,'file':f'{group}/{name}','bytes':len(data),'archive_path':info.filename,'source_url':url})
+              count += 1
+            if count < 8:
+              raise SystemExit(f'{group}: expected at least 8 OGGs, got {count}')
+            print(f'{group}: {count} OGG files')
+          if len(manifest) < 60:
+            raise SystemExit(f'Expected at least 60 sound effects, got {len(manifest)}')
+          (root/'LICENSE.txt').write_text('CC0 1.0 Universal\nhttps://creativecommons.org/publicdomain/zero/1.0/\nSource: SpritePilot Free Sound Effects for Games\nhttps://spritepilot.com/free-game-assets/sound-effects\n')
+          (root/'SOURCES.txt').write_text('SpritePilot Free Sound Effects for Games\nLicense: CC0-1.0 (verified on source page)\nSource: https://spritepilot.com/free-game-assets/sound-effects\nImported groups: combat, movement (footsteps/jumps), explosions/impacts, creatures/animals, game moments, pickups/interactions.\nOGG Vorbis files only; existing UI and ambience packs were excluded to avoid duplication.\n')
+          (root/'manifest.json').write_text(json.dumps({'name':'SpritePilot Combat and World Interaction SFX','license':'CC0-1.0','source':'https://spritepilot.com/free-game-assets/sound-effects','count':len(manifest),'groups':list(groups),'format':'OGG Vorbis','files':manifest},indent=2)+'\n')
+          print('TOTAL IMPORTED:',len(manifest))
+          PY
+      - name: Commit safely on latest main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/audio/world-sfx
+          if git diff --cached --quiet; then
+            echo "No new files to commit."
+            exit 0
+          fi
+          git commit -m "Add CC0 combat and world interaction sound effects"
+          git pull --rebase origin main
+          git push origin HEAD:main
