@@ -29,7 +29,7 @@ const AMBIENCE = {
   'night': 'night.ogg'
 };
 let context = null, master = null, ambienceGain = null, ambienceSource = null;
-let enabled = true, wantedAmbience = null, loading = null;
+let enabled = true, wantedAmbience = null, loading = null, attempted = false;
 const buffers = new Map();
 const pathFor = key => CLIPS[key] || null;
 async function decode(url) {
@@ -49,7 +49,8 @@ export function initAssetAudio(ctx) {
     ambienceGain.gain.value = .16;
     ambienceGain.connect(master);
   }
-  if (!loading) {
+  if (!attempted) {
+    attempted = true;
     loading = Promise.all(Object.entries(CLIPS).map(async ([key, path]) => {
       try { buffers.set(key, await decode(ROOT + path)); }
       catch (error) { console.warn('[audio] Could not load', path, error); }
