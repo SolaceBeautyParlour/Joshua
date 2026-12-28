@@ -1,6 +1,7 @@
 /* Chapter scenery, selected imported landmarks, terrain, sky and colour grade. */
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 /* Pyramids are artistic licence (Rephidim is in Sinai, not Egypt). Set false to remove them. */
@@ -145,7 +146,7 @@ function shapes(){if(G)return G;
     const g=mergeGeometries([a,b,c]),n=g.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,0,1,0);return g})();
   const jar=new THREE.LatheGeometry([[0,0],[.18,0],[.34,.22],[.38,.45],[.3,.68],[.15,.8],[.14,.9],[.2,.96],[.14,.96],[0,.9]].map(p=>new THREE.Vector2(...p)),14);
   return G={rocks:[lumpy(3,.75,1),lumpy(3,.95,7),lumpy(3,.6,13)],pebble:lumpy(1,.6,3),frond,tuft,jar,
-    box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,10),taper:new THREE.CylinderGeometry(.7,1,1,9),
+    box:new RoundedBoxGeometry(1,1,1,1,.035),cyl:new THREE.CylinderGeometry(1,1,1,10),taper:new THREE.CylinderGeometry(.7,1,1,9),
     cone:new THREE.ConeGeometry(1,1,4,1,false,Math.PI/4),ball:new THREE.IcosahedronGeometry(1,1),
     disc:new THREE.CircleGeometry(1,20).rotateX(-Math.PI/2)};
 }
