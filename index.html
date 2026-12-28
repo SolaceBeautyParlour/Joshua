@@ -152,7 +152,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {loadHumans,human,animate,weave} from './humans.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import * as GFX from './graphics.js';
-import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled} from './audio.js';
+import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled,getAssetAudioStatus} from './audio.js';
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -2208,6 +2208,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menu').
 Object.defineProperties(window,{preSplice:{configurable:true,get:()=>preSplice},P:{configurable:true,get:()=>P},TAU:{configurable:true,get:()=>TAU},THREE:{configurable:true,get:()=>THREE},advanceMission:{configurable:true,get:()=>advanceMission},animate:{configurable:true,get:()=>animate},box:{configurable:true,get:()=>box},campaign:{configurable:true,get:()=>campaign,set:v=>{campaign=v}},chapterCast:{configurable:true,get:()=>chapterCast,set:v=>{chapterCast=v}},chapterObstacles:{configurable:true,get:()=>chapterObstacles,set:v=>{chapterObstacles=v}},chapterRoot:{configurable:true,get:()=>chapterRoot},clamp:{configurable:true,get:()=>clamp},cyl:{configurable:true,get:()=>cyl},far:{configurable:true,get:()=>far},ground:{configurable:true,get:()=>ground},hero:{configurable:true,get:()=>hero},human:{configurable:true,get:()=>human},mesh:{configurable:true,get:()=>mesh},obj:{configurable:true,get:()=>obj},palms:{configurable:true,get:()=>palms},routeClear:{configurable:true,get:()=>routeClear},routeHold:{configurable:true,get:()=>routeHold,set:v=>{routeHold=v}},routeMark:{configurable:true,get:()=>routeMark},routePoints:{configurable:true,get:()=>routePoints,set:v=>{routePoints=v}},routeStep:{configurable:true,get:()=>routeStep,set:v=>{routeStep=v}},time:{configurable:true,get:()=>time,set:v=>{time=v}},view:{configurable:true,get:()=>view}});
 applyCfg();portrait();mainMenu();requestAnimationFrame(frame);
 window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},startMarch,startBattle,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
+window.__audioStatus=getAssetAudioStatus;window.__audioPlay=playAssetSfx;
 </script>
 <script>
 // Joshua 3–5: a dedicated river crossing, not the generic river template.
