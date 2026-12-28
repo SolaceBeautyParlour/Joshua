@@ -197,7 +197,7 @@ try {
   await page.waitForTimeout(120);
   const importedEnemy = await page.evaluate(() => {
     const h = window.__game.enemies[0]?.h;
-    return { imported:!!h?.imported, active:h?.active, bones:!!h?.model?.getObjectByName('pelvis'), actions:Object.keys(h?.actions||{}) };
+    return { imported:!!h?.imported, active:h?.active, bones:!!(h?.model?.getObjectByName('pelvis')||h?.model?.getObjectByName('hips')), actions:Object.keys(h?.actions||{}) };
   });
   assert.equal(importedEnemy.imported, true, 'training enemy should use the imported animated character');
   assert.equal(importedEnemy.bones, true, 'imported soldier should expose its compatible skeleton');
@@ -221,6 +221,26 @@ try {
   });
   assert.equal(runClip, 'run', 'imported run cycle should play on the soldier');
 
+
+  // Stage 1: every segmented biblical asset must have an articulated rig and playable clips.
+  const prototypes = await page.evaluate(async () => {
+    const mod = await import('./prototype-rig.js');
+    await mod.loadPrototypes();
+    const status = mod.prototypeStatus();
+    const actors = status.loaded.map(name => {
+      const h = mod.createPrototype(name);
+      const bones = ['hips','chest','head','armL','armR','foreL','foreR','handL','handR','legL','legR','footL','footR'];
+      const valid = bones.every(b => !!h.model.getObjectByName(b));
+      h.play('attack', 0); h.mixer.update(.2);
+      const attack = h.active === 'attack';
+      h.play('walk', 0); h.mixer.update(.2);
+      return {name, valid, attack, walk:h.active==='walk', clips:Object.keys(h.actions).length};
+    });
+    return {status,actors};
+  });
+  assert.equal(prototypes.status.errors.length, 0, 'prototype loading should have no errors');
+  assert.equal(prototypes.actors.length, 7, 'all seven biblical prototypes should load');
+  assert.ok(prototypes.actors.every(a=>a.valid && a.attack && a.walk && a.clips===10), 'all prototype rigs should animate');
 
   // Stage 5 acceptance: settings persist, story can be skipped, and camp NPCs wander.
   await page.evaluate(() => window.__game.mainMenu());
