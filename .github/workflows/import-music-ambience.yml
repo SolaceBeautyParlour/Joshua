@@ -36,20 +36,24 @@ jobs:
           if 'CC0' not in license_text.upper() and 'CREATIVE COMMONS ZERO' not in license_text.upper():
             raise SystemExit('Kenney licence verification failed')
           audio_dir = next(x for x in listing if x['name'].lower() == 'audio')
-          audio_listing = json.loads(get(audio_dir['url']))
+          categories = json.loads(get(audio_dir['url']))
           dest = root/'assets/audio/music-jingles'
           dest.mkdir(parents=True, exist_ok=True)
           jingles = []
-          for item in audio_listing:
-            if item['type'] != 'file' or not item['name'].lower().endswith('.ogg'):
+          for category in categories:
+            if category['type'] != 'dir':
               continue
-            data = get(item['download_url'])
-            if len(data) < 256 or not data.startswith(b'OggS'):
-              raise SystemExit('Invalid OGG: '+item['name'])
-            (dest/item['name']).write_bytes(data)
-            jingles.append({'file':item['name'],'bytes':len(data),'source_url':item['download_url']})
-          if len(jingles) < 70:
-            raise SystemExit(f'Expected at least 70 Kenney jingles, got {len(jingles)}')
+            for item in json.loads(get(category['url'])):
+              if item['type'] != 'file' or not item['name'].lower().endswith('.ogg'):
+                continue
+              data = get(item['download_url'])
+              if len(data) < 256 or not data.startswith(b'OggS'):
+                raise SystemExit('Invalid OGG: '+item['name'])
+              target = dest/(category['name'].replace(' ','-').lower()+'-'+item['name'])
+              target.write_bytes(data)
+              jingles.append({'file':target.name,'bytes':len(data),'source_url':item['download_url']})
+          if len(jingles) < 80:
+            raise SystemExit(f'Expected at least 80 Kenney jingles, got {len(jingles)}')
           (dest/'LICENSE.txt').write_text(license_text)
           (dest/'manifest.json').write_text(json.dumps({
             'name':'Kenney Music Jingles','license':'CC0-1.0',
