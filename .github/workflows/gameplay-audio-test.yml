@@ -13,6 +13,8 @@ on:
       - 'graphics.js'
       - 'audio.js'
       - 'assets/audio/**'
+      - 'assets/environment-lighting/**'
+      - 'assets/researched-village/**'
       - 'tests/**'
       - '.github/workflows/gameplay-audio-test.yml'
 concurrency:
