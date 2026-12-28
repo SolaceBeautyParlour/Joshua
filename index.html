@@ -29,8 +29,16 @@ canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display
 #panel{max-height:94dvh;overflow-y:auto;touch-action:pan-y}
 @media(max-width:600px){#top,#boss{width:min(170px,34vw)}#top .hudname,#boss .hudname{font-size:10px}#top .hudlabel,#boss .hudlabel{font-size:9px}}
 </style>
+<style>
+/* Story-only film framing; gameplay HUD remains unchanged. */
+#filmTitle{display:none;position:fixed;left:8%;right:8%;top:19%;text-align:center;pointer-events:none;z-index:12;color:#ffe7b2;text-shadow:0 2px 12px #000;font:small-caps bold clamp(19px,3.4vw,42px) Georgia,serif;letter-spacing:.09em;opacity:0;transition:opacity .35s}
+body.filmStory #filmTitle{display:block}
+body.filmStory #cap{left:10%!important;right:10%!important;bottom:13%!important;top:auto!important;font:500 clamp(15px,2.2vw,23px)/1.35 Georgia,serif!important;color:#fff6e6;background:rgba(10,10,16,.65)!important;padding:5px 12px;border-radius:3px;text-shadow:0 2px 4px #000}
+body.filmStory #big{bottom:2%!important;padding:5px 18px;font-size:14px}
+@media(prefers-reduced-motion:reduce){#filmTitle{transition:none}}
+</style>
 </head>
-<body>
+<body><div id="filmTitle" aria-hidden="true"></div>
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
 #top{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:min(260px,42vw)}
@@ -2076,6 +2084,7 @@ function sceneTick(dt){
  const beats=campaign.id===13?window.__chapterDialogueSets?.[13]?.[campaign.stage]:campaign.id===14?window.__chapterDialogueSets?.[14]?.[campaign.stage]:campaign.id===10?window.__chapterDialogueSets?.[10]?.[campaign.stage]:campaign.id===11?window.__chapterDialogueSets?.[11]?.[campaign.stage]:campaign.id===12?window.__chapterDialogueSets?.[12]?.[campaign.stage]:campaign.id===9?window.__chapterDialogueSets?.[9]?.[campaign.stage]:campaign.id===8?ebalDialogue[campaign.stage]:campaign.id===7?aiDialogue[campaign.stage]:campaign.id===5?window.__chapterDialogueSets?.[5]?.[campaign.stage]:rephScene()?rephidimDialogue[campaign.stage]:campaign.id===2?eshDialogue[campaign.stage]:campaign.id===3?moabDialogue[campaign.stage]:campaign.id===4?rahabDialogue[campaign.stage]:null;
  const duration=beats?Math.max(10,beats.length*4.5):6.4;
  const k=Math.min(1,s.t/duration),p=s.cast?s.cast.g.position:P.pos;
+ const film=$('filmTitle');if(film){film.textContent=s.title;film.style.opacity=String(Math.max(0,Math.min(1,s.t/.35,(2.1-s.t)/.5)));}
  if(beats){const idx=Math.min(beats.length-1,Math.floor(k*beats.length));if(idx!==s.dialogueIndex){s.dialogueIndex=idx;cap(s.title+' — '+beats[idx][0]+': '+beats[idx][1],duration/beats.length+.15);}}
  const shot=plan.shots[Math.min(2,Math.floor(k*3))], local=(k*3)%1;
  if(campaign.id===7&&(campaign.stage===7||campaign.stage===8)){
@@ -2365,7 +2374,7 @@ function portrait(){
   renderer.setPixelRatio(1);renderer.setSize(132,132,false);renderer.setClearColor(0x3a281c,1);renderer.render(sc,pc);
   $('port').getContext('2d').drawImage(renderer.domElement,0,0,132,132);renderer.setClearColor(0x000000,1);resize();
 }
-function draw(){if(typeof jordan!=='undefined'&&jordan?.caustics){jordan.caustics(performance.now()*.001);jordan.reflection.visible=cfg.quality==='high'&&!cfg.battery;}if(weatherPass){weatherPass.uniforms.clock.value=performance.now()*.001;weatherPass.uniforms.aspect.value=innerWidth/Math.max(1,innerHeight);weatherPass.uniforms.strength.value=cfg.cinematicRain?1:0;}composer?composer.render():renderer.render(scene,cam)}
+function draw(){document.body.classList.toggle("filmStory",!!sceneShot);if(typeof jordan!=='undefined'&&jordan?.caustics){jordan.caustics(performance.now()*.001);jordan.reflection.visible=cfg.quality==='high'&&!cfg.battery;}if(weatherPass){weatherPass.uniforms.clock.value=performance.now()*.001;weatherPass.uniforms.aspect.value=innerWidth/Math.max(1,innerHeight);weatherPass.uniforms.strength.value=cfg.cinematicRain?1:0;}composer?composer.render():renderer.render(scene,cam)}
 function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden){prev=now;fN=0;fT=0;return;}
