@@ -1,0 +1,6 @@
+https://github.com/Vuena/free-low-poly-characters-cc0
+CC0 1.0; blocky style, rigged and animated. Candidate assets only; review historical suitability before use.
+blocky_01_hero.glb
+blocky_03_knight.glb
+blocky_05_wizard.glb
+blocky_19_princess.glb
