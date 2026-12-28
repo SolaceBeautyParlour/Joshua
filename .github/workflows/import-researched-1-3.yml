@@ -1,0 +1,69 @@
+name: Import researched batches 1-3
+on:
+  push:
+    paths:
+      - '.github/workflows/import-researched-1-3.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and validate CC0 source models
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, urllib.request, urllib.parse, time
+          groups={
+            '01-household':['planter_pot_clay','wooden_bowl_01','wooden_bowl_02','wooden_spoon','wicker_basket_01','wicker_basket_02','potted_plant_01'],
+            '02-vegetation':['shrub_01','shrub_02','shrub_03','shrub_04','grass_medium_01','grass_bermuda_01','moss_01','tree_small_02','island_tree_02','island_tree_03'],
+            '03-rocks-terrain':['rock_face_01','rock_face_02','mountainside','coastal_cliff_01','coastal_cliff_02','coastal_cliff_04']}
+          root=pathlib.Path('assets/researched-batches-1-3')
+          root.mkdir(parents=True,exist_ok=True)
+          def get(url):
+              for attempt in range(4):
+                  try:
+                      return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'JoshuaAssetImport/1.0'}),timeout=120).read()
+                  except Exception:
+                      if attempt==3: raise
+                      time.sleep(2**attempt)
+          report=[]
+          for group,names in groups.items():
+              for name in names:
+                  folder=root/group/name
+                  try:
+                      data=json.loads(get('https://api.polyhaven.com/files/'+name))
+                      entry=data['gltf']['1k']['gltf']
+                      folder.mkdir(parents=True,exist_ok=True)
+                      def save(rel,item):
+                          p=folder/rel
+                          if not p.resolve().is_relative_to(folder.resolve()): raise ValueError('unsafe path')
+                          p.parent.mkdir(parents=True,exist_ok=True)
+                          p.write_bytes(get(item['url']))
+                      main=pathlib.PurePosixPath(urllib.parse.urlparse(entry['url']).path).name
+                      save(main,entry)
+                      for rel,item in entry.get('include',{}).items(): save(rel,item)
+                      model=json.loads((folder/main).read_text())
+                      assert model.get('asset',{}).get('version')=='2.0'
+                      for section in ('buffers','images'):
+                          for item in model.get(section,[]):
+                              uri=item.get('uri','')
+                              if uri and not uri.startswith('data:'): assert (folder/urllib.parse.unquote(uri)).is_file(), uri
+                      (folder/'SOURCE.txt').write_text('https://polyhaven.com/a/'+name+'\nPoly Haven CC0; 1K source glTF. Requires mobile optimization and visual review.\n')
+                      report.append(name+': downloaded and validated')
+                  except Exception as e:
+                      import shutil
+                      shutil.rmtree(folder,ignore_errors=True)
+                      report.append(name+': FAILED '+str(e))
+          (root/'IMPORT-REPORT.txt').write_text('\n'.join(report)+'\n')
+          print('\n'.join(report))
+          assert any('validated' in s for s in report)
+          PY
+      - name: Commit sources and report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/researched-batches-1-3
+          git commit -m "Import researched household, vegetation and terrain assets"
+          git push
