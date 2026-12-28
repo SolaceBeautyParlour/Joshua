@@ -1,0 +1,31 @@
+name: Joshua nature collection
+on:
+  push:
+    paths:
+      - '.github/workflows/nature-collection.yml'
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect and validate
+        run: |
+          mkdir -p assets/nature/mint
+          for name in olive-tree palm-tree palm-tree-cluster pomegranate-tree old-oak-tree desert-rock-spire desert-sand-dune desert-sand-dunes-landscape red-desert-canyon-with-river red-desert-mesa limestone-boulder granite-cliff-rock grape-vine-with-grapes grass quiver-tree; do
+            file="assets/nature/mint/$name.glb"
+            if curl -fsSL --retry 3 --max-time 90 "https://mint.gg/free-3d-models/download/$name.glb" -o "$file" && python3 -c 'import sys,struct; b=open(sys.argv[1],"rb").read(); assert b[:4]==b"glTF" and struct.unpack_from("<I",b,8)[0]==len(b)' "$file"; then
+              echo "OK $name https://mint.gg/free-3d-models/$name" >> assets/nature/mint/sources.txt
+            else
+              rm -f "$file"
+              echo "FAILED $name"
+            fi
+          done
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/nature
+          git diff --cached --quiet || git commit -m "Add nature and terrain assets"
+          git push
