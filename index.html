@@ -172,7 +172,7 @@ const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 /* ---------- settings and save ---------- */
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 const mobileDevice=matchMedia('(pointer: coarse)').matches;
-const cfg=Object.assign({quality:mobileDevice?'medium':'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true,cinematicRain:false,bloom:false},store.get('joshua.cfg'));
+const cfg=Object.assign({quality:mobileDevice?'medium':'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true,cinematicRain:false,bloom:false,waterReflections:false},store.get('joshua.cfg'));
 let save=store.get('joshua.save');
 if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
@@ -203,10 +203,10 @@ const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(60,1,.1,520);
 scene.background=new THREE.Color(0x9fc4e8); scene.fog=new THREE.Fog(0xd9c6a0,60,190);
 const hemi=new THREE.HemisphereLight(0xcfe3ff,0x8a6a40,1.3); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe2b0,2); sun.position.set(25,45,20); scene.add(sun,sun.target);
-sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,far:130}); sun.shadow.bias=-.0003; sun.shadow.normalBias=.035; sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.mapSize.set(mobileDevice?512:1024,mobileDevice?512:1024); Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,far:130}); sun.shadow.bias=-.0003; sun.shadow.normalBias=.035; sun.shadow.camera.updateProjectionMatrix();
 let resScale=1,lastShadow=null;
 function resize(){
-  const q={low:0.85,medium:1,high:1.25}[cfg.quality];
+  const q=(mobileDevice?{low:0.7,medium:0.86,high:1.0}:{low:0.82,medium:1.0,high:1.2})[cfg.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,q)*(cfg.dynres?resScale:1));
   const w=Math.max(1,document.documentElement.clientWidth||innerWidth),h=Math.max(1,document.documentElement.clientHeight||window.innerHeight);
   renderer.setSize(w,h,false);
@@ -218,7 +218,7 @@ function resize(){
 function applyCfg(){
   GFX.setQuality(cfg.quality);
   const sh=cfg.quality!=='low'; renderer.shadowMap.enabled=sh; sun.castShadow=sh;
-  const shadowSize=cfg.quality==='high'?1024:768;
+  const shadowSize=mobileDevice?(cfg.quality==='high'?768:512):(cfg.quality==='high'?1024:768);
   if(sun.shadow.mapSize.x!==shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(shadowSize,shadowSize);}
   if(renderer.shadowMap.enabled!==lastShadow){scene.traverse(o=>{if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.needsUpdate=true;}});lastShadow=renderer.shadowMap.enabled;}
   document.documentElement.style.setProperty('--bs',cfg.size*Math.min(1,innerWidth/520,innerHeight/360));
@@ -279,7 +279,7 @@ async function setChapterEnvironment(id){
 }
 window.__environmentStatus=()=>({chapter:activeEnvironmentChapter,quality:cfg.quality,file:activeEnvironmentKey,loaded:!!activeEnvironmentTexture,pending:environmentPending,fallback:!activeEnvironmentTexture&&!environmentPending});
 function canvasTex(size,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=cfg.quality==='high'?4:cfg.quality==='medium'?2:1;return t}
 const grain=(base,spread,dots,streak)=>(x,n)=>{x.fillStyle=base;x.fillRect(0,0,n,n);
   for(let i=0;i<dots;i++){const l=R()<.5?255:0;x.fillStyle=`rgba(${l},${l*.9|0},${l*.7|0},${R()*spread})`;const s=1+R()*R()*7;x.fillRect(R()*n,R()*n,s*(streak||1),s)}};
 const sandTex=canvasTex(512,grain('#c7a46c',.16,9000),70,70), paveTex=canvasTex(512,(x,n)=>{grain('#a88a62',.14,5000)(x,n);x.strokeStyle='rgba(60,40,20,.4)';x.lineWidth=3;
@@ -2331,12 +2331,13 @@ function settings(back){
   <label>Aim assist<input id="s_assist" type="checkbox"></label>
   <label>Sound<input id="s_sound" type="checkbox"></label>
   <label>Bloom (High graphics)<input id="s_bloom" type="checkbox"></label>
+  <label>Water reflections (High graphics)<input id="s_waterReflections" type="checkbox"></label>
   <label>Cinematic rain (High graphics)<input id="s_cinematicRain" type="checkbox"></label>
   <label>Double Tap to Release Screen<input id="s_doubleTapRelease" type="checkbox"></label>
   <label>Button size<input id="s_size" type="range" min="0.7" max="1.35" step="0.05"></label>
   <label>Button opacity<input id="s_opacity" type="range" min="0.3" max="1" step="0.05"></label>
   <label>Camera sensitivity<input id="s_sens" type="range" min="0.4" max="2" step="0.1"></label>`,[['Done',back]]);
-  for(const k of['quality','battery','dynres','assist','sound','doubleTapRelease','cinematicRain','bloom','size','opacity','sens']){const el=$('s_'+k),chk=el.type==='checkbox';
+  for(const k of['quality','battery','dynres','assist','sound','doubleTapRelease','cinematicRain','bloom','waterReflections','size','opacity','sens']){const el=$('s_'+k),chk=el.type==='checkbox';
     if(chk)el.checked=cfg[k];else el.value=cfg[k];
     el.oninput=()=>{cfg[k]=chk?el.checked:el.type==='range'?+el.value:el.value;if(k==='dynres')resScale=1;applyCfg()}}
 }
@@ -2355,8 +2356,8 @@ function archive(){menu(`<h2>Scripture and notes</h2><p>Chapter 1: Exodus 17:1�
 <p>Character base mesh: MakeHuman project (CC0). All combat abilities, the parry and retry systems, the Captain of the Guard, Caleb’s part in this battle, the characters’ faces, clothing and armour, the order of the rescue and the look of the city and people are invented for the game. The march uses a scaled-down city and accelerated travel.</p>`,[['Back',mainMenu]])}
 
 /* ---------- loop ---------- */
-let prev=performance.now(),acc=0,fN=0,fT=0,measuredFps=0;
-window.__performanceStatus=()=>({mobile:mobileDevice,quality:cfg.quality,battery:cfg.battery,dynamicResolution:cfg.dynres,renderScale:resScale,pixelRatio:renderer.getPixelRatio(),fps:measuredFps,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,shadowSize:sun.shadow.mapSize.x,postProcessing:!!composer});
+let prev=performance.now(),acc=0,fN=0,fT=0,measuredFps=0,cpuFrameMs=0,adaptiveLow=0,adaptiveHigh=0;
+window.__performanceStatus=()=>({mobile:mobileDevice,quality:cfg.quality,battery:cfg.battery,dynamicResolution:cfg.dynres,renderScale:resScale,pixelRatio:renderer.getPixelRatio(),fps:measuredFps,targetFps:cfg.battery?29:(mobileDevice?50:55),cpuFrameMs,waterReflections:!!cfg.waterReflections,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,shadowSize:sun.shadow.mapSize.x,postProcessing:!!composer});
 function step(dt){
   time+=dt;
   if(!paused){
@@ -2386,17 +2387,21 @@ function portrait(){
   renderer.setPixelRatio(1);renderer.setSize(132,132,false);renderer.setClearColor(0x3a281c,1);renderer.render(sc,pc);
   $('port').getContext('2d').drawImage(renderer.domElement,0,0,132,132);renderer.setClearColor(0x000000,1);resize();
 }
-function draw(){document.body.classList.toggle("filmStory",!!sceneShot);if(typeof jordan!=='undefined'&&jordan?.caustics){jordan.caustics(performance.now()*.001);jordan.reflection.visible=cfg.quality==='high'&&!cfg.battery;}if(weatherPass){weatherPass.uniforms.clock.value=performance.now()*.001;weatherPass.uniforms.aspect.value=innerWidth/Math.max(1,innerHeight);weatherPass.uniforms.strength.value=cfg.cinematicRain?1:0;}composer?composer.render():renderer.render(scene,cam)}
+function draw(){document.body.classList.toggle("filmStory",!!sceneShot);if(typeof jordan!=='undefined'&&jordan?.caustics){jordan.caustics(performance.now()*.001);jordan.reflection.visible=cfg.quality==='high'&&!cfg.battery&&cfg.waterReflections;}if(weatherPass){weatherPass.uniforms.clock.value=performance.now()*.001;weatherPass.uniforms.aspect.value=innerWidth/Math.max(1,innerHeight);weatherPass.uniforms.strength.value=cfg.cinematicRain?1:0;}composer?composer.render():renderer.render(scene,cam)}
 function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden){prev=now;fN=0;fT=0;return;}
   let raw=(now-prev)/1000;if(raw<=0)return;if(cfg.battery&&raw<1/31)return;prev=now;
   if(raw>.25){raw=1/60;fN=0;fT=0;}
-  step(Math.min(raw,.05));draw();
+  const frameStarted=performance.now();step(Math.min(raw,.05));draw();cpuFrameMs=performance.now()-frameStarted;
   fN++;fT+=raw;
-  if(fT>2){const fps=fN/fT;measuredFps=fps;fN=0;fT=0;
-    if(cfg.dynres){const target=cfg.battery?27:mobileDevice?30:45,old=resScale;
-      if(fps<target-2)resScale=Math.max(.55,resScale-.08);else if(fps>(cfg.battery?29:mobileDevice?34:56))resScale=Math.min(1,resScale+.04);
+  if(fT>=1.5){const fps=fN/fT;measuredFps=fps;fN=0;fT=0;
+    if(cfg.dynres){const target=cfg.battery?29:mobileDevice?50:55,old=resScale;
+      if(fps<target-4){adaptiveLow++;adaptiveHigh=0;}
+      else if(fps>target+5){adaptiveHigh++;adaptiveLow=0;}
+      else{adaptiveLow=Math.max(0,adaptiveLow-1);adaptiveHigh=Math.max(0,adaptiveHigh-1);}
+      if(adaptiveLow>=1){resScale=Math.max(.58,resScale-.06);adaptiveLow=0;}
+      else if(adaptiveHigh>=3){resScale=Math.min(1,resScale+.025);adaptiveHigh=0;}
       if(old!==resScale)resize()}}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menu').classList.contains('hide'))pause()});
@@ -2448,7 +2453,7 @@ function buildJordan(){
  for(const x of [-1,1])for(const z of [-.5,.5])mesh(cyl(.09,.09,.6,6),wood,feast,x,.3,z);
  for(let i=0;i<5;i++){const x=-.9+i*.45;const bread=mesh(new THREE.SphereGeometry(.23,10,6),0xd6a85f,feast,x,.8,0);bread.scale.y=.24;}
  for(let i=0;i<4;i++)mesh(new THREE.SphereGeometry(.14,8,6),i%2?0x8c6539:0x8a793f,feast,-.7+i*.45,.85,.4);
- chapterCast=cast;jordan={ark,dry,water,memorial,ripples,crowd,feast,stones,clock:0,caustics:window.__riverCaustics(water),reflection:window.__riverReflection(water,()=>window.__game?.cfg?.quality==='high'&&!window.__game?.cfg?.battery)};
+ chapterCast=cast;jordan={ark,dry,water,memorial,ripples,crowd,feast,stones,clock:0,caustics:window.__riverCaustics(water),reflection:window.__riverReflection(water,()=>window.__game?.cfg?.quality==='high'&&!window.__game?.cfg?.battery&&window.__game?.cfg?.waterReflections)};
 }
 function jordanStage(stage){
  if(!jordan)return;const {ark,dry,water,memorial,crowd,feast}=jordan;

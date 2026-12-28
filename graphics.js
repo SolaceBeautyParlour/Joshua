@@ -21,7 +21,7 @@ const fbm=(x,y,o=4,w)=>{let s=0,a=.5,f=1;for(let k=0;k<o;k++){s+=a*noise(x*f,y*f
 
 /* ---------- canvas textures ---------- */
 function tex(w,h,draw,rx=1,ry=1,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
-  const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
+  const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=worldQuality==='high'?4:worldQuality==='medium'?2:1;return t}
 function pixels(x,w,h,fn){const d=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const c=fn(i,j),k=(j*w+i)*4;d.data[k]=c[0];d.data[k+1]=c[1];d.data[k+2]=c[2];d.data[k+3]=c[3]??255}x.putImageData(d,0,0)}
 function normalFrom(size,height,strength){return tex(size,size,(x,n)=>{const H=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)H[j*n+i]=height(i/n,j/n);
   const at=(i,j)=>H[((j+n)%n)*n+(i+n)%n];
@@ -137,8 +137,8 @@ function Batch(){const by=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternio
       let g=geo.index?geo.toNonIndexed():geo.clone();
       m4.compose(new V3(x,y,z),q.setFromEuler(e.set(rx,ry,rz,'YXZ')),new V3(sx,sy,sz));g.applyMatrix4(m4);if(parent)g.applyMatrix4(parent);
       if(!by.has(mat))by.set(mat,[]);by.get(mat).push(g)},
-    flush(root,{cast=true,receive=true}={}){for(const [mat,list] of by){const mesh=new THREE.Mesh(mergeGeometries(list),mat);
-      mesh.castShadow=cast&&!mat.transparent;mesh.receiveShadow=receive&&!mat.transparent;mesh.userData.gfx=true;root.add(mesh);list.forEach(g=>g.dispose())}by.clear()}
+    flush(root,{cast=worldQuality==='high',receive=true}={}){for(const [mat,list] of by){const mesh=new THREE.Mesh(mergeGeometries(list),mat);
+      mesh.castShadow=cast&&!mat.transparent;mesh.receiveShadow=receive&&!mat.transparent;mesh.userData.gfx=true;mesh.userData.staticWorldMesh=true;root.add(mesh);list.forEach(g=>g.dispose())}by.clear()}
   }}
 
 /* ---------- shared shapes ---------- */
@@ -344,7 +344,7 @@ function batchLandmark(root){
    const merged=mergeGeometries(geometries,false);
    if(!merged)continue;
    const mesh=new THREE.Mesh(merged,list[0].material);
-   mesh.castShadow=list[0].castShadow;mesh.receiveShadow=list[0].receiveShadow;mesh.frustumCulled=true;
+   mesh.castShadow=worldQuality==='high'&&list[0].castShadow;mesh.receiveShadow=list[0].receiveShadow;mesh.frustumCulled=true;mesh.userData.staticWorldMesh=true;
    root.add(mesh);for(const o of list)o.removeFromParent();
   }catch(error){console.warn('[scenery] Landmark batch skipped',error);}
   finally{geometries.forEach(g=>g.dispose());}
@@ -355,6 +355,7 @@ function cachedBiblicalModel(path){
   return biblicalCache.get(path).then(model=>model.clone(true));
 }
 function loadBiblicalSet(root,id){
+  staticRoots.add(root);
   if(root.userData.biblicalModelsPromise)return root.userData.biblicalModelsPromise;
   const researchedVillageSets={
     4:[['assets/researched-village/courtyard-house.glb',-35,-30,4.8,Math.PI*.15],['assets/researched-village/mudbrick-house.glb',34,-30,4.6,0]],
@@ -376,7 +377,7 @@ function loadBiblicalSet(root,id){
       const center=floor.getCenter(new V3());
       model.position.x+=x-center.x;model.position.z+=z-center.z;
       model.position.y-=floor.min.y;
-      model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true}});
+      model.traverse(o=>{if(o.isMesh){o.castShadow=worldQuality==='high';o.receiveShadow=true;o.frustumCulled=true;o.userData.staticWorldMesh=true}});
       batchLandmark(model);group.add(model);return model;
     }catch(error){console.warn('[assets] Could not load biblical model:',path,error);return null}
   })).then(models=>{
@@ -407,7 +408,20 @@ const WORLD_PROFILES={
   14:{name:'Shechem oak country',ridgeBase:0x7d8968,ridgeBase2:0x98a17d,ridgeHaze:0xb9c5b4,palms:0,edge:60,shrubChance:.9,watchtower:false,camp:false}
 };
 let worldQuality='high';
-export function setQuality(value){worldQuality=['low','medium','high'].includes(value)?value:'medium';}
+const staticRoots=new Set();
+export function setQuality(value){
+  worldQuality=['low','medium','high'].includes(value)?value:'medium';
+  const castStaticShadows=worldQuality==='high';
+  for(const root of [...staticRoots]){
+    if(!root?.parent){staticRoots.delete(root);continue;}
+    root.traverse(o=>{if(o.userData?.staticWorldMesh)o.castShadow=castStaticShadows;});
+  }
+  const anisotropy=worldQuality==='high'?4:worldQuality==='medium'?2:1;
+  for(const collection of [T,surfaceMaps])if(collection)for(const entry of Object.values(collection)){
+    if(entry?.isTexture)entry.anisotropy=anisotropy;
+    else if(entry)for(const texture of Object.values(entry))if(texture?.isTexture)texture.anisotropy=anisotropy;
+  }
+}
 export function getWorldStatus(root){
   const group=root?.userData?.biblicalModelGroup,id=root?.userData?.worldId,profile=WORLD_PROFILES[id];
   return {chapter:id??null,profile:profile?.name||'Unknown landscape',quality:worldQuality,
@@ -443,7 +457,7 @@ function atmosphere(root,id){
  const motes=new THREE.Points(geometry,material);motes.userData.gfx=true;root.add(motes);
  movers.push({root:motes,fn:t=>{motes.position.x=Math.sin(t*.18)*.6;motes.position.z=Math.cos(t*.13)*.35;}});
 }
-export function dress(root,id){S=4000+id*31;const b=Batch(),m=materials(),profile=WORLD_PROFILES[id]||WORLD_PROFILES[1];root.userData.worldId=id;
+export function dress(root,id){staticRoots.add(root);S=4000+id*31;const b=Batch(),m=materials(),profile=WORLD_PROFILES[id]||WORLD_PROFILES[1];root.userData.worldId=id;
   const old=[];root.updateMatrixWorld(true);
   root.traverse(o=>{if(!o.isMesh||o.userData.gfx||o.isInstancedMesh||o.isSkinnedMesh)return;const g=o.geometry,p=g.parameters||{};
     if((g.type==='DodecahedronGeometry'||g.type==='ConeGeometry')&&Math.max(o.scale.x*(p.radius||1),o.scale.z*(p.radius||1))>6){old.push(o);const v=o.getWorldPosition(new V3()),d=Math.hypot(v.x,v.z);
@@ -545,7 +559,7 @@ export function riverReflection(water,enabled){
   vertexShader:'uniform mat4 textureMatrix;varying vec4 uvR;void main(){uvR=textureMatrix*vec4(position,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform sampler2D tDiffuse;varying vec4 uvR;void main(){vec3 c=texture2DProj(tDiffuse,uvR).rgb;gl_FragColor=vec4(c,.24);}'
  };
- const mirror=new Reflector(new THREE.PlaneGeometry(12,19),{textureWidth:512,textureHeight:512,clipBias:.003,shader});
+ const mirror=new Reflector(new THREE.PlaneGeometry(12,19),{textureWidth:256,textureHeight:256,clipBias:.003,shader});
  mirror.rotation.x=-Math.PI/2;mirror.position.y=.052;mirror.material.transparent=true;mirror.material.depthWrite=false;
  const render=mirror.onBeforeRender;
  mirror.onBeforeRender=function(...args){if(enabled())render.apply(this,args);};

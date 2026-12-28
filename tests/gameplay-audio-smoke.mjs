@@ -51,6 +51,9 @@ try {
   assert.ok(['low','medium','high'].includes(performanceStatus.quality), 'valid rendering quality');
   assert.ok(performanceStatus.renderScale >= .55 && performanceStatus.renderScale <= 1, 'bounded adaptive resolution');
   assert.ok(performanceStatus.pixelRatio > 0, 'valid renderer pixel ratio');
+  assert.ok(performanceStatus.targetFps >= 25 && performanceStatus.targetFps <= 60, 'adaptive controller exposes a sensible FPS target');
+  assert.ok(performanceStatus.cpuFrameMs >= 0, 'CPU frame submission time is reported');
+  assert.equal(performanceStatus.waterReflections, false, 'extra planar water render is opt-in by default');
 
   const assets = [
     'assets/audio/world-sfx/combat/sword-swing.ogg',
