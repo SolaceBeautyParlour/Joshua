@@ -15,6 +15,7 @@ const CLIP_FILES = {
   block: 'Block_with_the_sword',
   dodge: 'Dodge_roll',
   death: 'Death_fall_backwards',
+  recover: 'Move_get_up_from_the_ground',
   hurt: 'Hit_knockback',
   talk: 'Idle_talking'
 };
@@ -170,6 +171,7 @@ export function animateCombatSoldier(actor, dt, speed=0, act=null, air=false) {
   let name = 'idle';
   if (act?.name==='down') name='death';
   else if (act?.name==='hurt'||act?.name==='juggle') name='hurt';
+  else if (act?.name==='recover') name='recover';
   else if (act?.name==='strike'||act?.name==='light') name='attack';
   else if (act?.name==='guard') name='block';
   else if (act?.name==='dodge'||air) name='dodge';
