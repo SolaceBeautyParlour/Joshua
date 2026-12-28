@@ -1,0 +1,49 @@
+name: Joshua remaining character assets
+on:
+  push:
+    paths:
+      - '.github/workflows/remaining-characters.yml'
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Collect modular characters and animals
+        run: |
+          python3 - <<'PY'
+          import urllib.request,json,pathlib,struct,urllib.parse
+          repo='agentkaerf/FreeModels'
+          def get(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'JoshuaAssetCollector'})
+              with urllib.request.urlopen(req,timeout=120) as r: return r.read()
+          tree=json.loads(get('https://api.github.com/repos/'+repo+'/git/trees/main?recursive=1'))
+          assert not tree.get('truncated'), 'Tree truncated'
+          prefixes=['Ultimate Modular Men-','Ultimate Modular Women','Ultimate Animated Animals']
+          root=pathlib.Path('assets/characters/quaternius-extras'); root.mkdir(parents=True,exist_ok=True)
+          selected=[]
+          for prefix in prefixes:
+              paths=[x['path'] for x in tree['tree'] if x['path'].startswith(prefix) and x['path'].lower().endswith('.glb')]
+              print(prefix,'available',len(paths),flush=True)
+              # Prefer full character models; keep a bounded collection.
+              selected.extend(sorted(paths)[:12])
+          manifest=[]
+          for p in selected:
+              b=get('https://raw.githubusercontent.com/'+repo+'/main/'+urllib.parse.quote(p))
+              if b[:4]!=b'glTF' or struct.unpack_from('<I',b,8)[0]!=len(b): raise ValueError('Invalid '+p)
+              dest=root/p; dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(b)
+              manifest.append(p); print('VERIFIED',p,len(b),flush=True)
+          (root/'SOURCE.txt').write_text('Source: https://github.com/'+repo+'\nQuaternius assets, CC0 as stated by source.\nSelected source paths:\n'+'\n'.join(manifest)+'\nRequires visual and rig compatibility review.\n')
+          if not selected: raise ValueError('No models found')
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/characters/quaternius-extras
+          git diff --cached --quiet || git commit -m "Add modular character and animal assets"
+          for i in 1 2 3 4 5; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1
