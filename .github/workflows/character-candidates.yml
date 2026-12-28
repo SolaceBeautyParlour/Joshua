@@ -1,0 +1,40 @@
+name: Import character upgrade candidates
+on:
+  push:
+    paths:
+      - '.github/workflows/character-candidates.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch CC0 rigged candidates
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request,pathlib,struct
+          base='https://api.github.com/repos/Vuena/free-low-poly-characters-cc0/contents/'
+          def get(u):
+              return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Joshua-import'}),timeout=90).read()
+          entries=json.loads(get(base+'GLB'))
+          root=pathlib.Path('assets/character-candidates')
+          root.mkdir(parents=True,exist_ok=True)
+          selected=[]
+          for e in entries:
+              n=e['name'].lower()
+              if not n.endswith('.glb') or not any(x in n for x in ['hero','princess','wizard','knight']): continue
+              b=get(e['download_url'])
+              assert b[:4]==b'glTF' and struct.unpack_from('<I',b,8)[0]==len(b)
+              (root/e['name']).write_bytes(b)
+              selected.append(e['name'])
+          assert selected, 'No matching models'
+          (root/'SOURCE.txt').write_text('https://github.com/Vuena/free-low-poly-characters-cc0\nCC0 1.0; blocky style, rigged and animated. Candidate assets only; review historical suitability before use.\n'+ '\n'.join(selected))
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/character-candidates
+          git commit -m "Import rigged CC0 character candidates"
+          git push
