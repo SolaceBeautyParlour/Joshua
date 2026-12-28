@@ -1,10 +1,10 @@
-/* Scenery, textures, sky and colour grade. All procedural: no downloaded art. */
+/* Chapter scenery, selected imported landmarks, terrain, sky and colour grade. */
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 /* Pyramids are artistic licence (Rephidim is in Sinai, not Egypt). Set false to remove them. */
-export const PYRAMIDS=true;
+export const PYRAMIDS=false;
 
 const TAU=Math.PI*2, V3=THREE.Vector3;
 let S=1;const R=()=>((S=(S*16807)%2147483647)/2147483647);
@@ -192,9 +192,10 @@ function pyramid(x,z,size){const h=size*.66,g=new THREE.ConeGeometry(size*.707,h
   const p=g.attributes.position,uv=[];for(let i=0;i<p.count;i++){const y=p.getY(i)+h/2,side=(i/3)|0,u=side%2?p.getX(i):p.getZ(i);uv.push(u/22,y/22)}
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const m=materials().pyramid.clone();m.fog=false;m.emissive.set(0x34404f);const mesh=new THREE.Mesh(g,m);mesh.position.set(x,h/2-1,z);mesh.userData.gfx=true;return mesh}
-export function backdrop(root,id,pyramids){S=500+id;
-  root.add(ridge(215,30,22,id*3.1,0xb8865f,0x9db8d6),ridge(168,26,9.5,id*7.7+20,0xc08a58,0xb9c4cf));
-  if(pyramids&&PYRAMIDS){root.add(pyramid(-14,-158,78),pyramid(56,-150,52),pyramid(-92,-128,40),pyramid(150,40,60))}}
+export function backdrop(root,id){S=500+id;
+  const p=WORLD_PROFILES[id]||WORLD_PROFILES[1];
+  root.add(ridge(215,30,22,id*3.1,p.ridgeBase,p.ridgeHaze),ridge(168,26,9.5,id*7.7+20,p.ridgeBase2,p.ridgeHaze));
+}
 
 /* ---------- common dressing: edges of every outdoor set ---------- */
 export function ground(mesh){const t=textures();mesh.material=new THREE.MeshStandardMaterial({map:t.sand,normalMap:t.sandN,normalScale:new THREE.Vector2(.9,.9),roughness:.96,color:0xfff4e6});mesh.receiveShadow=true}
@@ -256,8 +257,12 @@ function cachedBiblicalModel(path){
 }
 function loadBiblicalSet(root,id){
   if(root.userData.biblicalModelsPromise)return root.userData.biblicalModelsPromise;
-  const specs=biblicalSets[id]||[];
-  const group=new THREE.Group();group.name='Imported biblical set dressing';group.userData.gfx=true;root.add(group);
+  const researchedVillageSets={
+    4:[['assets/researched-village/courtyard-house.glb',-35,-30,4.8,Math.PI*.15],['assets/researched-village/mudbrick-house.glb',34,-30,4.6,0]],
+    9:[['assets/researched-village/courtyard-house.glb',-35,-30,4.7,0],['assets/researched-village/mudbrick-granary.glb',34,-29,4.3,Math.PI*.5]]
+  };
+  const specs=worldQuality==='high'&&researchedVillageSets[id]?researchedVillageSets[id]:(biblicalSets[id]||[]);
+  const group=new THREE.Group();group.name='Imported biblical set dressing';group.userData.gfx=true;group.userData.loadedPaths=[];root.add(group);
   root.userData.biblicalModelGroup=group;
   const promise=Promise.all(specs.map(async spec=>{
     const [path,x,z,height,rotation]=spec;
@@ -265,7 +270,7 @@ function loadBiblicalSet(root,id){
       const model=await cachedBiblicalModel(path);
       const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new V3());
       if(size.y<.001)return null;
-      model.scale.setScalar(height/size.y);model.rotation.y=rotation;model.position.set(x,0,z);
+      model.name=path.split('/').pop().replace(/\.glb$/i,'');model.scale.setScalar(height/size.y);model.rotation.y=rotation;model.position.set(x,0,z);
       model.updateMatrixWorld(true);
       const floor=new THREE.Box3().setFromObject(model);
       model.position.y-=floor.min.y;
@@ -273,8 +278,9 @@ function loadBiblicalSet(root,id){
       group.add(model);return model;
     }catch(error){console.warn('[assets] Could not load biblical model:',path,error);return null}
   })).then(models=>{
-    group.userData.loadedCount=models.filter(Boolean).length;
+        group.userData.loadedCount=models.filter(Boolean).length;
     group.userData.expectedCount=specs.length;
+    group.userData.loadedPaths=models.filter(Boolean).map(model=>model.name);
     return group.userData.loadedCount;
   });
   root.userData.biblicalModelsPromise=promise;
@@ -282,8 +288,31 @@ function loadBiblicalSet(root,id){
 }
 
 /* Other chapters: swap the blob mountains and cone tents for the new ones, then add life at the edges. */
-const DESERT=[1,3,5,7,10,11,13];
-export function dress(root,id){S=4000+id*31;const b=Batch(),m=materials();
+const WORLD_PROFILES={
+  1:{name:'Sinai desert ravine',ridgeBase:0x987052,ridgeBase2:0xb18460,ridgeHaze:0xb5c0c8,palms:0,edge:0,shrubChance:.25,watchtower:false,camp:false},
+  2:{name:'Eshcol vineyard hills',ridgeBase:0x8b8b65,ridgeBase2:0xa4a17b,ridgeHaze:0xb9c4a8,palms:0,edge:44,shrubChance:.82,watchtower:false,camp:false},
+  3:{name:'Plains of Moab',ridgeBase:0xa18464,ridgeBase2:0xb39875,ridgeHaze:0xc4c0ae,palms:3,edge:38,shrubChance:.55,watchtower:false,camp:true},
+  4:{name:'Jericho oasis and hill town',ridgeBase:0x9b8062,ridgeBase2:0xb28d69,ridgeHaze:0xc3c7bd,palms:12,edge:42,shrubChance:.72,watchtower:true,camp:false},
+  5:{name:'Jordan river valley',ridgeBase:0x8b8e6b,ridgeBase2:0x9e9c75,ridgeHaze:0xb7c5b4,palms:8,edge:40,shrubChance:.76,watchtower:false,camp:false},
+  6:{name:'Jericho fortified city',ridgeBase:0x98795c,ridgeBase2:0xb18d6b,ridgeHaze:0xc3c1b7,palms:7,edge:38,shrubChance:.58,watchtower:true,camp:false},
+  7:{name:'Ai central highlands',ridgeBase:0x8e8068,ridgeBase2:0xa9987c,ridgeHaze:0xc1c4bd,palms:0,edge:52,shrubChance:.64,watchtower:true,camp:false},
+  8:{name:'Mount Ebal limestone country',ridgeBase:0xa39a81,ridgeBase2:0xbab098,ridgeHaze:0xc8c9c0,palms:0,edge:52,shrubChance:.7,watchtower:false,camp:false},
+  9:{name:'Gibeon foothill settlement',ridgeBase:0x8f896d,ridgeBase2:0xa8a080,ridgeHaze:0xc0c5b5,palms:1,edge:54,shrubChance:.84,watchtower:false,camp:false},
+  10:{name:'Gibeon hill country',ridgeBase:0x92816b,ridgeBase2:0xac967a,ridgeHaze:0xc3c6bd,palms:0,edge:48,shrubChance:.62,watchtower:true,camp:true},
+  11:{name:'Southern hill country',ridgeBase:0x987c60,ridgeBase2:0xb09170,ridgeHaze:0xc5c2b8,palms:0,edge:48,shrubChance:.56,watchtower:true,camp:true},
+  12:{name:'Northern lake and hill country',ridgeBase:0x78886f,ridgeBase2:0x91a083,ridgeHaze:0xb8c7bd,palms:0,edge:62,shrubChance:.88,watchtower:true,camp:true},
+  13:{name:'Shiloh central highlands',ridgeBase:0x8d9270,ridgeBase2:0xa6a786,ridgeHaze:0xc1c8b7,palms:0,edge:58,shrubChance:.88,watchtower:false,camp:false},
+  14:{name:'Shechem oak country',ridgeBase:0x7d8968,ridgeBase2:0x98a17d,ridgeHaze:0xb9c5b4,palms:0,edge:60,shrubChance:.9,watchtower:false,camp:false}
+};
+let worldQuality='high';
+export function setQuality(value){worldQuality=['low','medium','high'].includes(value)?value:'medium';}
+export function getWorldStatus(root){
+  const group=root?.userData?.biblicalModelGroup,id=root?.userData?.worldId,profile=WORLD_PROFILES[id];
+  return {chapter:id??null,profile:profile?.name||'Unknown landscape',quality:worldQuality,
+    expectedModels:group?.userData?.expectedCount||0,loadedModels:group?.userData?.loadedCount||0,
+    loadedPaths:group?.userData?.loadedPaths||[]};
+}
+export function dress(root,id){S=4000+id*31;const b=Batch(),m=materials(),profile=WORLD_PROFILES[id]||WORLD_PROFILES[1];root.userData.worldId=id;
   const old=[];root.updateMatrixWorld(true);
   root.traverse(o=>{if(!o.isMesh||o.userData.gfx||o.isInstancedMesh||o.isSkinnedMesh)return;const g=o.geometry,p=g.parameters||{};
     if((g.type==='DodecahedronGeometry'||g.type==='ConeGeometry')&&Math.max(o.scale.x*(p.radius||1),o.scale.z*(p.radius||1))>6){old.push(o);const v=o.getWorldPosition(new V3()),d=Math.hypot(v.x,v.z);
@@ -296,13 +325,12 @@ export function dress(root,id){S=4000+id*31;const b=Batch(),m=materials();
       for(let i=0;i<26;i++){const a=R()*TAU,r=Math.sqrt(R())*s*.8;b.add(shapes().tuft,m.leaves,v.x+Math.cos(a)*r,v.y-s*.75+rr(-.3,.55)*s,v.z+Math.sin(a)*r,s*.85,s*rr(.7,1.1),s*.85,R()*TAU)}}}
     else if(g.type==='BoxGeometry'&&p.height>=2.5&&Math.max(p.width,p.depth)>=4){masonry(o)}});
   old.forEach(o=>o.visible=false);
-  backdrop(root,id,DESERT.includes(id));
-  if(id!==1){
-    for(let i=0;i<20;i++){const side=i%2?1:-1;palm(b,side*rr(23,40),rr(-44,30),rr(5.2,7.6))}
-    for(let i=0;i<46;i++){const side=i%2?1:-1,x=side*rr(22,42),z=rr(-44,34);if(R()<.6)shrub(b,x,z,rr(.45,1));else rock(b,x,z,rr(.5,1.6),rr(.35,1),rr(.5,1.4))}
-    if([3,5,6,7,10,11,12,13].includes(id)){for(const [x,z] of[[-21,6],[21,-8]]){brazier(b,root,x,z);banner(b,root,x*1.1,z-3,4.6,x<0?.5:-.5)}watchtower(b,29,-32)}
-    litter(b,id,16);
-  }
+  backdrop(root,id);
+  for(let i=0;i<profile.palms;i++){const side=i%2?1:-1;palm(b,side*rr(23,40),rr(-44,30),rr(5.2,7.6))}
+  for(let i=0;i<profile.edge;i++){const side=i%2?1:-1,x=side*rr(22,42),z=rr(-44,34);if(R()<profile.shrubChance)shrub(b,x,z,rr(.45,1));else rock(b,x,z,rr(.5,1.6),rr(.35,1),rr(.5,1.4))}
+  if(profile.camp){for(const [x,z] of[[-21,6],[21,-8]]){brazier(b,root,x,z);banner(b,root,x*1.1,z-3,4.6,x<0?.5:-.5)}}
+  if(profile.watchtower)watchtower(b,29,-32);
+  if(id!==1)litter(b,id,16);
   b.flush(root);
   loadBiblicalSet(root,id);
 }
