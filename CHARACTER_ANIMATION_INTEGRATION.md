@@ -28,7 +28,7 @@ Nine selected CC0 clips are loaded from `assets/final-animations/GLB/`:
 | Hurt | `Hit_knockback` |
 | Talk/command | `Idle_talking` |
 
-The animation GLBs include a larger KinemIQ skeleton. The runtime filters clips to the matching major Quaternius bone names and keeps quaternion tracks only. Finger tracks and root-motion position tracks are excluded; enemy movement remains controlled by the existing combat AI.
+The animation GLBs include a larger KinemIQ skeleton. The runtime filters clips to the matching major Quaternius bone names. Finger tracks and root-motion position tracks are excluded; enemy movement remains controlled by the existing combat AI. The get-up clip retains its pelvis translation track so a knocked-down soldier can rise back to standing.
 
 ## Runtime use and mobile fallback
 
