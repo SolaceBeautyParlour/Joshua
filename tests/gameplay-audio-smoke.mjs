@@ -164,6 +164,7 @@ try {
   const campaignStatus = await page.evaluate(() => window.__game.campaignStatus);
   assert.equal(campaignStatus.id, 14, 'campaign should remain on the final chapter after its final stage check');
   await page.evaluate(() => window.__game.startChapter(10,2));
+  await page.waitForFunction(() => window.__game.combatStatus.active.length === 4, null, { timeout: 12000 });
   const combat = await page.evaluate(() => window.__game.combatStatus);
   assert.equal(combat.active.length, 4, 'campaign combat should spawn the authored encounter group');
   assert.deepEqual([...new Set(combat.active.map(e=>e.role))].sort(), ['flanker','spearman','vanguard'], 'campaign encounters should mix three tactical enemy roles');
