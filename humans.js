@@ -3,10 +3,21 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const V3=THREE.Vector3, Q=THREE.Quaternion, C=THREE.Color;
 let DATA,BIN;
-export async function loadHumans(){
-  DATA=await fetch('chars.json').then(r=>r.json());
+export async function loadHumans(onProgress=()=>{}){
+  onProgress(2,'Connecting to character assets…');
+  const response=await fetch('chars.json');
+  if(!response.ok)throw new Error('Character data HTTP '+response.status);
+  const total=Number(response.headers.get('content-length'))||0;
+  let jsonText='';
+  if(response.body?.getReader){
+    const reader=response.body.getReader(),decoder=new TextDecoder();let loaded=0;
+    while(true){const {done,value}=await reader.read();if(done)break;loaded+=value.byteLength;jsonText+=decoder.decode(value,{stream:true});
+      onProgress(total?Math.min(82,8+loaded/total*74):Math.min(78,8+loaded/18000),'Downloading character data…');}
+    jsonText+=decoder.decode();
+  }else{jsonText=await response.text();onProgress(82,'Preparing character data…');}
+  DATA=JSON.parse(jsonText);onProgress(86,'Building character skeletons…');
   const t=atob(DATA.bin),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);
-  BIN=u.buffer;delete DATA.bin;
+  BIN=u.buffer;delete DATA.bin;onProgress(92,'Character assets ready…');
 }
 const arr=(T,[off,n])=>new T(BIN,off,n);
 let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
