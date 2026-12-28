@@ -155,6 +155,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import * as GFX from './graphics.js';
 import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled,getAssetAudioStatus} from './audio.js';
+window.__riverCaustics=GFX.riverCaustics;
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -2426,7 +2427,7 @@ function buildJordan(){
  for(const x of [-1,1])for(const z of [-.5,.5])mesh(cyl(.09,.09,.6,6),wood,feast,x,.3,z);
  for(let i=0;i<5;i++){const x=-.9+i*.45;const bread=mesh(new THREE.SphereGeometry(.23,10,6),0xd6a85f,feast,x,.8,0);bread.scale.y=.24;}
  for(let i=0;i<4;i++)mesh(new THREE.SphereGeometry(.14,8,6),i%2?0x8c6539:0x8a793f,feast,-.7+i*.45,.85,.4);
- chapterCast=cast;jordan={ark,dry,water,memorial,ripples,crowd,feast,stones,clock:0,caustics:GFX.riverCaustics(water)};
+ chapterCast=cast;jordan={ark,dry,water,memorial,ripples,crowd,feast,stones,clock:0,caustics:window.__riverCaustics(water)};
 }
 function jordanStage(stage){
  if(!jordan)return;const {ark,dry,water,memorial,crowd,feast}=jordan;
