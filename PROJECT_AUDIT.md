@@ -76,3 +76,8 @@ A successful desktop headless test is not a physical Samsung Galaxy A17 test.
 ## Audit boundary
 
 This is a source/repository and CI audit, not a claim of full campaign playtesting. No physical-device test or complete 14-chapter playthrough was performed as part of this audit.
+
+
+## Stage 3 implementation update — 28 December 2026
+
+The environment integration now has fourteen chapter-specific landscape profiles, biome-specific ridge palettes and edge vegetation, and no generic pyramid backdrop. High quality loads the researched mudbrick/courtyard models in the Jericho and Gibeon settlement chapters. Six chapter-mapped HDR skies are lazy-loaded for High quality; Medium/Low and battery-saver use the procedural environment. The chapter teardown now resets the cached imported-model promise so later chapters do not silently skip their model loads. See `ENVIRONMENT_WORLD_BUILDING.md` for the chapter map, model choices and mobile policy. Full chapter-by-chapter browser verification is now included in the gameplay smoke test; physical-device testing remains outstanding.
