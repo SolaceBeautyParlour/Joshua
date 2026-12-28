@@ -225,6 +225,7 @@ try {
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('joshua.cfg')).doubleTapRelease), true, 'double-tap release ON should persist');
   await page.locator('#menu .m').filter({ hasText: 'Done' }).click();
   await page.evaluate(() => window.__game.startChapter(1));
+  await page.waitForFunction(() => document.querySelector('#chapterCard')?.textContent.includes('CHAPTER 1'), null, { timeout: 10000 });
   await page.waitForFunction(() => document.querySelector('#big')?.textContent.includes('Skip story'), null, { timeout: 10000 });
   await page.locator('#big').click();
   await page.waitForFunction(() => !window.__game.campaignStatus.scene, null, { timeout: 5000 });
