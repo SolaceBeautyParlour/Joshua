@@ -1,0 +1,41 @@
+name: Gameplay and audio smoke tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'humans.js'
+      - 'chars.json'
+      - 'graphics.js'
+      - 'audio.js'
+      - 'assets/audio/**'
+      - 'tests/**'
+      - '.github/workflows/gameplay-audio-test.yml'
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser test runner
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Serve game
+        run: python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/joshua-http.log 2>&1 &
+      - name: Wait for server
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:4173/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/joshua-http.log
+          exit 1
+      - name: Run gameplay and audio checks
+        run: node tests/gameplay-audio-smoke.mjs
