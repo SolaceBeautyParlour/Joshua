@@ -423,7 +423,7 @@ export function animate(h,dt,speed,act,air,time){
   let pose,rate=14,spin=0,roll=0,lift=0;
   const fight=!!(act&&act.ready)||h.fight;
   if(speed>.05)pose=walkPose(h,speed,false);else{
-    pose=fight?STANCE:IDLE;const phase=(h.idlePhase??(h.idlePhase=rnd()*TAU));
+    pose=fight?STANCE:IDLE;const phase=(h.idlePhase??(h.idlePhase=rnd()*Math.PI*2));
     const breath=.5+.5*Math.sin(time*1.35+phase),look=Math.sin(time*.31+phase)*.12;
     const glance=Math.sin(time*.17+phase*1.7)*.055,gesture=Math.max(0,Math.sin(time*.42+phase+1.1));
     pose=P({ch:[pose.ch[0]-.025*breath,pose.ch[1]+glance],hd:[pose.hd[0]+look,pose.hd[1]+glance],
