@@ -734,6 +734,7 @@ function updateEnemy(e,dt){
     if(e.state==='charge'&&e.t>=e.dur)setState(e,'stagger',1.5);
   }else{
     if(e.state==='stagger'||e.state==='hurt')act={name:'hurt',t:0};
+    if(e.state==='recover')act={name:'recover',t:e.t/(e.dur||1)};
     if(e.state==='roar')act={name:'raise',t:0};
     if(e.t>=e.dur){setState(e,'chase',0);e.cool=e.boss?(e.ph===3?.5:1.1):1.2+R()*1.6}
   }
