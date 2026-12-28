@@ -322,6 +322,34 @@ const secondarySets={
   14:[['assets/nature/mint/old-oak-tree.glb',-29,-25,5,.4],['assets/props/ancient-domestic/bench.glb',27,-24,1,0]]
 };
 
+// Static scenery only: merge compatible opaque meshes within each landmark.
+// Keep skinned, animated, transparent and multi-material meshes untouched.
+function batchLandmark(root){
+ root.updateMatrixWorld(true);
+ const inverse=new THREE.Matrix4().copy(root.matrixWorld).invert(),groups=new Map();
+ root.traverse(o=>{
+  if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(o.material)||o.material.transparent||o.morphTargetInfluences?.length||o.geometry.morphAttributes&&Object.keys(o.geometry.morphAttributes).length)return;
+  const attrs=Object.keys(o.geometry.attributes).sort().map(k=>k+':'+o.geometry.attributes[k].itemSize+':'+o.geometry.attributes[k].normalized).join(',');
+  const key=o.material.uuid+'|'+attrs+'|'+o.castShadow+'|'+o.receiveShadow;
+  if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o);
+ });
+ for(const list of groups.values()){
+  if(list.length<2)continue;
+  const geometries=[];
+  try{
+   for(const o of list){
+    const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse,o.matrixWorld));g.clearGroups();geometries.push(g);
+   }
+   const merged=mergeGeometries(geometries,false);
+   if(!merged)continue;
+   const mesh=new THREE.Mesh(merged,list[0].material);
+   mesh.castShadow=list[0].castShadow;mesh.receiveShadow=list[0].receiveShadow;mesh.frustumCulled=true;
+   root.add(mesh);for(const o of list)o.removeFromParent();
+  }catch(error){console.warn('[scenery] Landmark batch skipped',error);}
+  finally{geometries.forEach(g=>g.dispose());}
+ }
+}
 function cachedBiblicalModel(path){
   if(!biblicalCache.has(path))biblicalCache.set(path,biblicalLoader.loadAsync('./'+path).then(g=>g.scene).catch(e=>{biblicalCache.delete(path);throw e}));
   return biblicalCache.get(path).then(model=>model.clone(true));
@@ -349,7 +377,7 @@ function loadBiblicalSet(root,id){
       model.position.x+=x-center.x;model.position.z+=z-center.z;
       model.position.y-=floor.min.y;
       model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true}});
-      group.add(model);return model;
+      batchLandmark(model);group.add(model);return model;
     }catch(error){console.warn('[assets] Could not load biblical model:',path,error);return null}
   })).then(models=>{
         group.userData.loadedCount=models.filter(Boolean).length;
