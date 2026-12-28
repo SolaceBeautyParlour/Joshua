@@ -1,0 +1,47 @@
+name: Import final animation library
+on:
+  push:
+    paths:
+      - '.github/workflows/import-final-animations.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download CC0 animation library
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request,pathlib,zipfile,io
+          def get(u):
+              return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Joshua-asset-import','Accept':'application/vnd.github+json'}),timeout=180).read()
+          releases=json.loads(get('https://api.github.com/repos/Kinemiq/free-game-animations/releases'))
+          assets=[a for r in releases for a in r['assets'] if 'GLB' in a['name'].upper() and a['name'].lower().endswith('.zip')]
+          assert assets, 'GLB release missing'
+          data=get(assets[0]['browser_download_url'])
+          z=zipfile.ZipFile(io.BytesIO(data))
+          root=pathlib.Path('assets/final-animations')
+          root.mkdir(parents=True,exist_ok=True)
+          count=0
+          for item in z.infolist():
+              if item.is_dir(): continue
+              p=root/item.filename
+              assert p.resolve().is_relative_to(root.resolve())
+              if p.suffix.lower() not in ['.glb','.txt','.md','.png']: continue
+              p.parent.mkdir(parents=True,exist_ok=True)
+              b=z.read(item)
+              if p.suffix.lower()=='.glb':
+                  assert b[:4]==b'glTF'
+                  count+=1
+              p.write_bytes(b)
+          assert count>0
+          (root/'SOURCE.txt').write_text('https://github.com/Kinemiq/free-game-animations\nCC0 1.0; KinemIQ / Quaternius. 35 clips advertised. Retargeting and visual review required.\nGLB files: '+str(count)+'\n')
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/final-animations
+          git commit -m "Import CC0 animation library"
+          git push
