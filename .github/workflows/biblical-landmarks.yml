@@ -1,0 +1,89 @@
+name: Biblical landmark prototypes
+on:
+  push:
+    paths:
+      - '.github/workflows/biblical-landmarks.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Install Blender
+        run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Generate landmarks
+        run: |
+          mkdir -p assets/landmarks/biblical
+          cat > /tmp/landmarks.py <<'PY'
+          import bpy, random
+          from pathlib import Path
+          random.seed(17)
+          out=Path("assets/landmarks/biblical")
+          def mat(n,c):
+              m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); return m
+          stone=mat('sandstone',(.53,.39,.24))
+          light=mat('limestone',(.72,.60,.42))
+          wood=mat('wood',(.28,.15,.07))
+          cloth=mat('linen',(.68,.57,.38))
+          def box(n,loc,dim,m):
+              bpy.ops.mesh.primitive_cube_add(size=1,location=loc)
+              o=bpy.context.object; o.name=n; o.scale=dim; o.data.materials.append(m)
+          def rock(n,loc,dim,m):
+              bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=1,location=loc)
+              o=bpy.context.object; o.name=n; o.scale=dim; o.data.materials.append(m)
+          def reset():
+              bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+          def save(n):
+              bpy.ops.export_scene.gltf(filepath=str(out/(n+'.glb')),export_format='GLB',export_yup=True)
+          reset()
+          for i in range(12):
+              x=(i%4-1.5)*.65; y=(i//4-1)*.65
+              box('altar stone',(x,y,.3),(.62,.62,.6),random.choice([stone,light]))
+          box('altar top',(0,0,.68),(2.7,2.1,.18),light)
+          save('stone-altar')
+          reset()
+          for i in range(12):
+              a=i*6.283/12
+              import math
+              rock('memorial stone',(2*math.cos(a),2*math.sin(a),.55),(.45,.42,.65),stone)
+          save('memorial-stones')
+          reset()
+          for x in [-1.8,1.8]:
+              for z in [.3,.9,1.5,2.1]:
+                  box('gate pier',(x,0,z),(.85,.9,.57),stone)
+          box('lintel',(0,0,2.55),(4.5,1,.4),light)
+          save('city-gate')
+          reset()
+          for i in range(5):
+              for j in range(3):
+                  box('wall block',((i-2)*.8,0,.3+j*.6),(.78,.65,.58),random.choice([stone,light]))
+          save('city-wall')
+          reset()
+          for x in [-1.4,1.4]:
+              for y in [-1,1]:
+                  box('tent pole',(x,y,1),(.12,.12,2),wood)
+          box('tent canopy',(0,0,2.05),(3.1,2.3,.12),cloth)
+          box('back curtain',(0,1,1.1),(2.8,.08,1.9),cloth)
+          save('camp-shelter')
+          reset()
+          for i in range(8):
+              a=i*6.283/8
+              rock('well rim',(math.cos(a)*.85,math.sin(a)*.85,.35),(.45,.4,.35),stone)
+          for x in [-1,1]:
+              box('well post',(x,0,1.1),(.15,.15,2.2),wood)
+          box('crossbeam',(0,0,2.15),(2.3,.18,.18),wood)
+          save('village-well')
+          PY
+          blender -b -t 2 --python-exit-code 1 --python /tmp/landmarks.py
+          test "$(find assets/landmarks/biblical -name '*.glb' | wc -l)" -eq 6
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/landmarks/biblical
+          git diff --cached --quiet || git commit -m "Add biblical landmark prototypes"
+          for i in 1 2 3 4 5; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1
