@@ -1,0 +1,83 @@
+name: Biblical character prototypes
+on:
+  push:
+    paths:
+      - '.github/workflows/biblical-prototypes.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Install Blender
+        run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Generate civilian character prototypes
+        run: |
+          mkdir -p assets/characters/biblical-prototypes
+          cat > /tmp/create.py <<'PY'
+          import bpy, math
+          from mathutils import Vector
+          from pathlib import Path
+          out=Path("assets/characters/biblical-prototypes")
+          def mat(name,c):
+              m=bpy.data.materials.new(name); m.diffuse_color=(*c,1); return m
+          def ball(name,loc,scale,m):
+              bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,location=loc)
+              o=bpy.context.object; o.name=name; o.scale=scale; o.data.materials.append(m); return o
+          def cone(name,loc,r1,r2,depth,m):
+              bpy.ops.mesh.primitive_cone_add(vertices=12,radius1=r1,radius2=r2,depth=depth,location=loc)
+              o=bpy.context.object; o.name=name; o.data.materials.append(m); return o
+          def box(name,loc,scale,m):
+              bpy.ops.mesh.primitive_cube_add(size=1,location=loc)
+              o=bpy.context.object; o.name=name; o.scale=scale; o.data.materials.append(m); return o
+          specs=[
+          ('joshua',(0.53,0.34,0.20),(0.38,0.23,0.12),(0.13,0.08,0.05),False),
+          ('caleb',(0.48,0.30,0.18),(0.30,0.36,0.26),(0.28,0.24,0.20),False),
+          ('moses',(0.58,0.39,0.25),(0.68,0.62,0.48),(0.72,0.70,0.64),False),
+          ('rahab',(0.55,0.34,0.22),(0.48,0.12,0.12),(0.10,0.06,0.04),True),
+          ('priest',(0.53,0.34,0.22),(0.82,0.76,0.59),(0.16,0.10,0.06),False),
+          ('israelite-soldier',(0.49,0.31,0.19),(0.38,0.29,0.19),(0.12,0.08,0.05),False),
+          ('villager',(0.55,0.36,0.23),(0.48,0.41,0.28),(0.14,0.09,0.06),False)]
+          for name,skin,cloth,hair,female in specs:
+              bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+              s=mat('skin',skin); c=mat('linen',cloth); h=mat('hair',hair)
+              trim=mat('woven trim',(0.29,0.16,0.07)); eye=mat('eyes',(0.07,0.04,0.025))
+              for x in [-.15,.15]:
+                  cone('leg',(x,0,.39),.09,.10,.62,s)
+                  ball('sandal',(x,-.07,.09),(.11,.20,.07),trim)
+              cone('robe',(0,0,.92),.38,.26,.76,c)
+              cone('torso',(0,0,1.35),.25,.34,.42,c)
+              cone('belt',(0,0,1.16),.29,.29,.09,trim)
+              cone('neck',(0,0,1.60),.10,.10,.16,s)
+              ball('head',(0,0,1.80),(.21,.19,.25),s)
+              ball('hair',(0,.06,1.94),(.22,.18,.15),h)
+              for x in [-.08,.08]: ball('eye',(x,-.174,1.83),(.033,.018,.024),eye)
+              ball('nose',(0,-.19,1.77),(.045,.055,.055),s)
+              for x in [-.36,.36]:
+                  cone('sleeve',(x,0,1.34),.12,.13,.38,c)
+                  cone('forearm',(x,0,1.05),.075,.08,.28,s)
+                  ball('hand',(x,0,.89),(.08,.08,.11),s)
+              if female:
+                  ball('hair back',(0,.16,1.68),(.23,.13,.33),h)
+                  cone('head wrap',(0,.02,2.02),.23,.20,.13,c)
+              elif name in ['moses','caleb']:
+                  ball('beard',(0,-.14,1.61),(.15,.11,.22),h)
+              if name=='priest':
+                  cone('turban',(0,0,2.04),.24,.21,.19,c)
+                  box('breast panel',(0,-.28,1.40),(.27,.055,.26),trim)
+              if name=='joshua':
+                  cone('headband',(0,0,1.99),.22,.22,.065,trim)
+              bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',export_yup=True)
+          PY
+          blender -b -t 2 --python /tmp/create.py
+      - name: Commit prototypes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/characters/biblical-prototypes
+          git diff --cached --quiet || git commit -m "Add stylized biblical character prototypes"
+          for i in 1 2 3 4 5; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1
