@@ -1,6 +1,7 @@
 /* Scenery, textures, sky and colour grade. All procedural: no downloaded art. */
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 /* Pyramids are artistic licence (Rephidim is in Sinai, not Egypt). Set false to remove them. */
 export const PYRAMIDS=true;
@@ -231,6 +232,55 @@ let PA;function pathAlpha(){return PA||(PA=tex(128,512,(x,w,h)=>pixels(x,w,h,(i,
 function masonry(o){const t=textures(),p=o.geometry.parameters,g=o.geometry.clone(),uv=g.attributes.uv,dim=[[p.depth,p.height],[p.depth,p.height],[p.width,p.depth],[p.width,p.depth],[p.width,p.height],[p.width,p.height]];
   for(let i=0;i<uv.count;i++){const d=dim[(i/4)|0];uv.setXY(i,uv.getX(i)*d[0]/11,uv.getY(i)*d[1]/11)}
   o.geometry=g;o.material=new THREE.MeshStandardMaterial({map:t.blocks,color:o.material.color.clone().lerp(new THREE.Color(0xffffff),.55),roughness:.95,normalMap:t.rockN})}
+/* Lightweight imported biblical set dressing. GLBs are cached and loaded only for the active chapter. */
+const biblicalLoader=new GLTFLoader(),biblicalCache=new Map();
+const biblicalSets={
+  1:[['assets/landmarks/biblical/camp-shelter.glb',-35,-29,3.4,0],['assets/architecture/biblical/watchtower.glb',34,-32,7,Math.PI*.2]],
+  2:[['assets/architecture/biblical/israelite-house.glb',-35,-30,4.5,Math.PI*.2],['assets/landmarks/biblical/village-well.glb',33,-28,2.5,0]],
+  3:[['assets/architecture/biblical/worship-tent.glb',-34,-30,4.8,0],['assets/architecture/biblical/granary.glb',34,-30,4.2,Math.PI*.5]],
+  4:[['assets/architecture/biblical/canaanite-house.glb',-35,-30,4.6,Math.PI*.15],['assets/architecture/biblical/market-stall.glb',34,-29,3.4,Math.PI*.5]],
+  5:[['assets/landmarks/biblical/village-well.glb',-34,-29,2.5,0],['assets/landmarks/biblical/memorial-stones.glb',34,-29,2.6,0]],
+  6:[['assets/landmarks/biblical/city-gate.glb',0,-56,8,0],['assets/landmarks/biblical/city-wall.glb',-39,-48,6,Math.PI*.5]],
+  7:[['assets/architecture/biblical/watchtower.glb',34,-31,7,Math.PI*.2],['assets/architecture/biblical/granary.glb',-35,-29,4.2,0]],
+  8:[['assets/landmarks/biblical/stone-altar.glb',0,-34,2.8,0],['assets/landmarks/biblical/memorial-stones.glb',14,-29,2.6,0]],
+  9:[['assets/architecture/biblical/village-courtyard.glb',-35,-30,4.5,0],['assets/architecture/biblical/market-stall.glb',34,-29,3.4,Math.PI*.5]],
+  10:[['assets/landmarks/biblical/city-gate.glb',0,-56,8,0],['assets/landmarks/biblical/city-wall.glb',-39,-48,6,Math.PI*.5]],
+  11:[['assets/landmarks/biblical/city-gate.glb',0,-56,8,0],['assets/architecture/biblical/watchtower.glb',36,-36,7,Math.PI*.2]],
+  12:[['assets/landmarks/biblical/city-wall.glb',-39,-48,6,Math.PI*.5],['assets/architecture/biblical/watchtower.glb',36,-36,7,Math.PI*.2]],
+  13:[['assets/architecture/biblical/worship-tent.glb',0,-38,4.8,0],['assets/landmarks/biblical/memorial-stones.glb',16,-30,2.6,0]],
+  14:[['assets/landmarks/biblical/stone-altar.glb',0,-34,2.8,0],['assets/landmarks/biblical/village-well.glb',31,-28,2.5,0]]
+};
+function cachedBiblicalModel(path){
+  if(!biblicalCache.has(path))biblicalCache.set(path,biblicalLoader.loadAsync('./'+path).then(g=>g.scene).catch(e=>{biblicalCache.delete(path);throw e}));
+  return biblicalCache.get(path).then(model=>model.clone(true));
+}
+function loadBiblicalSet(root,id){
+  if(root.userData.biblicalModelsPromise)return root.userData.biblicalModelsPromise;
+  const specs=biblicalSets[id]||[];
+  const group=new THREE.Group();group.name='Imported biblical set dressing';group.userData.gfx=true;root.add(group);
+  root.userData.biblicalModelGroup=group;
+  const promise=Promise.all(specs.map(async spec=>{
+    const [path,x,z,height,rotation]=spec;
+    try{
+      const model=await cachedBiblicalModel(path);
+      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new V3());
+      if(size.y<.001)return null;
+      model.scale.setScalar(height/size.y);model.rotation.y=rotation;model.position.set(x,0,z);
+      model.updateMatrixWorld(true);
+      const floor=new THREE.Box3().setFromObject(model);
+      model.position.y-=floor.min.y;
+      model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true}});
+      group.add(model);return model;
+    }catch(error){console.warn('[assets] Could not load biblical model:',path,error);return null}
+  })).then(models=>{
+    group.userData.loadedCount=models.filter(Boolean).length;
+    group.userData.expectedCount=specs.length;
+    return group.userData.loadedCount;
+  });
+  root.userData.biblicalModelsPromise=promise;
+  return promise;
+}
+
 /* Other chapters: swap the blob mountains and cone tents for the new ones, then add life at the edges. */
 const DESERT=[1,3,5,7,10,11,13];
 export function dress(root,id){S=4000+id*31;const b=Batch(),m=materials();
@@ -254,6 +304,7 @@ export function dress(root,id){S=4000+id*31;const b=Batch(),m=materials();
     litter(b,id,16);
   }
   b.flush(root);
+  loadBiblicalSet(root,id);
 }
 
 /* ---------- sky ---------- */
