@@ -1,6 +1,7 @@
 /* Chapter scenery, selected imported landmarks, terrain, sky and colour grade. */
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
@@ -485,4 +486,19 @@ export function riverCaustics(water){
  const plane=new THREE.Mesh(new THREE.PlaneGeometry(12,19),mat);
  plane.rotation.x=-Math.PI/2;plane.position.y=.051;water.add(plane);
  return t=>{mat.uniforms.clock.value=t};
+}
+
+/* Planar reflection is limited to the high-quality river surface. */
+export function riverReflection(water,enabled){
+ const shader={
+  uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null}},
+  vertexShader:'uniform mat4 textureMatrix;varying vec4 uvR;void main(){uvR=textureMatrix*vec4(position,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform sampler2D tDiffuse;varying vec4 uvR;void main(){vec3 c=texture2DProj(tDiffuse,uvR).rgb;gl_FragColor=vec4(c,.24);}'
+ };
+ const mirror=new Reflector(new THREE.PlaneGeometry(12,19),{textureWidth:512,textureHeight:512,clipBias:.003,shader});
+ mirror.rotation.x=-Math.PI/2;mirror.position.y=.052;mirror.material.transparent=true;mirror.material.depthWrite=false;
+ const render=mirror.onBeforeRender;
+ mirror.onBeforeRender=function(...args){if(enabled())render.apply(this,args);};
+ water.add(mirror);
+ return mirror;
 }
