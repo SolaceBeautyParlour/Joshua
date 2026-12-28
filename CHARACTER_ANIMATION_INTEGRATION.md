@@ -24,6 +24,7 @@ Nine selected CC0 clips are loaded from `assets/final-animations/GLB/`:
 | Block | `Block_with_the_sword` |
 | Dodge | `Dodge_roll` |
 | Death | `Death_fall_backwards` |
+| Recovery/get up | `Move_get_up_from_the_ground` |
 | Hurt | `Hit_knockback` |
 | Talk/command | `Idle_talking` |
 
@@ -42,7 +43,7 @@ The animation GLBs include a larger KinemIQ skeleton. The runtime filters clips 
 The browser smoke test checks:
 - base model and peasant outfit are served and loaded;
 - outfit mesh parts are attached to the shared skeleton;
-- all nine selected clips load;
+- all ten selected clips load;
 - a training enemy is created using the imported rig;
 - the imported skeleton is present and its sword attack action can be played;
 - the existing jump, audio, VFX and opening-chapter checks still pass.
