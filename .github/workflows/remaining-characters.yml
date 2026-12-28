@@ -29,7 +29,7 @@ jobs:
               paths=[x['path'] for x in tree['tree'] if x['path'].startswith(prefix) and x['path'].lower().endswith(('.glb','.gltf'))]
               print(prefix,'available',len(paths),flush=True)
               # Prefer full character models; keep a bounded collection.
-              selected.extend(sorted(paths)[:4])
+              selected.extend(sorted(paths))
           manifest=[]
           for p in selected:
               b=get('https://raw.githubusercontent.com/'+repo+'/main/'+urllib.parse.quote(p))
