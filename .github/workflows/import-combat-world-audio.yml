@@ -40,7 +40,7 @@ jobs:
             'explosions': 'https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89',
             'creatures': 'https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3',
             'moments': 'https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj',
-            'pickups': 'https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x'
+            'pickups': 'https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=1878i'
           }
           manifest = []
           for group, url in groups.items():
