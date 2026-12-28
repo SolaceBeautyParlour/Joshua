@@ -36,6 +36,14 @@ export const weave=detailNormal();
 function rim(mat,color,power){mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',
   `float fr=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.0);outgoingLight+=vec3(${color})*fr*${power.toFixed(2)};\n#include <opaque_fragment>`)};mat.customProgramCacheKey=()=>'rim'+color+power;return mat}
 const matte=rim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.68,metalness:0,normalMap:weave,normalScale:new THREE.Vector2(.35,.35),side:THREE.DoubleSide}),'1.0,0.62,0.35',.32);
+// Separate exposed skin from clothing for a lightweight warm diffuse wrap.
+const skinMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:0,side:THREE.DoubleSide});
+skinMat.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+  'float skinGrazing = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.0);\\n'+
+  'outgoingLight += diffuseColor.rgb * vec3(0.12, 0.035, 0.018) * skinGrazing;\\n#include <opaque_fragment>');
+};
+skinMat.customProgramCacheKey=()=>'skin-warm-grazing-v1';
 const metal=rim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.72,normalMap:weave,normalScale:new THREE.Vector2(.6,.6),side:THREE.DoubleSide}),'1.0,0.75,0.45',.4);
 const hairMat=rim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:0,side:THREE.DoubleSide,envMapIntensity:.35}),'0.9,0.6,0.35',.08);
 let eyeMat;
@@ -90,7 +98,7 @@ function outfit(o){
   const isBracer=i=>['L','R'].some(s=>dom(i)==='farm'+s&&along(i,'farm'+s,'hand'+s)>.42&&along(i,'farm'+s,'hand'+s)<.93);
   const isSandal=i=>P[i*3+1]<.085;
   const isGreave=i=>['L','R'].some(s=>dom(i)==='shin'+s&&P[i*3+1]>.1&&P[i*3+1]<J.shinL.y-.05);
-  const matteB=Build(),metalB=Build();
+  const matteB=Build(),metalB=Build(),skinB=Build();
   function shell(out,pred,thick,color,{smoothing=0,noise=.14,fold=0}={}){
     const map=new Map(),verts=[],tri=[];
     for(let f=0;f<F.length;f+=3){if(!(pred(F[f])&&pred(F[f+1])&&pred(F[f+2])))continue;
@@ -125,7 +133,7 @@ function outfit(o){
     }
     return col};
   const covered=i=>{const y=P[i*3+1];return (torso(i)&&y>hipY&&y<neckY-.07)||(o.long&&y<hipY&&y>.25&&Math.abs(P[i*3])<.22&&!dom(i).includes('arm')&&!dom(i).includes('hand'))};
-  shell(matteB,i=>!covered(i),0,paint);
+  shell(skinB,i=>!covered(i),0,paint);
   if(o.tunic!=null)shell(matteB,isTunic,o.armor!=null?.006:.009,o.tunic,{fold:.0035,smoothing:1,noise:.2});
   if(o.armor!=null){
     shell(metalB,isCuirass,.024,(p)=>{const band=Math.abs(p.y-waist-.06)<.02||p.y>neckY-.075||Math.abs(p.x)<.008;
@@ -165,7 +173,7 @@ function outfit(o){
     if(o.armor!=null)loft(matteB,waist,hipY-.16,4,seg,.036,.05,(p,k,a)=>{const strip=Math.floor(a/(Math.PI*2)*22)%2;return shade(k>.82?0xb9862f:strip?0x5a3418:0x3d2210,p,.2)},legW,22);
     loft(matteB,waist+.045,waist-.035,2,seg,.042,.004,(p)=>shade(o.sash??0x6b4a1f,p,.2),()=>[[B.hips,B.spine,0,0],[150,105,0,0]],0);
   }
-  return outfits[key]={matte:geom(matteB),metal:metalB.idx.length?geom(metalB):null};
+  return outfits[key]={matte:geom(matteB),skin:geom(skinB),metal:metalB.idx.length?geom(metalB):null};
 }
 
 /* ---------- hair and beard: tapered locks grown from head vertices ---------- */
@@ -270,7 +278,7 @@ export function human(o){
   const skel=new THREE.Skeleton(bones);
   const skinned=(geometry,mat)=>{const m=new THREE.SkinnedMesh(geometry,mat);body.add(m);m.bind(skel,new THREE.Matrix4());m.castShadow=true;m.receiveShadow=!o.lod;if(o.lod)m.castShadow=false;
     m.boundingSphere=new THREE.Sphere(new V3(0,1,0),2.2);return m};
-  skinned(geo.matte,matte);if(geo.metal)skinned(geo.metal,metal);
+  skinned(geo.matte,matte);skinned(geo.skin,skinMat);if(geo.metal)skinned(geo.metal,metal);
   const hg=hairGeom(o);if(hg)M(hg,hairMat,B.head).castShadow=!o.lod;
   const near=!o.lod;
   if(o.lod){const s=new THREE.Mesh(blobGeo,blobMat);s.rotation.x=-Math.PI/2;s.position.y=.035;g.add(s)}
