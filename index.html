@@ -162,7 +162,7 @@ const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 /* ---------- settings and save ---------- */
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 const mobileDevice=matchMedia('(pointer: coarse)').matches;
-const cfg=Object.assign({quality:mobileDevice?'medium':'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true},store.get('joshua.cfg'));
+const cfg=Object.assign({quality:mobileDevice?'medium':'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true,cinematicRain:false},store.get('joshua.cfg'));
 let save=store.get('joshua.save');
 if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
@@ -283,12 +283,12 @@ const terrainTex=canvasTex(512,(x,n)=>{
 const mats={}, mat=c=>mats[c]||(mats[c]=std(c,c===0xd9a520||c===0xffd45a||c===0xb8860b?{metalness:.9,roughness:.3}:{map:weatherTex,roughness:.86}));
 function mesh(geo,color,parent,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat(color));if(geo.type==='CircleGeometry'&&geo.parameters.radius>=100){m.material=std(color,{map:terrainTex,normalMap:null,roughness:1});}m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
 const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d), cyl=(a,b,h,s=10)=>new THREE.CylinderGeometry(a,b,h,s);
-let composer=null,bloom,gradePass=null,gradeChapter=6;
+let composer=null,bloom,gradePass=null,weatherPass=null,gradeChapter=6;
 function applyChapterGrade(id){gradeChapter=id;const palettes={1:[1.03,1,.95],2:[.97,1.03,.96],3:[1.03,.99,.94],4:[.94,.98,1.05],5:[.96,1.02,1.04],6:[1.04,.98,.93],7:[1.01,.99,.95],8:[1.01,1.01,.97],9:[.98,1.02,.97],10:[1.02,.99,.95],11:[1.04,.99,.94],12:[.97,1.01,1.02],13:[.99,1.02,.96],14:[1.03,1,.94]};const p=palettes[id]||[1,1,1];if(gradePass){gradePass.uniforms.gradeTint.value.set(...p);gradePass.uniforms.gradeStrength.value=.28;}}
 function setBloom(on){
   if(on&&!composer){composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}));
-    composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.38,.5,.92);composer.addPass(bloom);composer.addPass(new OutputPass());gradePass=new ShaderPass(GFX.GradeShader);gradePass.uniforms.gradeTint.value=new THREE.Vector3(1,1,1);composer.addPass(gradePass);applyChapterGrade(gradeChapter)}
-  if(!on&&composer){composer.dispose?.();composer=null;gradePass=null}
+    composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.38,.5,.92);composer.addPass(bloom);composer.addPass(new OutputPass());gradePass=new ShaderPass(GFX.GradeShader);gradePass.uniforms.gradeTint.value=new THREE.Vector3(1,1,1);composer.addPass(gradePass);weatherPass=new ShaderPass(GFX.WeatherShader);composer.addPass(weatherPass);applyChapterGrade(gradeChapter)}
+  if(!on&&composer){composer.dispose?.();composer=null;gradePass=null;weatherPass=null}
 }
 
 /* ---------- world ---------- */
@@ -2309,11 +2309,12 @@ function settings(back){
   <label>Dynamic resolution<input id="s_dynres" type="checkbox"></label>
   <label>Aim assist<input id="s_assist" type="checkbox"></label>
   <label>Sound<input id="s_sound" type="checkbox"></label>
+  <label>Cinematic rain (High graphics)<input id="s_cinematicRain" type="checkbox"></label>
   <label>Double Tap to Release Screen<input id="s_doubleTapRelease" type="checkbox"></label>
   <label>Button size<input id="s_size" type="range" min="0.7" max="1.35" step="0.05"></label>
   <label>Button opacity<input id="s_opacity" type="range" min="0.3" max="1" step="0.05"></label>
   <label>Camera sensitivity<input id="s_sens" type="range" min="0.4" max="2" step="0.1"></label>`,[['Done',back]]);
-  for(const k of['quality','battery','dynres','assist','sound','doubleTapRelease','size','opacity','sens']){const el=$('s_'+k),chk=el.type==='checkbox';
+  for(const k of['quality','battery','dynres','assist','sound','doubleTapRelease','cinematicRain','size','opacity','sens']){const el=$('s_'+k),chk=el.type==='checkbox';
     if(chk)el.checked=cfg[k];else el.value=cfg[k];
     el.oninput=()=>{cfg[k]=chk?el.checked:el.type==='range'?+el.value:el.value;if(k==='dynres')resScale=1;applyCfg()}}
 }
@@ -2363,7 +2364,7 @@ function portrait(){
   renderer.setPixelRatio(1);renderer.setSize(132,132,false);renderer.setClearColor(0x3a281c,1);renderer.render(sc,pc);
   $('port').getContext('2d').drawImage(renderer.domElement,0,0,132,132);renderer.setClearColor(0x000000,1);resize();
 }
-function draw(){composer?composer.render():renderer.render(scene,cam)}
+function draw(){if(weatherPass){weatherPass.uniforms.clock.value=performance.now()*.001;weatherPass.uniforms.aspect.value=innerWidth/Math.max(1,innerHeight);weatherPass.uniforms.strength.value=cfg.cinematicRain?1:0;}composer?composer.render():renderer.render(scene,cam)}
 function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden){prev=now;fN=0;fT=0;return;}
