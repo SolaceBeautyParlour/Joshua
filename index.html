@@ -613,7 +613,9 @@ function spawn(x,z,isBoss){
   const style=isBoss&&gameMode==='campaign'?bossStyles[campaign.id]:null;
   const options=isBoss?{variant:'brute',skin:0x7a4a32,tunic:0x2a1020,armor:0x3c3c48,greaves:0x3c3c48,sash:0x8e1520,cape:0x4a0810,helmet:0x45454f,crest:0xc02030,hair:0x0c0806,beard:0x0c0806,longBeard:true,sword:0x8a909c,swordLen:1.05,swordW:.055,shield:style?style[1]:0x6a141c,scale:style?style[3]:1.38,...(style?{sash:style[1],cape:style[1],crest:style[2],armor:style[2],greaves:style[2]}:{})}
     :{variant:'soldier',lod:true,skin:R()<.5?0x8a5838:0x9c6a48,tunic:0x6e1e2a,armor:0x55524a,helmet:0x60606a,hair:0x140c08,beard:R()<.6?0x140c08:null,spear:true,shield:R()<.5?0x55301c:null};
-  const h=(!isBoss?createCombatSoldier():null)||human(options);
+  const importedLimit=cfg.quality==='low'?0:cfg.quality==='medium'?1:2;
+  const importedActive=enemies.filter(o=>o.h.imported&&!o.dead).length;
+  const h=(!isBoss&&importedActive<importedLimit?createCombatSoldier():null)||human(options);
   h.fight=true;
   h.g.position.set(x,0,z);scene.add(h.g);
   const tell=new THREE.Mesh(new THREE.RingGeometry(.8,1,32),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.8,side:THREE.DoubleSide}));
