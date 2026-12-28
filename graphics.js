@@ -62,11 +62,47 @@ function textures(){if(T)return T;S=99;
   return T={sand,sandN,rock,rockN,blocks,cloth,wood,frond,grass,leaves,banner,flame,soft};
 }
 
+/* Tileable material microstructure. Shared maps keep draw calls and memory bounded. */
+let surfaceMaps;
+function microSurfaces(){
+ if(surfaceMaps)return surfaceMaps;
+ const n=256, result={};
+ for(const kind of ['sand','stone','wood','metal','cloth']){
+  const heights=new Float32Array(n*n), rough=new Float32Array(n*n), ao=new Float32Array(n*n);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const u=x/n,v=y/n,k=y*n+x,grain=noise(u*128,v*128,128),broad=fbm(u*8,v*8,4,8);
+   let h=broad*.6+grain*.12, cavity=0, r=.75;
+   if(kind==='sand'){h+=Math.sin((v*32+fbm(u*4,v*4,3,4)*3)*TAU)*.12;r=.82+grain*.16;}
+   if(kind==='stone'){
+    const row=Math.floor(v*12),bx=(u*8+(row%2)*.5)%1,by=(v*12)%1;
+    const edge=Math.min(bx,1-bx,by,1-by), mortar=1-Math.min(1,edge*15);
+    cavity=mortar;h-=mortar*.42;r=.76+grain*.19;
+   }
+   if(kind==='wood'){h+=Math.sin((u*42+fbm(u*5,v*5,3,5)*3)*TAU)*.09;r=.62+grain*.25;}
+   if(kind==='metal'){cavity=Math.max(0,(broad-.53)*4);h+=cavity*.12;r=.24+cavity*.7+grain*.08;}
+   if(kind==='cloth'){h+=Math.sin(u*64*TAU)*Math.sin(v*64*TAU)*.1;r=.88+grain*.1;}
+   heights[k]=h;rough[k]=Math.min(1,r);ao[k]=1-Math.min(.65,cavity*.6);
+  }
+  const at=(x,y)=>heights[((y+n)%n)*n+(x+n)%n];
+  const normal=tex(n,n,(ctx)=>pixels(ctx,n,n,(x,y)=>{const a=new V3((at(x-1,y)-at(x+1,y))*5,(at(x,y+1)-at(x,y-1))*5,1).normalize();return[(a.x*.5+.5)*255,(a.y*.5+.5)*255,(a.z*.5+.5)*255]}),1,1,false);
+  const pack=tex(n,n,(ctx)=>pixels(ctx,n,n,(x,y)=>{const k=y*n+x;return[ao[k]*255,rough[k]*255,255]}),1,1,false);
+  result[kind]={normal,pack};
+ }
+ return surfaceMaps=result;
+}
+function enrich(mat,kind,repeat=1){
+ const p=microSurfaces()[kind];mat.normalMap=p.normal.clone();mat.normalMap.repeat.set(repeat,repeat);
+ mat.normalScale=new THREE.Vector2(.8,.8);
+ mat.roughnessMap=p.pack.clone();mat.roughnessMap.repeat.set(repeat,repeat);
+ mat.aoMap=mat.roughnessMap;mat.aoMapIntensity=.8;mat.roughness=1;
+ // AO uses UV1 in current Three.js; use the same UVs for tiled surfaces.
+ return mat;
+}
 /* ---------- materials ---------- */
 let M;
 function materials(){if(M)return M;const t=textures(),std=o=>new THREE.MeshStandardMaterial({roughness:.92,metalness:0,...o});
   const cut=(map,extra)=>std({map,alphaTest:.45,side:THREE.DoubleSide,...extra});
-  return M={rock:std({map:t.rock,normalMap:t.rockN,color:0xe0b48c}),rockPale:std({map:t.rock,normalMap:t.rockN,color:0xfff0d8}),
+  const result=M={rock:std({map:t.rock,normalMap:t.rockN,color:0xe0b48c}),rockPale:std({map:t.rock,normalMap:t.rockN,color:0xfff0d8}),
     pyramid:std({map:t.blocks,color:0xffedd0}),canvas:std({map:t.cloth,side:THREE.DoubleSide,color:0xfff2d8}),
     canvasDark:std({map:t.cloth,side:THREE.DoubleSide,color:0xb08c62}),red:std({map:t.cloth,side:THREE.DoubleSide,color:0xb83226}),
     blue:std({map:t.cloth,side:THREE.DoubleSide,color:0x46689c}),wood:std({map:t.wood}),woodDark:std({map:t.wood,color:0x93765c}),
@@ -76,6 +112,11 @@ function materials(){if(M)return M;const t=textures(),std=o=>new THREE.MeshStand
     banner:std({map:t.banner,side:THREE.DoubleSide}),dates:std({color:0xc47a24,roughness:.6}),
     shade:new THREE.MeshBasicMaterial({map:t.soft,transparent:true,depthWrite:false,fog:true}),
     flame:new THREE.SpriteMaterial({map:t.flame,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,color:new THREE.Color(1.7,1.5,1.2)})};
+  for(const k of ['rock','rockPale','stone','pyramid','clay'])enrich(result[k],'stone');
+  for(const k of ['wood','woodDark','trunk'])enrich(result[k],'wood');
+  for(const k of ['canvas','canvasDark','red','blue','banner'])enrich(result[k],'cloth');
+  for(const k of ['gold','iron']){enrich(result[k],'metal');result[k].metalness=k==='gold'?.9:.7;}
+  return result;
 }
 
 /* ---------- batching: one mesh per material ---------- */
@@ -198,7 +239,7 @@ export function backdrop(root,id){S=500+id;
 }
 
 /* ---------- common dressing: edges of every outdoor set ---------- */
-export function ground(mesh){const t=textures();mesh.material=new THREE.MeshStandardMaterial({map:t.sand,normalMap:t.sandN,normalScale:new THREE.Vector2(.9,.9),roughness:.96,color:0xfff4e6});mesh.receiveShadow=true}
+export function ground(mesh){const t=textures();mesh.material=enrich(new THREE.MeshStandardMaterial({map:t.sand,color:0xfff4e6}),'sand',55);mesh.receiveShadow=true}
 export function sandMaps(){const t=textures();return t}
 function litter(b,id,inner){const g=shapes(),m=materials();
   for(let i=0;i<520;i++){const x=rr(-34,34),z=rr(-44,36),s=rr(.025,.09)*(R()<.05?2.2:1);b.add(g.pebble,m.rockPale,x,s*.3,z,s,s*.65,s*.9,R()*6)}
@@ -232,7 +273,7 @@ let PA;function pathAlpha(){return PA||(PA=tex(128,512,(x,w,h)=>pixels(x,w,h,(i,
 /* Large plain walls get coursed stonework at a constant block size. */
 function masonry(o){const t=textures(),p=o.geometry.parameters,g=o.geometry.clone(),uv=g.attributes.uv,dim=[[p.depth,p.height],[p.depth,p.height],[p.width,p.depth],[p.width,p.depth],[p.width,p.height],[p.width,p.height]];
   for(let i=0;i<uv.count;i++){const d=dim[(i/4)|0];uv.setXY(i,uv.getX(i)*d[0]/11,uv.getY(i)*d[1]/11)}
-  o.geometry=g;o.material=new THREE.MeshStandardMaterial({map:t.blocks,color:o.material.color.clone().lerp(new THREE.Color(0xffffff),.55),roughness:.95,normalMap:t.rockN})}
+  o.geometry=g;o.material=enrich(new THREE.MeshStandardMaterial({map:t.blocks,color:o.material.color.clone().lerp(new THREE.Color(0xffffff),.55)}),'stone')}
 /* Lightweight imported biblical set dressing. GLBs are cached and loaded only for the active chapter. */
 const biblicalLoader=new GLTFLoader(),biblicalCache=new Map();
 const biblicalSets={
