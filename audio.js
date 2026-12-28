@@ -75,6 +75,16 @@ export function setAssetAudioEnabled(value) {
   }
   if (enabled) startAmbience();
 }
+export function playPlayerFootstep(surface='sand',volume=.16){
+ if(!enabled||!context||context.state!=='running')return false;
+ const duration=.075,frames=Math.max(1,Math.floor(context.sampleRate*duration));
+ const buffer=context.createBuffer(1,frames,context.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<frames;i++){const t=i/frames;data[i]=(Math.random()*2-1)*(1-t)*(surface==='stone'?.55:.32)}
+ const src=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();
+ src.buffer=buffer;filter.type='lowpass';filter.frequency.value=surface==='stone'?900:520;
+ gain.gain.setValueAtTime(volume,context.currentTime);gain.gain.exponentialRampToValueAtTime(.001,context.currentTime+duration);
+ src.connect(filter).connect(gain).connect(master);src.start();return true;
+}
 export function playAssetSfx(key, volume = .55, rate = 1) {
   if (!enabled || !context || context.state !== 'running') return false;
   const buffer = buffers.get(key);
