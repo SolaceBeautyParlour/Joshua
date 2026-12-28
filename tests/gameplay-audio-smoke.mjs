@@ -7,13 +7,27 @@ const browser = await chromium.launch({ headless: true, args: [
   '--enable-webgl', '--ignore-gpu-blocklist'
 ]});
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
-const errors = [];
-page.on('pageerror', e => errors.push(e.message));
-page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+const errors = [], failedRequests = [];
+page.on('pageerror', e => errors.push('pageerror: '+e.message));
+page.on('console', m => { if (m.type() === 'error') errors.push('console: '+m.text()); });
+page.on('requestfailed', r => failedRequests.push({url:r.url(),error:r.failure()?.errorText}));
+page.on('response', r => { if(r.status()>=400) failedRequests.push({url:r.url(),status:r.status()}); });
 try {
   const response = await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   assert.equal(response?.status(), 200, 'game page must load');
-  await page.waitForFunction(() => !!window.__game, null, { timeout: 90000 });
+  try {
+    await page.waitForFunction(() => !!window.__game, null, { timeout: 45000 });
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => ({
+      title: document.title,
+      loadingText: document.querySelector('#panel')?.innerText || '',
+      characterStatusAvailable: typeof window.__characterStatus,
+      characterStatus: window.__characterStatus?.() || null,
+      moduleState: [...document.scripts].filter(s=>s.type==='module').map(s=>({src:s.src,inline:!s.src})),
+      readyState: document.readyState
+    })).catch(e=>({evaluateError:e.message}));
+    throw new Error('Game startup did not expose window.__game. Diagnostics: '+JSON.stringify({diagnostic,errors,failedRequests})+'; Original: '+error.message);
+  }
   await page.waitForFunction(() => { const s=window.__characterStatus?.(); return !!s && (s.ready || s.error); }, null, { timeout: 60000 });
   const characterStatus = await page.evaluate(() => window.__characterStatus());
   assert.equal(characterStatus.ready, true, 'Imported character library should load: ' + (characterStatus.error || 'unknown loader failure'));
