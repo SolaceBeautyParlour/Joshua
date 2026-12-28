@@ -158,7 +158,8 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {loadHumans,human,animate,weave} from './humans.js';
-import {loadCombatCharacters,createCombatSoldier,animateCombatSoldier,getCombatCharacterStatus} from './character-assets.js';
+import {loadCombatCharacters,createCombatSoldier,animateCombatSoldier,getCombatCharacterStatus,addWeapons} from './character-assets.js';
+import {loadPrototypes,createPrototype,prototypeStatus} from './prototype-rig.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import * as GFX from './graphics.js';
@@ -184,6 +185,13 @@ function loadingStatus(message,percent){
 try{loadingStatus('Starting…',2);await loadHumans(loadingStatus)}
 catch(e){loadingPanel.innerHTML='<h2>Character loading failed</h2><p>'+String(e.message||e).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</p><button class="m" onclick="location.reload()">Retry loading</button><p>Check your connection and retry.</p>';throw e}
 const combatCharacterPromise=loadCombatCharacters();
+const prototypePromise=loadPrototypes();
+window.__prototypeStatus=prototypeStatus;
+function createJoshuaEnemy(variant){
+  const h=variant==='ranger'?createPrototype('israelite-soldier'):null;
+  if(h){addWeapons(h.model,'handR','handL');return h;}
+  return createCombatSoldier(variant);
+}
 window.__characterStatus=getCombatCharacterStatus;
 /* Procedural actors and animation. */
 /* ---------- renderer ---------- */
@@ -740,7 +748,7 @@ function spawn(x,z,isBoss){
     :{variant:'soldier',lod:true,skin:R()<.5?0x8a5838:0x9c6a48,tunic:0x6e1e2a,armor:0x55524a,helmet:0x60606a,hair:0x140c08,beard:R()<.6?0x140c08:null,spear:true,shield:R()<.5?0x55301c:null};
   const importedLimit=cfg.quality==='low'?0:cfg.quality==='medium'?1:2;
   const importedActive=enemies.filter(o=>o.h.imported&&!o.dead).length;
-  const h=(!isBoss&&importedActive<importedLimit?createCombatSoldier((campaign.id+enemies.length)%2?'ranger':'peasant'):null)||human(options);
+  const h=(!isBoss&&importedActive<importedLimit?createJoshuaEnemy((campaign.id+enemies.length)%2?'ranger':'peasant'):null)||human(options);
   h.fight=true;
   h.g.position.set(x,0,z);scene.add(h.g);
   const tell=new THREE.Mesh(new THREE.RingGeometry(.8,1,32),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.8,side:THREE.DoubleSide}));
