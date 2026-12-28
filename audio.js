@@ -104,3 +104,7 @@ function stopAmbience() {
   try { ambienceSource.stop(); } catch {}
   ambienceSource.disconnect(); ambienceSource = null;
 }
+
+export function getAssetAudioStatus() {
+  return { loaded: buffers.size, total: Object.keys(CLIPS).length, ambience: wantedAmbience, ambiencePlaying: !!ambienceSource, enabled };
+}
