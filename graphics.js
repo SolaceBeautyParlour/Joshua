@@ -121,8 +121,8 @@ function materials(){if(M)return M;const t=textures(),std=o=>new THREE.MeshStand
     const mat=result[k],thin=['canvas','canvasDark','red','blue','banner','frond','grass','leaves'].includes(k);
     mat.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-        'float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\\n'+
-        'outgoingLight += diffuseColor.rgb * rim * '+(thin?'0.14':'0.045')+';\\n#include <opaque_fragment>');
+        'float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\n'+
+        'outgoingLight += diffuseColor.rgb * rim * '+(thin?'0.14':'0.045')+';\n#include <opaque_fragment>');
     };
     mat.customProgramCacheKey=()=>thin?'thin-rim-v1':'surface-rim-v1';
   }
