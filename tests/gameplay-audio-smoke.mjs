@@ -95,18 +95,8 @@ try {
   assert.equal(uiClick, true, 'menu click sound should be playable');
   assert.equal(uiHover, true, 'menu hover sound should be playable');
 
-  await page.evaluate(() => {
-    window.__game.startTraining();
-    window.__game.press('jump');
-  });
-  await page.waitForTimeout(140);
-  const gameplay = await page.evaluate(() => ({
-    phase: window.__game.phase,
-    y: window.__game.P.y,
-    enemies: window.__game.enemies.length
-  }));
-  assert.equal(gameplay.phase, 'battle', 'battle mode should start');
-  assert.ok(gameplay.y > 0, 'jump input should activate player physics');
+  await page.evaluate(() => window.__game.startTraining());
+  await page.waitForTimeout(120);
   const importedEnemy = await page.evaluate(() => {
     const h = window.__game.enemies[0]?.h;
     return { imported:!!h?.imported, active:h?.active, bones:!!h?.model?.getObjectByName('pelvis'), actions:Object.keys(h?.actions||{}) };
@@ -118,6 +108,19 @@ try {
   await page.waitForTimeout(160);
   const attackClip = await page.evaluate(() => window.__game.enemies[0].h.active);
   assert.equal(attackClip, 'attack', 'imported sword attack clip should play on the soldier');
+
+  await page.evaluate(() => {
+    window.__game.startBattle('training');
+    window.__game.press('jump');
+  });
+  await page.waitForTimeout(140);
+  const gameplay = await page.evaluate(() => ({
+    phase: window.__game.phase,
+    y: window.__game.P.y,
+    enemies: window.__game.enemies.length
+  }));
+  assert.equal(gameplay.phase, 'battle', 'battle mode should start');
+  assert.ok(gameplay.y > 0, 'jump input should activate player physics');
 
   assert.deepEqual(errors.filter(x => !/favicon|WebGL.*software/i.test(x)), [], 'no browser runtime errors');
   console.log(JSON.stringify({ ok: true, ready, characterStatus, importedEnemy, attackClip, assetChecks: checks, decoded, audioStatus, fxStatus, importedModels, gameplay, consoleErrors: errors }, null, 2));
