@@ -19,14 +19,14 @@ jobs:
           python3 - <<'PY'
           import urllib.request, pathlib, struct, hashlib
           root=pathlib.Path('assets/animations/quaternius')
-          base='https://raw.githubusercontent.com/Barbatos6669/elderforge/main/assets/animations/'
-          for folder,name in [('universal_animation_library_1','UAL1_Standard.glb'),('universal_animation_library_2','UAL2_Standard.glb')]:
-              url=base+folder+'/'+name
+          base='https://github.com/WaviestSun/atelier-packs/releases/download/characters-1/'
+          for folder,name in [('', 'UAL1_Standard.glb')]:
+              url=base+name
               with urllib.request.urlopen(url,timeout=120) as r: b=r.read()
               assert b[:4]==b'glTF' and struct.unpack_from('<I',b,8)[0]==len(b), 'Invalid GLB'
               (root/name).write_bytes(b)
               print(name,len(b),hashlib.sha256(b).hexdigest())
-          (root/'SOURCE.txt').write_text('Quaternius Universal Animation Libraries 1 and 2, CC0. Mirror: https://github.com/Barbatos6669/elderforge/tree/main/assets/animations\nRig retargeting and compatibility checks required before use.\n')
+          (root/'SOURCE.txt').write_text('Quaternius Universal Animation Libraries 1 and 2, CC0. Mirror: https://github.com/WaviestSun/atelier-packs/releases/tag/characters-1\nRig retargeting and compatibility checks required before use.\n')
           PY
       - name: Commit
         run: |
