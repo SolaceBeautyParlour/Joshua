@@ -28,7 +28,7 @@ const ANIMATED_BONES = new Set([
 let template = null;
 let clips = {};
 let loading = null;
-let status = { ready:false, modelLoaded:false, outfitMeshes:0, clips:[], filteredTracks:0, error:null };
+let status = { ready:false, modelLoaded:false, outfitMeshes:0, clips:[], filteredTracks:0, recoveryPelvisTranslation:false, error:null };
 
 const load = url => loader.loadAsync(url);
 function targetName(trackName) {
@@ -38,9 +38,12 @@ function targetName(trackName) {
 function trimClip(source, alias, root) {
   const tracks = source.tracks.filter(track => {
     const name = targetName(track.name);
-    return ANIMATED_BONES.has(name) && name !== 'root' && track.name.endsWith('.quaternion') && !!root.getObjectByName(name);
+    const rotation = track.name.endsWith('.quaternion');
+    const recoveryPelvis = alias==='recover' && name==='pelvis' && track.name.endsWith('.position');
+    return ANIMATED_BONES.has(name) && name !== 'root' && (rotation || recoveryPelvis) && !!root.getObjectByName(name);
   });
   if (!tracks.length) throw new Error('No compatible bone tracks in animation: ' + alias);
+  if (alias==='recover') status.recoveryPelvisTranslation = tracks.some(track => track.name.endsWith('pelvis.position'));
   status.filteredTracks += tracks.length;
   return new THREE.AnimationClip(alias, source.duration, tracks.map(track => track.clone()));
 }
@@ -92,7 +95,7 @@ export async function loadCombatCharacters() {
       }
       template = root;
       clips = loaded;
-      status = { ready:true, modelLoaded:true, outfitMeshes:outfitMeshes.length, clips:Object.keys(clips), filteredTracks:status.filteredTracks, error:null };
+      status = { ready:true, modelLoaded:true, outfitMeshes:outfitMeshes.length, clips:Object.keys(clips), filteredTracks:status.filteredTracks, recoveryPelvisTranslation:status.recoveryPelvisTranslation, error:null };
       return true;
     } catch (error) {
       status = { ...status, ready:false, error:String(error?.message || error) };
