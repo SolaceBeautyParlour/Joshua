@@ -354,7 +354,6 @@ for(const [name,path] of Object.entries({
   },undefined,error=>console.warn('[vfx] Could not load',path,error));
 }
 window.__fxTextures=fxMaps;
-const parts=[],pool=[],pMats={};
 function particle(x,y,z,color,size,vx,vy,vz,life,grav){
   if(parts.length>=(cfg.quality==='low'?90:cfg.battery?140:240))return;const dust=color===0xd8c49a,key=color;
   const effect=dust?'dirt':([0x60b0ff,0xffd45a,0xffd070].includes(color)?'magic':'fire'),matKey=key+':'+effect;const m=pool.pop()||new THREE.Sprite();if(!pMats[matKey]){const material=new THREE.SpriteMaterial({map:fxMaps[effect]||dot,color:dust?color:new THREE.Color(color).multiplyScalar(2),transparent:true,depthWrite:false,opacity:dust?.45:1,blending:dust?THREE.NormalBlending:THREE.AdditiveBlending});material.userData.fx=effect;pMats[matKey]=material;}m.material=pMats[matKey];
