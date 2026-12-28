@@ -1,0 +1,104 @@
+/* Lightweight Web Audio integration for the CC0 game sound library.
+   Audio is unlocked by the first user gesture; clips are decoded lazily and cached. */
+const ROOT = './assets/audio/world-sfx/';
+const CLIPS = {
+  'swing': 'combat/sword-swing.ogg',
+  'hit': 'combat/armor-hit.ogg',
+  'parry': 'combat/parry.ogg',
+  'block': 'combat/shield-block.ogg',
+  'fall': 'combat/body-fall.ogg',
+  'jump': 'movement/jump.ogg',
+  'land': 'movement/land.ogg',
+  'dash': 'movement/dash.ogg',
+  'slide': 'movement/slide.ogg',
+  'steps-sand': 'movement/steps-sand.ogg',
+  'steps-grass': 'movement/steps-grass.ogg',
+  'wall': 'explosions/wall-collapse.ogg',
+  'thud': 'explosions/heavy-thud.ogg',
+  'victory': 'moments/victory.ogg',
+  'complete': 'moments/level-complete.ogg',
+  'checkpoint': 'moments/checkpoint.ogg',
+  'quest': 'moments/quest-complete.ogg',
+};
+const AMBIENCE = {
+  'desert': '../ambience/desert-wind.ogg',
+  'camp': '../ambience/campfire.ogg',
+  'forest': '../ambience/forest.ogg',
+  'river': '../ambience/river.ogg',
+  'night': '../ambience/night.ogg'
+};
+let context = null, master = null, ambienceGain = null, ambienceSource = null;
+let enabled = true, wantedAmbience = null, loading = null;
+const buffers = new Map();
+const pathFor = key => CLIPS[key] || null;
+async function decode(url) {
+  if (!context) return null;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Audio HTTP ' + response.status + ': ' + url);
+  return context.decodeAudioData(await response.arrayBuffer());
+}
+export function initAssetAudio(ctx) {
+  if (!ctx) return;
+  context = ctx;
+  if (!master) {
+    master = context.createGain();
+    master.gain.value = .82;
+    master.connect(context.destination);
+    ambienceGain = context.createGain();
+    ambienceGain.gain.value = .16;
+    ambienceGain.connect(master);
+  }
+  if (!loading) {
+    loading = Promise.all(Object.entries(CLIPS).map(async ([key, path]) => {
+      try { buffers.set(key, await decode(ROOT + path)); }
+      catch (error) { console.warn('[audio] Could not load', path, error); }
+    })).finally(() => { loading = null; startAmbience(); });
+  }
+  return loading;
+}
+export function setAssetAudioEnabled(value) {
+  enabled = !!value;
+  if (master && context) {
+    const target = enabled ? .82 : 0;
+    master.gain.setTargetAtTime(target, context.currentTime, .035);
+  }
+  if (enabled) startAmbience();
+}
+export function playAssetSfx(key, volume = .55, rate = 1) {
+  if (!enabled || !context || context.state !== 'running') return false;
+  const buffer = buffers.get(key);
+  if (!buffer) return false;
+  const source = context.createBufferSource();
+  const gain = context.createGain();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  gain.gain.value = Math.max(0, Math.min(1, volume));
+  source.connect(gain).connect(master);
+  source.start();
+  return true;
+}
+export function setAssetAmbience(name) {
+  wantedAmbience = AMBIENCE[name] ? name : null;
+  startAmbience();
+}
+async function startAmbience() {
+  if (!enabled || !context || context.state !== 'running' || !wantedAmbience) {
+    stopAmbience(); return;
+  }
+  if (ambienceSource && ambienceSource.datasetName === wantedAmbience) return;
+  stopAmbience();
+  const name = wantedAmbience;
+  try {
+    const buffer = await decode('./assets/audio/ambience/' + name + '.ogg');
+    if (!enabled || wantedAmbience !== name || context.state !== 'running') return;
+    const source = context.createBufferSource();
+    source.buffer = buffer; source.loop = true; source.datasetName = name;
+    source.connect(ambienceGain); source.start();
+    ambienceSource = source;
+  } catch (error) { console.warn('[audio] Ambience unavailable:', name, error); }
+}
+function stopAmbience() {
+  if (!ambienceSource) return;
+  try { ambienceSource.stop(); } catch {}
+  ambienceSource.disconnect(); ambienceSource = null;
+}
