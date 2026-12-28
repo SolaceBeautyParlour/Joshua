@@ -152,6 +152,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {loadHumans,human,animate,weave} from './humans.js';
 import {loadCombatCharacters,createCombatSoldier,animateCombatSoldier,getCombatCharacterStatus} from './character-assets.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import * as GFX from './graphics.js';
 import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled,getAssetAudioStatus} from './audio.js';
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
@@ -189,11 +190,13 @@ function resize(){
   if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}
 }
 function applyCfg(){
+  GFX.setQuality(cfg.quality);
   const sh=cfg.quality!=='low'; renderer.shadowMap.enabled=sh; sun.castShadow=sh;
   scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
   document.documentElement.style.setProperty('--bs',cfg.size*Math.min(1,innerWidth/520,innerHeight/360));
   document.documentElement.style.setProperty('--bo',cfg.opacity);
   store.set('joshua.cfg',cfg); setAssetAudioEnabled(cfg.sound); setBloom(cfg.quality==='high'&&!cfg.battery); resize();
+  if(activeEnvironmentChapter) setChapterEnvironment(activeEnvironmentChapter);
 }
 addEventListener('resize',applyCfg);
 window.visualViewport?.addEventListener('resize',applyCfg);
@@ -208,7 +211,42 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
 const sky=new THREE.Mesh(new THREE.SphereGeometry(360,32,20),skyMat);scene.add(sky);
 {const env=new THREE.Scene();skyU.top.value.set(0x5a7fb8);skyU.hor.value.set(0xf0c9a0);env.add(new THREE.Mesh(new THREE.SphereGeometry(50,24,16),skyMat));
  const floor=new THREE.Mesh(new THREE.CircleGeometry(50,24),new THREE.MeshBasicMaterial({color:0x8a6a44}));floor.rotation.x=-Math.PI/2;floor.position.y=-3;env.add(floor);
- const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(env).texture;pm.dispose()}
+ const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(env).texture;pm.dispose() }
+const baseEnvironment=scene.environment,hdrLoader=new RGBELoader();
+const chapterHDR={
+  1:'mud_road_puresky.hdr',2:'kloppenheim_03_puresky.hdr',3:'mud_road_puresky.hdr',
+  4:'kloppenheim_05_puresky.hdr',5:'kloppenheim_03_puresky.hdr',6:'kloppenheim_05_puresky.hdr',
+  7:'mud_road_puresky.hdr',8:'kloppenheim_05_puresky.hdr',9:'kloppenheim_03_puresky.hdr',
+  10:'mud_road_puresky.hdr',11:'mud_road_puresky.hdr',12:'kloppenheim_07_puresky.hdr',
+  13:'kloppenheim_03_puresky.hdr',14:'kloppenheim_05_puresky.hdr'
+};
+let activeEnvironmentChapter=1,environmentRequest=0,activeEnvironmentKey='',activeEnvironmentTexture=null;
+async function setChapterEnvironment(id){
+  activeEnvironmentChapter=id;
+  const request=++environmentRequest,file=chapterHDR[id];
+  if(cfg.quality!=='high'||cfg.battery||!file){
+    scene.environment=baseEnvironment;
+    if(activeEnvironmentTexture)activeEnvironmentTexture.dispose();
+    activeEnvironmentTexture=null;activeEnvironmentKey='';
+    return;
+  }
+  if(activeEnvironmentKey===file&&activeEnvironmentTexture){scene.environment=activeEnvironmentTexture;return;}
+  try{
+    const hdr=await hdrLoader.loadAsync('./assets/environment-lighting/'+file);
+    hdr.mapping=THREE.EquirectangularReflectionMapping;
+    const pm=new THREE.PMREMGenerator(renderer);
+    pm.compileEquirectangularShader();
+    const env=pm.fromEquirectangular(hdr).texture;
+    pm.dispose();hdr.dispose();
+    if(request!==environmentRequest){env.dispose();return;}
+    const previous=activeEnvironmentTexture;
+    activeEnvironmentTexture=env;activeEnvironmentKey=file;scene.environment=env;
+    if(previous)previous.dispose();
+  }catch(error){
+    if(request===environmentRequest){scene.environment=baseEnvironment;console.warn('[environment] HDR unavailable; using procedural lighting:',file,error);}
+  }
+}
+window.__environmentStatus=()=>({chapter:activeEnvironmentChapter,quality:cfg.quality,file:activeEnvironmentKey,loaded:!!activeEnvironmentTexture,fallback:!activeEnvironmentTexture});
 function canvasTex(size,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t}
 const grain=(base,spread,dots,streak)=>(x,n)=>{x.fillStyle=base;x.fillRect(0,0,n,n);
@@ -502,6 +540,7 @@ function resetPlayer(x,z,face){P.pos.set(x,0,z);Object.assign(P,{counterT:0,spri
 
 /* ---------- phases ---------- */
 function startOpening(){
+  setChapterEnvironment(6);
   dressJericho();
   restoreJericho();clearRescue();gameMode='story';
   phase='opening';paused=false;clearEnemies();resetWall(false);setSky(1);resetPlayer(0,44,Math.PI/2);
@@ -1093,7 +1132,7 @@ const chapterThemes=[
  {name:'Shechem',kind:'altar',ground:0x9f9c73,accent:0x6b5940,sky:.7,cast:['Elder','Priest','Elder'],line:'The aged Joshua gathers Israel at Shechem.',end:'Joshua calls the people to renew their covenant.'}
 ];
 function restoreJericho(){for(const o of jerichoWorld)o.visible=true;chapterRoot.visible=false;chapterObstacles=[];}
-function clearChapterSet(){while(chapterRoot.children.length){const o=chapterRoot.children[0];chapterRoot.remove(o)}chapterCast=[];chapterObstacles=[];}
+function clearChapterSet(){while(chapterRoot.children.length){const o=chapterRoot.children[0];chapterRoot.remove(o)}delete chapterRoot.userData.biblicalModelsPromise;delete chapterRoot.userData.biblicalModelGroup;delete chapterRoot.userData.worldId;chapterCast=[];chapterObstacles=[];}
 // Rephidim: an open desert ravine, not a walled city. Chapter 1 owns its set.
 function buildRephidim(){
  const root=chapterRoot, sand=0xc7a36e, cliff=0x986b48, rock=0xad8058, pale=0xe0c28b, timber=0x735038, cloth=0xb68c59, red=0x924b35;
@@ -1847,7 +1886,7 @@ function startChapter(id,stage=0){
  aiClear();
  clearRahab();
  close();routeClear();director=null;sceneShot=null;missionWait=0;if(id===6){close();startOpening();return}if(!chapterThemes[id])return mainMenu();
- buildChapterSet(id);GFX.dress(chapterRoot,id);campaign={id,stage:Math.max(0,Math.min((missions[id]||[]).length-1,Number(stage)||0)),t:0};
+ buildChapterSet(id);GFX.dress(chapterRoot,id);setChapterEnvironment(id);campaign={id,stage:Math.max(0,Math.min((missions[id]||[]).length-1,Number(stage)||0)),t:0};
  gameMode='campaign';caleb.g.visible=id!==1;phase='battle';seq=null;fading=null;paused=false;big();clearEnemies();procession.visible=false;rahab.g.visible=false;setSky(chapterThemes[id].sky);
  stats={time:0,taken:0,combo:0,kills:0,falls:0};P.cg=0;resetPlayer(0,25,Math.PI);caleb.g.position.set(3,0,25);hudMode('battle');
  beginMission(true);
@@ -2231,7 +2270,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menu').
 // The chapter scripts below are classic scripts: give them live access to what they use.
 Object.defineProperties(window,{preSplice:{configurable:true,get:()=>preSplice},P:{configurable:true,get:()=>P},TAU:{configurable:true,get:()=>TAU},THREE:{configurable:true,get:()=>THREE},advanceMission:{configurable:true,get:()=>advanceMission},animate:{configurable:true,get:()=>animate},box:{configurable:true,get:()=>box},campaign:{configurable:true,get:()=>campaign,set:v=>{campaign=v}},chapterCast:{configurable:true,get:()=>chapterCast,set:v=>{chapterCast=v}},chapterObstacles:{configurable:true,get:()=>chapterObstacles,set:v=>{chapterObstacles=v}},chapterRoot:{configurable:true,get:()=>chapterRoot},clamp:{configurable:true,get:()=>clamp},cyl:{configurable:true,get:()=>cyl},far:{configurable:true,get:()=>far},ground:{configurable:true,get:()=>ground},hero:{configurable:true,get:()=>hero},human:{configurable:true,get:()=>human},mesh:{configurable:true,get:()=>mesh},obj:{configurable:true,get:()=>obj},palms:{configurable:true,get:()=>palms},routeClear:{configurable:true,get:()=>routeClear},routeHold:{configurable:true,get:()=>routeHold,set:v=>{routeHold=v}},routeMark:{configurable:true,get:()=>routeMark},routePoints:{configurable:true,get:()=>routePoints,set:v=>{routePoints=v}},routeStep:{configurable:true,get:()=>routeStep,set:v=>{routeStep=v}},time:{configurable:true,get:()=>time,set:v=>{time=v}},view:{configurable:true,get:()=>view}});
 applyCfg();portrait();mainMenu();requestAnimationFrame(frame);
-window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
+window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},startChapter,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
 window.__audioStatus=getAssetAudioStatus;window.__audioPlay=playAssetSfx;
 </script>
 <script>
