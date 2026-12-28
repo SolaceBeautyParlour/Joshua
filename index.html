@@ -1976,7 +1976,7 @@ function sceneStart(title,line){
 function sceneTick(dt){
  const s=sceneShot;if(!s)return false;s.t+=dt;
  const plan=chapterPlans[campaign.id], [x,z,wide,high]=s.dir;
- const beats=campaign.id===13?shilohDialogue[campaign.stage]:campaign.id===14?shechemDialogue[campaign.stage]:campaign.id===9?gibDialogue[campaign.stage]:campaign.id===8?ebalDialogue[campaign.stage]:campaign.id===7?aiDialogue[campaign.stage]:campaign.id===5?jordanDialogue[campaign.stage]:rephScene()?rephidimDialogue[campaign.stage]:campaign.id===2?eshDialogue[campaign.stage]:campaign.id===3?moabDialogue[campaign.stage]:campaign.id===4?rahabDialogue[campaign.stage]:null;
+ const beats=campaign.id===13?shilohDialogue[campaign.stage]:campaign.id===14?shechemDialogue[campaign.stage]:campaign.id===10?gibeonBattleDialogue[campaign.stage]:campaign.id===11?southernCampaignDialogue[campaign.stage]:campaign.id===12?northernCampaignDialogue[campaign.stage]:campaign.id===9?gibDialogue[campaign.stage]:campaign.id===8?ebalDialogue[campaign.stage]:campaign.id===7?aiDialogue[campaign.stage]:campaign.id===5?jordanDialogue[campaign.stage]:rephScene()?rephidimDialogue[campaign.stage]:campaign.id===2?eshDialogue[campaign.stage]:campaign.id===3?moabDialogue[campaign.stage]:campaign.id===4?rahabDialogue[campaign.stage]:null;
  const duration=beats?Math.max(10,beats.length*4.5):6.4;
  const k=Math.min(1,s.t/duration),p=s.cast?s.cast.g.position:P.pos;
  if(beats){const idx=Math.min(beats.length-1,Math.floor(k*beats.length));if(idx!==s.dialogueIndex){s.dialogueIndex=idx;cap(s.title+' — '+beats[idx][0]+': '+beats[idx][1],duration/beats.length+.15);}}
@@ -2435,33 +2435,89 @@ function gibRoute(dt,m,x,z){
 }
 </script>
 <script>
+const gibeonBattleDialogue=[
+ [['Narrator','The Gibeonites send word to Joshua at Gilgal: do not abandon your servants.'],['Joshua','We will go up to help them.']],
+ [['Narrator','Joshua and the fighting men march from Gilgal through the night.'],['Joshua','Do not fear. The Lord has delivered them into your hands.']],
+ [['Narrator','Israel reaches Gibeon and attacks the coalition. The defenders are driven back.'],['Narrator','The battle moves toward the ascent of Beth-horon.']],
+ [['Narrator','The coalition commander is overcome in this dramatized battlefield encounter.'],['Joshua','Stand firm and protect the people of Gibeon.']],
+ [['Narrator','The account in Joshua describes the sun standing still while Israel fights.'],['Narrator','It also describes hailstones falling as the coalition retreats.']],
+ [['Narrator','Joshua pursues the fleeing kings along the route toward Azekah and Makkedah.'],['Narrator','The account says the Lord fought for Israel.']],
+ [['Narrator','The five kings hide in a cave at Makkedah and are later brought before Joshua.'],['Joshua','The account records the defeat of the coalition kings.']],
+ [['Narrator','The southern campaign is summarized: the cities and kings named in the account have been subdued.'],['Narrator','Joshua and Israel return to the camp at Gilgal.']]
+];
+const southernCampaignDialogue=[
+ [['Narrator','The campaign moves through the southern hill country.'],['Joshua','Keep the force together as we approach the next city.']],
+ [['Narrator','The army approaches a fortified southern city.'],['Soldier','The defenders are holding the gate.']],
+ [['Narrator','The force regroups among the hills before continuing.'],['Caleb','The route ahead is narrow. Keep watch on the ridge.']],
+ [['Narrator','The defenders are pushed back in this dramatized encounter.'],['Joshua','Hold the approach until the people can pass.']],
+ [['Narrator','The southern city lord is defeated in a fictionalized commander encounter.'],['Narrator','The campaign account names many cities and kings; this commander represents the resistance, not a named biblical individual.']],
+ [['Narrator','The account summarizes Joshua’s southern campaign and its victories.'],['Elder','The army returns to the camp after the campaign.']],
+ [['Narrator','The final outposts are checked and the route through the southern hills is secure.'],['Caleb','The people can now travel this route safely.']],
+ [['Narrator','The southern campaign is reported at Gilgal.'],['Joshua','The land and its cities are recorded in the account.']]
+];
+const northernCampaignDialogue=[
+ [['Narrator','Jabin king of Hazor gathers a northern coalition with many chariots and horses.'],['Scout','A great host has gathered near the waters of Merom.']],
+ [['Narrator','Israel approaches the waters of Merom.'],['Joshua','Do not be afraid. We will meet them as the Lord commanded.']],
+ [['Narrator','The northern vanguard advances. Israel meets the first line.'],['Caleb','Hold the line and protect the flanks.']],
+ [['Narrator','More of the coalition joins the battle.'],['Joshua','Stay together. Do not let the line break.']],
+ [['Narrator','The champion is defeated in a fictionalized commander encounter.'],['Narrator','The biblical account names Jabin and the coalition leaders, not this invented champion.']],
+ [['Narrator','The northern coalition is broken. The account says the land had rest from war.'],['Elder','The campaign is drawing to its close.']],
+ [['Narrator','The remaining defenders at Hazor are overcome in this dramatized encounter.'],['Narrator','The account says Joshua captured Hazor and burned the city.']],
+ [['Narrator','The northern campaign is complete. The account records the cities and kings defeated.'],['Narrator','The land had rest from war.']]
+];
 const shilohPaths=[
  [[0,14],[0,2],[0,-12]],
  [[-8,-7],[0,-7],[8,-7]],
  [[-8,-7],[8,-7]],
  [[-8,4],[-8,-10],[8,-10],[8,4]],
- [[0,-4],[-8,-7],[0,-7],[8,-7]]
+ [[0,-4],[-8,-7],[0,-7],[8,-7]],
+ [[-12,-3],[-7,-12],[0,-17],[7,-12],[12,-3]],
+ [[-5,-15],[0,-19],[5,-15]]
 ];
 const shechemPaths=[
  [[0,15],[0,5],[0,-6]],
  [[-5,-8],[0,-10]],
  [[-6,-5],[0,-8],[6,-5]],
- [[0,-8],[6,-12]]
+ [[-8,-7],[0,-10],[8,-7]],
+ [[0,-8],[6,-12]],
+ [[-3,-12],[0,-18],[3,-12]],
+ [[-6,-17],[0,-20],[6,-17]]
 ];
 const shilohDialogue=[
  [['Narrator','The whole congregation gathers at Shiloh and sets up the tent of meeting.'],['Joshua','Let the remaining tribes come before us.']],
  [['Joshua','Let the eastern tribes explain their altar.'],['Elder','It is a witness between us, not an altar for burnt offerings.']],
  [['Joshua','How long will you wait to possess the land?'],['Elder','Seven tribes remain without their inheritance.']],
  [['Joshua','Choose three men from each tribe. Let them survey the land and describe it in seven portions.'],['Narrator','The men go through the land and return with their written descriptions.']],
- [['Narrator','Joshua casts lots before the Lord at Shiloh.'],['Joshua','Receive your inheritance according to the portions assigned to your tribes.']]
+ [['Narrator','Joshua casts lots before the Lord at Shiloh.'],['Joshua','Receive your inheritance according to the portions assigned to your tribes.']],
+ [['Narrator','The cities of refuge are appointed so that a person who has caused an accidental death may flee there for a fair hearing.'],['Joshua','Set apart the cities as the Lord commanded through Moses.']],
+ [['Narrator','The Levites receive towns among the tribes, for the Lord is their inheritance.'],['Elder','The Lord has given Israel the land he promised to their ancestors.']]
 ];
 const shechemDialogue=[
  [['Narrator','Joshua gathers all the tribes of Israel at Shechem, with their elders and officers.'],['Elder','The assembly is ready.']],
  [['Joshua','Your fathers served other gods beyond the river. The Lord took Abraham and led him through Canaan.'],['Joshua','Remember how the Lord brought you out of Egypt and gave you this land.']],
  [['Joshua','Choose this day whom you will serve. As for me and my house, we will serve the Lord.'],['People','We will serve the Lord, for he is our God.']],
  [['Joshua','You are witnesses against yourselves that you have chosen to serve the Lord.'],['People','We are witnesses.'],['Narrator','Joshua sets up a great stone under the oak as a witness.']],
- [['Joshua','Behold, this stone shall be a witness unto us.'],['Narrator','Joshua dismisses the people, every man to his inheritance.']]
+ [['Joshua','Behold, this stone shall be a witness unto us.'],['Narrator','Joshua dismisses the people, every man to his inheritance.']],
+ [['Narrator','Joshua, the son of Nun, dies at the age of one hundred and ten. Israel buries him in his inheritance at Timnath-serah.'],['Elder','The generation that knew Joshua remembers the Lord and his works.']],
+ [['Narrator','The bones of Joseph, brought up from Egypt, are buried at Shechem. Eleazar son of Aaron is also buried in the hill country of Ephraim.'],['Narrator','The book closes with the burial of the leaders who served Israel.']]
 ];
+function getCampaignAudit(){
+ const missionMap=window.__game.campaignMissions;
+ const dialogueSets={1:rephidimDialogue,2:eshDialogue,3:moabDialogue,4:rahabDialogue,5:jordanDialogue,7:aiDialogue,8:ebalDialogue,9:gibDialogue,10:gibeonBattleDialogue,11:southernCampaignDialogue,12:northernCampaignDialogue,13:shilohDialogue,14:shechemDialogue};
+ const routeSets={13:shilohPaths,14:shechemPaths};
+ return Array.from({length:14},(_,index)=>{
+   const id=index+1,stages=id===6?7:(missionMap[id]||[]).length;
+   const dialogues=dialogueSets[id]||null,paths=routeSets[id]||null;
+   return {id,title:['The Servant of Moses','The Twelve Spies','The Chosen Leader','The Spies of Jericho','Crossing the Jordan','The Fall of Jericho','The Defeat at Ai','Mount Ebal and Gerizim','The Gibeonite Covenant','The Battle of Gibeon','The Southern Campaign','The Northern Coalition','Division of the Land','Joshua’s Final Covenant'][index],
+     system:id===6?'legacy':'campaign',stages,dialogueStages:dialogues?.length??(id===6?7:0),
+     routeStages:paths?.length??null,
+     stageTypes:id===6?['march','battle','collapse','rescue','boss']:(missionMap[id]||[]).map(m=>m[0]),
+     missingDialogue:id===6?[]:(missionMap[id]||[]).map((m,i)=>i).filter(i=>!dialogues?.[i]&&id!==8&&id!==9),
+     missingRoute:id===13||id===14?Array.from({length:stages},(_,i)=>i).filter(i=>!paths?.[i]):[]
+   };
+ });
+}
+window.__game.getCampaignAudit=getCampaignAudit;
 </script>
 </body>
 </html>
