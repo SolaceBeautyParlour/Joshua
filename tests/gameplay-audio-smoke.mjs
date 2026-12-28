@@ -47,6 +47,10 @@ try {
   assert.equal(ready.canvas, true, 'WebGL canvas should exist');
   assert.equal(ready.hero, true, 'player model should be created');
   assert.equal(ready.renderer, true, 'renderer should be created');
+  const performanceStatus = await page.evaluate(() => window.__performanceStatus());
+  assert.ok(['low','medium','high'].includes(performanceStatus.quality), 'valid rendering quality');
+  assert.ok(performanceStatus.renderScale >= .55 && performanceStatus.renderScale <= 1, 'bounded adaptive resolution');
+  assert.ok(performanceStatus.pixelRatio > 0, 'valid renderer pixel ratio');
 
   const assets = [
     'assets/audio/world-sfx/combat/sword-swing.ogg',
