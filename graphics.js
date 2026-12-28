@@ -312,6 +312,16 @@ export function getWorldStatus(root){
     expectedModels:group?.userData?.expectedCount||0,loadedModels:group?.userData?.loadedCount||0,
     loadedPaths:group?.userData?.loadedPaths||[]};
 }
+// Sparse world-space motes add depth without screen-space overdraw or collision.
+function atmosphere(root,id){
+ if(worldQuality==='low')return;
+ const count=worldQuality==='high'?100:35,positions=new Float32Array(count*3);
+ for(let i=0;i<count;i++){positions[i*3]=rr(-22,22);positions[i*3+1]=rr(.3,4.5);positions[i*3+2]=rr(-28,20);}
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+ const material=new THREE.PointsMaterial({color:[2,5,9,12,13,14].includes(id)?0xe1e3bd:0xe7c898,size:.045,transparent:true,opacity:.28,depthWrite:false,sizeAttenuation:true});
+ const motes=new THREE.Points(geometry,material);motes.userData.gfx=true;root.add(motes);
+ movers.push({root:motes,fn:t=>{motes.position.x=Math.sin(t*.18)*.6;motes.position.z=Math.cos(t*.13)*.35;}});
+}
 export function dress(root,id){S=4000+id*31;const b=Batch(),m=materials(),profile=WORLD_PROFILES[id]||WORLD_PROFILES[1];root.userData.worldId=id;
   const old=[];root.updateMatrixWorld(true);
   root.traverse(o=>{if(!o.isMesh||o.userData.gfx||o.isInstancedMesh||o.isSkinnedMesh)return;const g=o.geometry,p=g.parameters||{};
@@ -332,6 +342,7 @@ export function dress(root,id){S=4000+id*31;const b=Batch(),m=materials(),profil
   if(profile.watchtower)watchtower(b,29,-32);
   if(id!==1)litter(b,id,16);
   b.flush(root);
+  atmosphere(root,id);
   loadBiblicalSet(root,id);
 }
 
