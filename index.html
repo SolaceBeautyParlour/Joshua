@@ -152,6 +152,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {loadHumans,human,animate,weave} from './humans.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import * as GFX from './graphics.js';
+import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled} from './audio.js';
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -189,7 +190,7 @@ function applyCfg(){
   scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
   document.documentElement.style.setProperty('--bs',cfg.size*Math.min(1,innerWidth/520,innerHeight/360));
   document.documentElement.style.setProperty('--bo',cfg.opacity);
-  store.set('joshua.cfg',cfg); setBloom(cfg.quality==='high'&&!cfg.battery); resize();
+  store.set('joshua.cfg',cfg); setAssetAudioEnabled(cfg.sound); setBloom(cfg.quality==='high'&&!cfg.battery); resize();
 }
 addEventListener('resize',applyCfg);
 window.visualViewport?.addEventListener('resize',applyCfg);
@@ -362,7 +363,7 @@ function updateFx(dt){
 
 /* ---------- audio (synthesised) ---------- */
 let ac,noiseBuf,beatT=0,beatN=0;
-function audioInit(){if(ac){ac.resume();return}try{ac=new AudioContext();noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1}catch{}}
+function audioInit(){if(ac){ac.resume();initAssetAudio(ac);return}try{ac=new AudioContext();noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;initAssetAudio(ac)}catch{}}
 function tone(f,dur,type='sine',vol=.2,slide=0,delay=0){if(!ac||!cfg.sound)return;const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),t+dur);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.05)}
@@ -502,6 +503,7 @@ function startOpening(){
 }
 let march={day:1,a:0,t:0,far:0,dist:0};
 function startMarch(day){
+   setAssetAmbience('desert');
   gameMode='story';
   phase='march';seq=null;paused=false;big();checkpoint('march',day);resetWall(false);clearEnemies();rahab.g.visible=false;procession.visible=true;
   march={day,a:0,t:0,far:0,dist:0,len:(day===7?7:1)*TAU*40/4.6,speed:4.6,lap:1,done:false};
@@ -540,12 +542,13 @@ function startCollapse(){
     for(const m of marchers)animate(m.h,dt,0,{name:m.act==='carry'?'carry':m.act==='blow'?'blow':'raise',t:0},false,time);
     animate(hero,dt,0,{name:'raise',t:0},false,time);animate(caleb,dt,0,{name:'raise',t:0},false,time);
     if(t<2){const p=hero.g.position,f=P.face;view(p.x+Math.sin(f+.5)*(3.4-t*.5),2.1,p.z+Math.cos(f+.5)*(3.4-t*.5),p.x,2,p.z)}
-    else{if(!fell){fell=true;collapseWall();noise(7,240,.9);noise(5,900,.3);flashV=.8;cap('“…the wall fell down flat.” (Joshua 6:20)',5)}
+    else{if(!fell){fell=true;collapseWall();playAssetSfx('wall',.95,.9);noise(7,240,.9);noise(5,900,.3);flashV=.8;cap('“…the wall fell down flat.” (Joshua 6:20)',5)}
       if(t<6){shake=.6;view(8+(t-2)*3,8+(t-2),56-(t-2),0,4,24)}
       else{shake=Math.max(shake,.2);const a=(t-6)*.16+.6;view(Math.sin(a)*66,30,Math.cos(a)*66,0,2,0)}}
     if(t>10)startBattle()}};
 }
 function startBattle(mode='story'){
+   setAssetAmbience('desert');
   restoreJericho();clearRescue();gameMode=mode;
   phase='battle';seq=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=true;setSky(.5);
   if(gameMode==='story')checkpoint('battle');resetPlayer(0,32,Math.PI);caleb.g.position.set(3,0,33);
@@ -569,7 +572,7 @@ function startBoss(){
   seq={t:0,run(dt){this.t+=dt;animate(b.h,dt,0,{name:this.t>1?'raise':'guard',t:0},false,time);const t=this.t;view(2.5-t,2.6,-10+6-t*.6,0,2.4,-10);
     if(t>3){seq=null;hudMode('battle');$('boss').classList.remove('hide');$('bname').textContent='Captain of the Guard'}}};
 }
-function victory(){
+function victory(){playAssetSfx('complete',.9);playAssetSfx('victory',.8);
   phase='done';hudMode('none');obj('');
   seq={t:0,run(dt){this.t+=dt;animate(hero,dt,0,{name:'raise',t:0},false,time);const p=hero.g.position,a=this.t*.4;
     view(p.x+Math.sin(a)*5,2.6,p.z+Math.cos(a)*5,p.x,1.6,p.z);
@@ -584,7 +587,7 @@ function results(){
   <p>Battle time ${Math.floor(s.time/60)}:${String(Math.floor(s.time%60)).padStart(2,'0')}<br>Best combo ${s.combo}<br>Opponents defeated ${s.kills}<br>Damage taken ${Math.round(s.taken)}<br>Retries ${s.falls}</p>`,
   [['Next chapter',()=>startChapter(7)],['Play again',startOpening],['Main menu',mainMenu]]);
 }
-function defeat(){
+function defeat(){playAssetSfx('fall',.7);
   stats.falls++;phase='dead';hudMode('none');const toBoss=!!boss;
   setTimeout(()=>menu('<h2>Joshua has fallen</h2><p>A gameplay retry, not part of the biblical account.</p>',[['Retry',()=>{if(gameMode==='campaign')startChapter(campaign.id,campaign.stage);else toBoss?startBoss():startBattle();close()}],['Main menu',mainMenu]]),1200);
 }
@@ -607,7 +610,7 @@ function hurtEnemy(e,dmg,knock,stun,kind){
   if(e.boss&&e.state!=='stagger')dmg*=.75; else if(e.state==='stagger')dmg*=1.7;
   if(P.focus>0)dmg*=1.35;
   if(gameMode==='campaign'&&campaign.id===1&&campaign.stage===5&&e.boss&&e.ph===3&&e.state==='stagger')dmg*=1.2;
-  dmg=Math.round(dmg*(.9+R()*.2));e.hp-=dmg;if(gameMode==='training'){trainingHits++;e.hp=Math.max(1,e.hp);}const p=e.h.g.position,hy=p.y+(e.boss?1.8:1.2);
+  dmg=Math.round(dmg*(.9+R()*.2));playAssetSfx('hit',.34,.92+R()*.16);e.hp-=dmg;if(gameMode==='training'){trainingHits++;e.hp=Math.max(1,e.hp);}const p=e.h.g.position,hy=p.y+(e.boss?1.8:1.2);
   burst(p.x,hy,p.z,0xffd070,12,9,1);particle(p.x,hy,p.z,0xfff2c0,e.boss?1.5:1,0,0,0,.14,0);noise(.09,2600,.28);tone(140+R()*40,.09,'square',.12,-60);
   floatText(p.x,hy+.5,p.z,dmg,dmg>=40?'big':'');
   hitStop=Math.max(hitStop,dmg>=40?.11:.055);
@@ -632,12 +635,12 @@ function damagePlayer(e,dmg){
   if(P.act&&P.act.name==='guard'){
     const facing=Math.abs(angDiff(Math.atan2(p.x-P.pos.x,p.z-P.pos.z),P.face))<1.6;
     if(facing){
-      if(P.guardT<.28){P.counterT=1.3;setState(e,'stagger',e.boss?2.4:1.6);e.tell.visible=false;slow=.35;P.cg=Math.min(100,P.cg+18);tone(900,.25,'square',.15,500);burst(P.pos.x,1.5,P.pos.z,0xffffff,16,8);ring(P.pos.x,P.pos.z,0xffffff,4,.4,1.2);cap('Parry! Strike now.',1.2);return}
-      P.st-=dmg*1.4;tone(200,.15,'square',.15);burst(P.pos.x,1.3,P.pos.z,0xcccccc,6,5);
+      if(P.guardT<.28){P.counterT=1.3;setState(e,'stagger',e.boss?2.4:1.6);e.tell.visible=false;slow=.35;P.cg=Math.min(100,P.cg+18);tone(900,.25,'square',.15,500);playAssetSfx('parry',.8);burst(P.pos.x,1.5,P.pos.z,0xffffff,16,8);ring(P.pos.x,P.pos.z,0xffffff,4,.4,1.2);cap('Parry! Strike now.',1.2);return}
+      P.st-=dmg*1.4;tone(200,.15,'square',.15);playAssetSfx('block',.55);burst(P.pos.x,1.3,P.pos.z,0xcccccc,6,5);
       if(P.st>0)return;P.st=0;P.stun=1;cap('Guard broken',1)}
   }
   if(P.shield>0)dmg*=.25;if(P.focus>0)dmg*=.7;
-  P.hp-=dmg;stats.taken+=dmg;P.combo=0;floatText(P.pos.x,2,P.pos.z,dmg,'hurt');shake=.25;flashV=.15;noise(.2,600,.4);burst(P.pos.x,1.2,P.pos.z,0xff6a50,8,5);
+  P.hp-=dmg;playAssetSfx('hit',.42,.88+R()*.22);stats.taken+=dmg;P.combo=0;floatText(P.pos.x,2,P.pos.z,dmg,'hurt');shake=.25;flashV=.15;noise(.2,600,.4);burst(P.pos.x,1.2,P.pos.z,0xff6a50,8,5);
   if(P.hp<=0){P.hp=0;P.act={name:'down',time:0,dur:1};defeat()}
   else if(P.shield<=0){P.act={name:'hurt',time:0,dur:.3};P.inv=.5}
 }
@@ -744,8 +747,8 @@ function press(a){
   if(a==='dodge'){
     if(P.st<22||(P.act&&['dodge','slide','sword','finisher','hurt'].includes(P.act.name)))return;P.st-=22;
     const m=moveVec(),sprint=m.length()>.95;if(m.lengthSq()>.02)P.face=Math.atan2(m.x,m.z);
-    P.act=sprint&&P.sprintT>.4&&P.y===0?{name:'slide',time:0,dur:.6,speed:13}:{name:'dodge',time:0,dur:.5,speed:sprint?14:11};P.inv=.36;noise(.25,1200,.2);return}
-  if(a==='jump'){if(P.y===0&&!busy()){P.vy=10;P.act=null;P.airN=0}return}
+    P.act=sprint&&P.sprintT>.4&&P.y===0?{name:'slide',time:0,dur:.6,speed:13}:{name:'dodge',time:0,dur:.5,speed:sprint?14:11};playAssetSfx(sprint?'slide':'dash',.5);P.inv=.36;noise(.25,1200,.2);return}
+  if(a==='jump'){if(P.y===0&&!busy()){P.vy=10;P.act=null;P.airN=0;playAssetSfx('jump',.48)}return}
   if(a==='light'){
     if(P.act&&(P.act.name==='light'||P.act.name==='air')){P.queued=true;return}
     if(busy())return;
@@ -765,10 +768,10 @@ function press(a){
 function releaseHeavy(){const a=P.act;if(!a||a.name!=='charge')return;const power=Math.min(1,a.time/a.dur);P.act={name:'heavy',time:power>.3?.27:0,dur:.75,power};noise(.2,900,.2)}
 function start(name,dur,reach){aim(reach);P.queued=false;P.act={name,time:0,dur}}
 function startLight(i){const t=aim(5);P.comboI=i;P.queued=false;P.act={name:'light',time:0,dur:[.42,.4,.42,.62,.72][i],idx:i};
-  if(t&&t.h.g.position.distanceTo(P.pos)>1.5+t.r)P.act.lunge=true;noise(.14,3200,.14)}
+  if(t&&t.h.g.position.distanceTo(P.pos)>1.5+t.r)P.act.lunge=true;playAssetSfx('swing',.42,.95+R()*.12);noise(.14,3200,.14)}
 function startAir(i){const t=aim(5);P.airN=i+1;P.queued=false;P.vy=Math.max(P.vy,2.2);P.act={name:'air',time:0,dur:i===2?.5:.34,idx:i};
   if(t&&t.h.g.position.distanceTo(P.pos)>1.5+t.r)P.act.lunge=true;noise(.14,3200,.14)}
-function startDash(counter){const t=aim(10);P.counterT=0;P.queued=false;P.act={name:'dash',time:0,dur:.55,counter,target:t,did:new Set()};P.inv=Math.max(P.inv,.35);noise(.3,1800,.25)}
+function startDash(counter){const t=aim(10);P.counterT=0;P.queued=false;P.act={name:'dash',time:0,dur:.55,counter,target:t,did:new Set()};playAssetSfx('dash',.55);P.inv=Math.max(P.inv,.35);noise(.3,1800,.25)}
 function finisher(e){const p=e.h.g.position;P.face=Math.atan2(p.x-P.pos.x,p.z-P.pos.z);P.act={name:'finisher',time:0,dur:.8,target:e};P.inv=1.2;slow=.9;cap('Finisher',1);tone(70,.8,'sine',.3,-30)}
 function ultimate(){
   P.cg=0;P.act=null;P.inv=4;hitStop=0;hudMode('none');$('boss').classList.add('hide');cap('JERICHO’S THUNDER  (invented combat ability)',3);
