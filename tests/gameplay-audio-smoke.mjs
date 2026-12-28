@@ -50,6 +50,9 @@ try {
   assert.ok(decoded.duration > 0 && decoded.duration < 15, 'SFX should decode to a short playable clip');
 
   await page.locator('#menu .m').first().click();
+  await page.waitForFunction(() => !!window.chapterRoot?.userData?.biblicalModelsPromise, null, { timeout: 15000 });
+  const importedModels = await page.evaluate(() => window.chapterRoot.userData.biblicalModelsPromise);
+  assert.equal(importedModels, 2, 'chapter one should load its two imported biblical GLB models');
   await page.waitForFunction(async () => { const a = await import('./audio.js'); const q = a.getAssetAudioStatus(); return q.loaded === q.total; }, null, { timeout: 30000 });
   await page.waitForFunction(async () => { const a = await import('./audio.js'); return a.getAssetAudioStatus().ambiencePlaying; }, null, { timeout: 15000 });
   const audioStatus = await page.evaluate(async () => {
@@ -79,7 +82,7 @@ try {
   assert.equal(gameplay.phase, 'battle', 'battle mode should start');
   assert.ok(gameplay.y > 0, 'jump input should activate player physics');
   assert.deepEqual(errors.filter(x => !/favicon|WebGL.*software/i.test(x)), [], 'no browser runtime errors');
-  console.log(JSON.stringify({ ok: true, ready, assetChecks: checks, decoded, audioStatus, gameplay, consoleErrors: errors }, null, 2));
+  console.log(JSON.stringify({ ok: true, ready, assetChecks: checks, decoded, audioStatus, importedModels, gameplay, consoleErrors: errors }, null, 2));
 } finally {
   await browser.close();
 }
