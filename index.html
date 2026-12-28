@@ -509,6 +509,18 @@ function updateCampSpeech(){
 }
 function updateAmbientNPCs(dt){
  updateCampSpeech();
+ // Named cast remain on their scripted marks; turn toward nearby visitors only
+ // outside story scenes and combat, so mission choreography stays intact.
+ if(!paused&&!sceneShot&&phase==='battle'&&gameMode==='campaign'&&chapterRoot.visible&&!enemies.some(e=>!e.dead)){
+  for(const h of chapterCast){
+   if(!h.g.visible||!h.g.parent)continue;
+   const p=h.g.getWorldPosition(new THREE.Vector3()),dx=P.pos.x-p.x,dz=P.pos.z-p.z;
+   if(Math.hypot(dx,dz)<4.2){
+    const target=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(target-h.g.rotation.y),Math.cos(target-h.g.rotation.y));
+    h.g.rotation.y+=delta*(1-Math.exp(-dt*2));
+   }
+  }
+ }
  for(const n of ambientNPCs){
   const p=n.h.g.position,dx=P.pos.x-p.x,dz=P.pos.z-p.z,d=Math.hypot(dx,dz);
   if(d<4.2){n.tx=p.x;n.tz=p.z;n.wait=Math.max(n.wait,1.2);n.h.g.rotation.y=Math.atan2(dx,dz);}
