@@ -50,7 +50,7 @@ try {
   assert.ok(decoded.duration > 0 && decoded.duration < 15, 'SFX should decode to a short playable clip');
 
   await page.locator('#menu .m').first().click();
-  await page.waitForTimeout(1200);
+  await page.waitForFunction(async () => { const a = await import('./audio.js'); const q = a.getAssetAudioStatus(); return q.loaded === q.total; }, null, { timeout: 30000 });
   const audioStatus = await page.evaluate(async () => {
     const audio = await import('./audio.js');
     return audio.getAssetAudioStatus();
