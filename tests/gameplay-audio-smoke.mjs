@@ -130,6 +130,33 @@ try {
   assert.ok(chapterWorlds.find(x=>x.id===4)?.loadedPaths.includes('mudbrick-house'), 'Jericho should use the researched mudbrick house');
   assert.ok(chapterWorlds.find(x=>x.id===9)?.loadedPaths.includes('mudbrick-granary'), 'Gibeon should use the researched granary');
   
+  const campaignAudit = await page.evaluate(() => window.__game.getCampaignAudit());
+  assert.equal(campaignAudit.length, 14, 'campaign audit should include all fourteen chapters');
+  const byChapter = Object.fromEntries(campaignAudit.map(c => [c.id, c]));
+  assert.equal(byChapter[6].system, 'legacy', 'Jericho should be checked as its separate legacy sequence');
+  for (const id of [1,2,3,4,5,7,8,9,10,11,12,13,14]) {
+    const c = byChapter[id];
+    assert.ok(c.stages >= 7, 'chapter ' + id + ' should have a substantial authored stage sequence');
+    assert.deepEqual(c.missingDialogue, [], 'chapter ' + id + ' should have story dialogue for every stage');
+  }
+  for (const id of [10,11,12,13,14]) {
+    assert.equal(byChapter[id].dialogueStages, byChapter[id].stages, 'chapter ' + id + ' dialogue should cover every mission stage');
+  }
+  for (const id of [13,14]) {
+    assert.equal(byChapter[id].routeStages, byChapter[id].stages, 'chapter ' + id + ' must have a route for every mission stage');
+    assert.deepEqual(byChapter[id].missingRoute, [], 'chapter ' + id + ' should not contain missing route stages');
+  }
+  for (const id of [10,11,12,13,14]) {
+    const stage = byChapter[id].stages - 1;
+    await page.evaluate(({id,stage}) => window.__game.startChapter(id,stage), {id,stage});
+    const status = await page.evaluate(() => window.__game.campaignStatus);
+    assert.equal(status.id, id, 'final stage should start for chapter ' + id);
+    assert.equal(status.stage, stage, 'final stage index should be valid for chapter ' + id);
+    assert.ok(status.mission, 'final stage should have a mission title for chapter ' + id);
+    await page.waitForTimeout(120);
+  }
+  const campaignStatus = await page.evaluate(() => window.__game.campaignStatus);
+  assert.equal(campaignStatus.id, 14, 'campaign should remain on the final chapter after its final stage check');
   await page.evaluate(() => window.__game.startTraining());
   await page.waitForTimeout(120);
   const importedEnemy = await page.evaluate(() => {
