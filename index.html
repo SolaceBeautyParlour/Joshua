@@ -278,11 +278,12 @@ const terrainTex=canvasTex(512,(x,n)=>{
 const mats={}, mat=c=>mats[c]||(mats[c]=std(c,c===0xd9a520||c===0xffd45a||c===0xb8860b?{metalness:.9,roughness:.3}:{map:weatherTex,roughness:.86}));
 function mesh(geo,color,parent,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat(color));if(geo.type==='CircleGeometry'&&geo.parameters.radius>=100){m.material=std(color,{map:terrainTex,normalMap:null,roughness:1});}m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
 const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d), cyl=(a,b,h,s=10)=>new THREE.CylinderGeometry(a,b,h,s);
-let composer=null,bloom;
+let composer=null,bloom,gradePass=null,gradeChapter=6;
+function applyChapterGrade(id){gradeChapter=id;const palettes={1:[1.03,1,.95],2:[.97,1.03,.96],3:[1.03,.99,.94],4:[.94,.98,1.05],5:[.96,1.02,1.04],6:[1.04,.98,.93],7:[1.01,.99,.95],8:[1.01,1.01,.97],9:[.98,1.02,.97],10:[1.02,.99,.95],11:[1.04,.99,.94],12:[.97,1.01,1.02],13:[.99,1.02,.96],14:[1.03,1,.94]};const p=palettes[id]||[1,1,1];if(gradePass){gradePass.uniforms.gradeTint.value.set(...p);gradePass.uniforms.gradeStrength.value=.28;}}
 function setBloom(on){
   if(on&&!composer){composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}));
-    composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.38,.5,.92);composer.addPass(bloom);composer.addPass(new OutputPass());composer.addPass(new ShaderPass(GFX.GradeShader))}
-  if(!on&&composer){composer.dispose?.();composer=null}
+    composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.38,.5,.92);composer.addPass(bloom);composer.addPass(new OutputPass());gradePass=new ShaderPass(GFX.GradeShader);gradePass.uniforms.gradeTint.value=new THREE.Vector3(1,1,1);composer.addPass(gradePass);applyChapterGrade(gradeChapter)}
+  if(!on&&composer){composer.dispose?.();composer=null;gradePass=null}
 }
 
 /* ---------- world ---------- */
@@ -608,7 +609,7 @@ function resetPlayer(x,z,face){P.pos.set(x,0,z);Object.assign(P,{counterT:0,spri
 
 /* ---------- phases ---------- */
 function startOpening(){
-  setChapterEnvironment(6);
+  applyChapterGrade(6);setChapterEnvironment(6);
   dressJericho();
   restoreJericho();clearRescue();gameMode='story';
   phase='opening';paused=false;clearEnemies();resetWall(false);setSky(1);resetPlayer(0,44,Math.PI/2);
@@ -1964,13 +1965,24 @@ function enrichLandscape(root,id){
 }
 let jerichoDecor=null;
 function dressJericho(){if(jerichoDecor)return;jerichoDecor=new THREE.Group();scene.add(jerichoDecor);jerichoWorld.push(jerichoDecor);for(const o of jerichoWorld)if(o.isInstancedMesh&&o.geometry.type==='ConeGeometry'&&o.count===46)o.visible=false,o.scale.setScalar(0);GFX.dress(jerichoDecor,6);}
+// Non-blocking chapter cards: never capture touch or delay mission controls.
+let chapterCard=null,chapterCardTimer=0;
+function showChapterCard(id){
+ if(!chapterCard){chapterCard=document.createElement('div');chapterCard.id='chapterCard';Object.assign(chapterCard.style,{position:'fixed',top:'12%',left:'0',right:'0',textAlign:'center',color:'#f6dfaa',textShadow:'0 2px 8px #000,0 0 20px #000',pointerEvents:'none',zIndex:'10',opacity:'0',transition:'opacity .45s',letterSpacing:'.12em'});document.body.appendChild(chapterCard);}
+ clearTimeout(chapterCardTimer);chapterCard.replaceChildren();
+ const small=document.createElement('div'),name=document.createElement('div');
+ small.textContent='CHAPTER '+id;small.style.fontSize='clamp(12px,2vw,17px)';
+ name.textContent=chapters[id-1]?.[0]||'';name.style.fontSize='clamp(19px,4vw,34px)';
+ chapterCard.append(small,name);chapterCard.style.opacity='1';
+ chapterCardTimer=setTimeout(()=>{chapterCard.style.opacity='0'},2200);
+}
 function startChapter(id,stage=0){
  setAssetAmbience(({1:'desert',2:'forest',3:'desert',4:'night',5:'river',7:'desert',8:'desert',9:'camp',10:'desert',11:'desert',12:'desert',13:'camp',14:'camp'})[id]||'desert');
  aiClear();
  clearRahab();
  close();routeClear();director=null;sceneShot=null;missionWait=0;if(id===6){close();startOpening();return}if(!chapterThemes[id])return mainMenu();
- buildChapterSet(id);GFX.dress(chapterRoot,id);setChapterEnvironment(id);campaign={id,stage:Math.max(0,Math.min((missions[id]||[]).length-1,Number(stage)||0)),t:0};
- gameMode='campaign';caleb.g.visible=id!==1;phase='battle';seq=null;fading=null;paused=false;big();clearEnemies();procession.visible=false;rahab.g.visible=false;setSky(chapterThemes[id].sky);
+ buildChapterSet(id);GFX.dress(chapterRoot,id);applyChapterGrade(id);setChapterEnvironment(id);campaign={id,stage:Math.max(0,Math.min((missions[id]||[]).length-1,Number(stage)||0)),t:0};
+ showChapterCard(id);gameMode='campaign';caleb.g.visible=id!==1;phase='battle';seq=null;fading=null;paused=false;big();clearEnemies();procession.visible=false;rahab.g.visible=false;setSky(chapterThemes[id].sky);
  stats={time:0,taken:0,combo:0,kills:0,falls:0};P.cg=0;resetPlayer(0,25,Math.PI);caleb.g.position.set(3,0,25);hudMode('battle');
  beginMission(true);
 }
