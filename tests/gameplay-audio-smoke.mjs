@@ -109,6 +109,14 @@ try {
   await page.waitForTimeout(160);
   const attackClip = await page.evaluate(() => window.__game.enemies[0].h.active);
   assert.equal(attackClip, 'attack', 'imported sword attack clip should play on the soldier');
+  await page.evaluate(() => window.__game.enemies[0].h.play('recover'));
+  await page.waitForTimeout(120);
+  const recoveryClip = await page.evaluate(() => window.__game.enemies[0].h.active);
+  assert.equal(recoveryClip, 'recover', 'imported get-up recovery clip should play on the soldier');
+  await page.evaluate(() => window.__game.enemies[0].h.play('run'));
+  await page.waitForTimeout(120);
+  const runClip = await page.evaluate(() => window.__game.enemies[0].h.active);
+  assert.equal(runClip, 'run', 'imported run cycle should play on the soldier');
 
   await page.evaluate(() => {
     window.__game.startBattle('training');
@@ -124,7 +132,7 @@ try {
   assert.ok(gameplay.y > 0, 'jump input should activate player physics');
 
   assert.deepEqual(errors.filter(x => !/favicon|WebGL.*software/i.test(x)), [], 'no browser runtime errors');
-  console.log(JSON.stringify({ ok: true, ready, characterStatus, importedEnemy, attackClip, assetChecks: checks, decoded, audioStatus, fxStatus, importedModels, gameplay, consoleErrors: errors }, null, 2));
+  console.log(JSON.stringify({ ok: true, ready, characterStatus, importedEnemy, attackClip, recoveryClip, runClip, assetChecks: checks, decoded, audioStatus, fxStatus, importedModels, gameplay, consoleErrors: errors }, null, 2));
 } finally {
   await browser.close();
 }
