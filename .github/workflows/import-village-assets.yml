@@ -1,0 +1,40 @@
+name: Import researched village assets
+on:
+  push:
+    paths:
+      - '.github/workflows/import-village-assets.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and validate licensed models
+        run: |
+          set -eu
+          mkdir -p assets/researched-village
+          curl -fL --retry 3 https://grab3d.com/dl/mudbrick-house/mudbrick-house-light.glb -o assets/researched-village/mudbrick-house.glb
+          curl -fL --retry 3 https://grab3d.com/dl/mudbrick-granary/mudbrick-granary-light.glb -o assets/researched-village/mudbrick-granary.glb
+          curl -fL --retry 3 https://www.innerscene.com/api/library/mudbrick-courtyard-house-with-flat-roof-and-ladder-2c7c5713/download -o assets/researched-village/courtyard-house.glb
+          python3 - <<'PY'
+          import pathlib, struct
+          for p in pathlib.Path('assets/researched-village').glob('*.glb'):
+              b=p.read_bytes()
+              assert len(b)>20 and b[:4]==b'glTF' and struct.unpack_from('<I',b,8)[0]==len(b), str(p)
+              print(p, len(b))
+          PY
+          cat > assets/researched-village/SOURCES.md <<'EOF'
+          # Sources
+          - mudbrick-house.glb: https://grab3d.com/models/buildings/mudbrick-house/ — CC0, light version
+          - mudbrick-granary.glb: https://grab3d.com/models/buildings/mudbrick-granary/ — CC0, light version
+          - courtyard-house.glb: https://www.innerscene.com/tools/library/3d-parts/mudbrick-courtyard-house-with-flat-roof-and-ladder-2c7c5713 — CC0
+          These are general ancient Near Eastern / Egyptian-inspired assets, not exact reconstructions of biblical Canaan.
+          EOF
+      - name: Commit assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/researched-village
+          git commit -m "Import researched CC0 village models"
+          git push
