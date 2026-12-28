@@ -1,0 +1,39 @@
+name: Joshua animation 2
+on:
+  push:
+    paths:
+      - '.github/workflows/animation-2.yml'
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and extract
+        run: |
+          set -eu
+          curl -fL --retry 4 'https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/Universal-Animation-Library-2-Standard.zip' -o /tmp/ual2.zip
+          echo '4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68  /tmp/ual2.zip' | sha256sum -c -
+          mkdir -p assets/animations/quaternius
+          python3 - <<'PY'
+          import zipfile,pathlib
+          with zipfile.ZipFile('/tmp/ual2.zip') as z:
+              names=[n for n in z.namelist() if n.endswith('/UAL2_Standard.glb')]
+              assert len(names)==1,names
+              b=z.read(names[0]); assert b[:4]==b'glTF'
+              pathlib.Path('assets/animations/quaternius/UAL2_Standard.glb').write_bytes(b)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/animations
+          git diff --cached --quiet || git commit -m "Add second animation library"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
