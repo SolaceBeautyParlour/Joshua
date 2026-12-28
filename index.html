@@ -154,7 +154,7 @@ import {loadCombatCharacters,createCombatSoldier,animateCombatSoldier,getCombatC
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import * as GFX from './graphics.js';
-import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled,getAssetAudioStatus} from './audio.js';
+import {initAssetAudio,playAssetSfx,playPlayerFootstep,setAssetAmbience,setAssetAudioEnabled,getAssetAudioStatus} from './audio.js';
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -166,7 +166,13 @@ let save=store.get('joshua.save');
 if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
 
-try{await loadHumans()}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
+const loadingPanel=document.getElementById('panel');
+function loadingStatus(message,percent){
+ loadingPanel.innerHTML='<h2>Preparing Joshua…</h2><p id="loadMessage"></p><div style="height:9px;background:#0008;border:1px solid #d4ad64;border-radius:9px;overflow:hidden;margin:14px 0"><i id="loadBar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#b98622,#ffe39a)"></i></div><p id="loadPercent">0%</p>';
+ loadingPanel.querySelector('#loadMessage').textContent=message;loadingPanel.querySelector('#loadBar').style.width=percent+'%';loadingPanel.querySelector('#loadPercent').textContent=Math.round(percent)+'%';
+}
+try{loadingStatus('Starting…',2);await loadHumans(loadingStatus)}
+catch(e){loadingPanel.innerHTML='<h2>Character loading failed</h2><p>'+String(e.message||e).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</p><button class="m" onclick="location.reload()">Retry loading</button><p>Check your connection and retry.</p>';throw e}
 const combatCharacterPromise=loadCombatCharacters();
 window.__characterStatus=getCombatCharacterStatus;
 /* Procedural actors and animation. */
@@ -898,7 +904,7 @@ function updatePlayer(dt){
   }
   if(!P.act&&mag>.08){speed=mag>.95?1:mag*.75;const v=(mag>.95?7.4:5.4*mag)*(P.focus>0?1.3:1);P.pos.addScaledVector(m,v/mag*dt);
     if(!P.lock||mag>.95)P.face+=angDiff(Math.atan2(m.x,m.z),P.face)*Math.min(1,dt*14);else{const p=P.lock.h.g.position;P.face=Math.atan2(p.x-P.pos.x,p.z-P.pos.z)}
-    if(phase==='march')speed=Math.min(speed,.42);if(P.y===0&&stepSoundT<=0){playAssetSfx(phase==='march'?'steps-sand':'steps-stone',.18);stepSoundT=.42/Math.max(.8,mag)}}
+    if(phase==='march')speed=Math.min(speed,.42);if(P.y===0&&stepSoundT<=0){playPlayerFootstep(phase==='march'?'sand':'stone',.16);stepSoundT=.42/Math.max(.8,mag)}}
   if(!(P.act&&P.act.name==='guard'))P.st=Math.min(100,P.st+24*dt);
   if(P.y>0||P.vy>0){P.vy-=26*dt;P.y+=P.vy*dt;if(P.y<=0){P.y=0;P.vy=0;P.airN=0;playAssetSfx('land',.38);if(P.act&&P.act.name==='air')P.act=null;burst(P.pos.x,.1,P.pos.z,0xd8c49a,6,3)}}
   if(gameMode==='campaign'&&campaign.id===4&&(campaign.stage===3||campaign.stage===4)&&!sceneShot){
