@@ -1,0 +1,40 @@
+name: Import environment sky lighting
+on:
+  push:
+    paths:
+      - '.github/workflows/import-sky-lighting.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download CC0 sky maps
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,urllib.request
+          root=pathlib.Path('assets/environment-lighting')
+          root.mkdir(parents=True,exist_ok=True)
+          def get(u):
+              return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'JoshuaAssetImport/1.0'}),timeout=120).read()
+          report=[]
+          for name in ['qwantani_dusk_2_puresky','qwantani_dusk_1_puresky','kloppenheim_05_puresky','kloppenheim_07_puresky','mud_road_puresky','kloppenheim_03_puresky']:
+              try:
+                  data=json.loads(get('https://api.polyhaven.com/files/'+name))
+                  entry=data['hdri']['1k']['hdr']
+                  b=get(entry['url'])
+                  assert b.startswith(b'#?RADIANCE') or b.startswith(b'#?RGBE')
+                  (root/(name+'.hdr')).write_bytes(b)
+                  report.append(name+' downloaded')
+              except Exception as e: report.append(name+' FAILED '+str(e))
+          (root/'SOURCES.txt').write_text('Poly Haven CC0, 1K HDR sky maps. Source pages:\n'+'\n'.join('https://polyhaven.com/a/'+n for n in ['qwantani_dusk_2_puresky','qwantani_dusk_1_puresky','kloppenheim_05_puresky','kloppenheim_07_puresky','mud_road_puresky','kloppenheim_03_puresky'])+'\n'+'\n'.join(report))
+          assert any('downloaded' in s for s in report)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/environment-lighting
+          git commit -m "Import CC0 environment sky lighting"
+          git push
