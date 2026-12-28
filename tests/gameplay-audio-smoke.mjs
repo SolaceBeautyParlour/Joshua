@@ -41,6 +41,15 @@ try {
     'assets/audio/world-sfx/explosions/wall-collapse.ogg',
     'assets/audio/world-sfx/moments/victory.ogg',
     'assets/audio/ambience/desert-wind.ogg',
+    'assets/environment-lighting/kloppenheim_03_puresky.hdr',
+    'assets/environment-lighting/kloppenheim_05_puresky.hdr',
+    'assets/environment-lighting/kloppenheim_07_puresky.hdr',
+    'assets/environment-lighting/mud_road_puresky.hdr',
+    'assets/environment-lighting/qwantani_dusk_1_puresky.hdr',
+    'assets/environment-lighting/qwantani_dusk_2_puresky.hdr',
+    'assets/researched-village/courtyard-house.glb',
+    'assets/researched-village/mudbrick-house.glb',
+    'assets/researched-village/mudbrick-granary.glb',
     'assets/audio/kenney-ui-audio/click1.wav',
     'assets/audio/kenney-ui-audio/rollover1.wav',
     'assets/vfx/kenney-particle-pack/fire_01.png',
@@ -79,6 +88,9 @@ try {
   await page.waitForFunction(() => !!window.chapterRoot?.userData?.biblicalModelsPromise, null, { timeout: 15000 });
   const importedModels = await page.evaluate(() => window.chapterRoot.userData.biblicalModelsPromise);
   assert.equal(importedModels, 2, 'chapter one should load its two imported biblical GLB models');
+  await page.waitForFunction(() => { const s=window.__environmentStatus?.(); return s && !s.pending; }, null, { timeout: 45000 });
+  const initialEnvironment = await page.evaluate(() => window.__environmentStatus());
+  assert.equal(initialEnvironment.loaded, true, 'chapter one should load its HDR environment map');
   await page.waitForFunction(() => { const q = window.__audioStatus?.(); return q && q.loaded + q.errors.length === q.total; }, null, { timeout: 30000 });
   await page.waitForFunction(() => window.__audioStatus?.().ambiencePlaying, null, { timeout: 15000 });
   await page.waitForFunction(() => window.__fxTextures?.fire && window.__fxTextures?.magic && window.__fxTextures?.dirt, null, { timeout: 15000 });
@@ -96,6 +108,28 @@ try {
   assert.equal(uiClick, true, 'menu click sound should be playable');
   assert.equal(uiHover, true, 'menu hover sound should be playable');
 
+  const chapterWorlds = [];
+  for (let id=1; id<=14; id++) {
+    if (id===6) {
+      await page.evaluate(() => window.__game.startOpening());
+      await page.waitForFunction(() => { const s=window.__game.legacyWorldStatus; return s && s.expectedModels>0 && s.loadedModels===s.expectedModels; }, null, { timeout: 45000 });
+      const world = await page.evaluate(() => window.__game.legacyWorldStatus);
+      chapterWorlds.push({ id, ...world });
+    } else {
+      await page.evaluate(id => window.__game.startChapter(id), id);
+      await page.waitForFunction(() => { const s=window.__game.worldStatus; return s && s.expectedModels>0 && s.loadedModels===s.expectedModels; }, null, { timeout: 45000 });
+      const world = await page.evaluate(() => window.__game.worldStatus);
+      assert.equal(world.chapter, id, 'chapter scenery profile should match chapter ' + id);
+      assert.equal(world.loadedModels, world.expectedModels, 'all imported environment models should load in chapter ' + id);
+      chapterWorlds.push({ id, ...world });
+    }
+    await page.waitForFunction(id => { const s=window.__environmentStatus?.(); return s && s.chapter===id && !s.pending; }, id, { timeout: 45000 });
+    const env = await page.evaluate(() => window.__environmentStatus());
+    assert.equal(env.loaded, true, 'chapter ' + id + ' should load its HDR environment');
+  }
+  assert.ok(chapterWorlds.find(x=>x.id===4)?.loadedPaths.includes('mudbrick-house'), 'Jericho should use the researched mudbrick house');
+  assert.ok(chapterWorlds.find(x=>x.id===9)?.loadedPaths.includes('mudbrick-granary'), 'Gibeon should use the researched granary');
+  
   await page.evaluate(() => window.__game.startTraining());
   await page.waitForTimeout(120);
   const importedEnemy = await page.evaluate(() => {
@@ -138,7 +172,7 @@ try {
   assert.ok(gameplay.y > 0, 'jump input should activate player physics');
 
   assert.deepEqual(errors.filter(x => !/favicon|WebGL.*software/i.test(x)), [], 'no browser runtime errors');
-  console.log(JSON.stringify({ ok: true, ready, characterStatus, importedEnemy, attackClip, recoveryClip, runClip, assetChecks: checks, decoded, audioStatus, fxStatus, importedModels, gameplay, consoleErrors: errors }, null, 2));
+  console.log(JSON.stringify({ ok: true, ready, characterStatus, importedEnemy, attackClip, recoveryClip, runClip, assetChecks: checks, decoded, audioStatus, fxStatus, importedModels, initialEnvironment, chapterWorlds, gameplay, consoleErrors: errors }, null, 2));
 } finally {
   await browser.close();
 }
