@@ -1,0 +1,62 @@
+name: Import CC0 game audio
+on:
+  push:
+    paths:
+      - '.github/workflows/import-audio.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and validate CC0 audio packs
+        run: |
+          python3 - <<'PY'
+          import io, zipfile, urllib.request, pathlib, json
+          packs = {
+            'impact-sounds': ('https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip', 'https://kenney.nl/assets/impact-sounds'),
+            'rpg-audio': ('https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip', 'https://kenney.nl/assets/rpg-audio'),
+            'ui-audio': ('https://kenney.nl/media/pages/assets/ui-audio/490d233f68-1677590494/kenney_ui-audio.zip', 'https://kenney.nl/assets/ui-audio'),
+            'music-jingles': ('https://kenney.nl/media/pages/assets/music-jingles/f37e530b9e-1677590399/kenney_music-jingles.zip', 'https://kenney.nl/assets/music-jingles')
+          }
+          base=pathlib.Path('assets/audio')
+          base.mkdir(parents=True,exist_ok=True)
+          summary=[]
+          for slug,(url,page) in packs.items():
+              req=urllib.request.Request(url,headers={'User-Agent':'JoshuaAssetImport/1.0'})
+              data=urllib.request.urlopen(req,timeout=120).read()
+              z=zipfile.ZipFile(io.BytesIO(data))
+              bad=z.testzip()
+              if bad: raise RuntimeError(slug+': corrupt zip member '+bad)
+              names=z.namelist()
+              lic=[n for n in names if pathlib.Path(n).name.lower() in ('license.txt','license')]
+              lic_text=z.read(lic[0]).decode('utf-8','replace') if lic else ''
+              if 'CC0' not in lic_text.upper() and 'CREATIVE COMMONS ZERO' not in lic_text.upper():
+                  raise RuntimeError(slug+': CC0 licence file not verified')
+              out=base/slug
+              out.mkdir(parents=True,exist_ok=True)
+              (out/'LICENSE.txt').write_text(lic_text)
+              copied=[]
+              for n in names:
+                  if not n.lower().endswith(('.ogg','.wav')): continue
+                  raw=z.read(n)
+                  if len(raw)<256: continue
+                  name=pathlib.Path(n).name
+                  (out/name).write_bytes(raw)
+                  copied.append({'file':name,'bytes':len(raw),'source_path':n})
+              if not copied: raise RuntimeError(slug+': no OGG/WAV audio files found')
+              manifest={'name':'Kenney '+slug,'license':'CC0-1.0','source':page,'count':len(copied),'files':copied}
+              (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
+              (out/'SOURCES.txt').write_text('Kenney asset pack: '+page+'\nLicence: CC0 1.0 Universal. Commercial use permitted; attribution not required.\nOriginal archive: '+url+'\n')
+              summary.append({'pack':slug,'files':len(copied),'bytes':sum(x['bytes'] for x in copied)})
+          (base/'IMPORT_REPORT.json').write_text(json.dumps(summary,indent=2))
+          print(json.dumps(summary,indent=2))
+          PY
+      - name: Commit audio assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/audio
+          git commit -m "Import CC0 combat UI and music audio packs"
+          git push
