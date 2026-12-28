@@ -1,0 +1,40 @@
+name: Import researched pottery
+on:
+  push:
+    paths:
+      - '.github/workflows/import-pottery.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download CC0 pottery
+        run: |
+          set -eu
+          mkdir -p assets/researched-pottery
+          python3 - <<'PY'
+          import json, urllib.request, pathlib
+          name='planter_pot_clay'
+          def get(url):
+              return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'JoshuaAssetImport/1.0'}),timeout=120)
+          data=json.load(get('https://api.polyhaven.com/files/'+name))
+          gltf=data['gltf']['1k']['gltf']
+          root=pathlib.Path('assets/researched-pottery')/name
+          root.mkdir(parents=True,exist_ok=True)
+          def save(entry):
+              p=root/entry['url'].split('/')[-1]
+              p.write_bytes(get(entry['url']).read())
+          save(gltf)
+          for entry in gltf.get('include',{}).values():
+              save(entry)
+          (root/'SOURCE.txt').write_text('https://polyhaven.com/a/planter_pot_clay\nCC0; 1K glTF with textures.\n')
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/researched-pottery
+          git commit -m "Import CC0 clay pottery model"
+          git push
