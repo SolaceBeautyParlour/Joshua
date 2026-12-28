@@ -29,7 +29,29 @@ let template = null;
 let rangerTemplate = null;
 let clips = {};
 let loading = null;
-let status = { ready:false, modelLoaded:false, outfitMeshes:0, clips:[], filteredTracks:0, recoveryPelvisTranslation:false, error:null };
+let status = { ready:false, modelLoaded:false, outfitMeshes:0, clips:[], filteredTracks:0, recoveryPelvisTranslation:false, skinnedCullMeshes:0, error:null };
+let baseCullSphere=null,rangerCullSphere=null;
+function makeActorCullSphere(root){
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root);
+ if(bounds.isEmpty())return null;
+ const sphere=bounds.getBoundingSphere(new THREE.Sphere());
+ sphere.radius=Math.max(2.4,sphere.radius*1.5+.2);
+ return sphere.applyMatrix4(new THREE.Matrix4().copy(root.matrixWorld).invert());
+}
+function applyActorCullSphere(root,sphere){
+ if(!sphere)return 0;
+ root.updateMatrixWorld(true);let count=0;
+ const inverse=new THREE.Matrix4();
+ root.traverse(node=>{
+  if(!node.isSkinnedMesh)return;
+  node.updateWorldMatrix(true,false);
+  inverse.copy(node.matrixWorld).invert().multiply(root.matrixWorld);
+  node.boundingSphere=sphere.clone().applyMatrix4(inverse);
+  node.frustumCulled=true;count++;
+ });
+ return count;
+}
 
 const load = url => loader.loadAsync(url);
 function targetName(trackName) {
@@ -86,6 +108,8 @@ export async function loadCombatCharacters() {
           node.frustumCulled = false;
         }
       });
+      baseCullSphere=makeActorCullSphere(root);
+      const baseCullMeshes=applyActorCullSphere(root,baseCullSphere);
       const loaded = {};
       const names = Object.keys(CLIP_FILES);
       for (let i=0;i<names.length;i++) {
@@ -104,11 +128,13 @@ export async function loadCombatCharacters() {
         if(rm&&parts.length) {
           for(const m of parts){rr.attach(m);m.bind(rm.skeleton,rm.bindMatrix);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;}
           rr.traverse(n=>{if(n.isSkinnedMesh){n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;}});
+          rangerCullSphere=makeActorCullSphere(rr);
+          applyActorCullSphere(rr,rangerCullSphere);
           rangerTemplate=rr;
         }
       } catch(e){console.warn('[Joshua] Ranger outfit unavailable; using base outfit.',e);}
       clips = loaded;
-      status = { ready:true, modelLoaded:true, outfitMeshes:outfitMeshes.length, clips:Object.keys(clips), filteredTracks:status.filteredTracks, recoveryPelvisTranslation:status.recoveryPelvisTranslation, error:null };
+      status = { ready:true, modelLoaded:true, outfitMeshes:outfitMeshes.length, clips:Object.keys(clips), filteredTracks:status.filteredTracks, recoveryPelvisTranslation:status.recoveryPelvisTranslation, skinnedCullMeshes:baseCullMeshes, error:null };
       return true;
     } catch (error) {
       status = { ...status, ready:false, error:String(error?.message || error) };
@@ -157,10 +183,12 @@ export function addWeapons(root, right='hand_r', left='hand_l') {
 
 export function createCombatSoldier(variant='peasant') {
   if (!template) return null;
-  const model = cloneSkeleton(variant==='ranger'&&rangerTemplate?rangerTemplate:template);
+  const ranger=variant==='ranger'&&rangerTemplate;
+  const model = cloneSkeleton(ranger?rangerTemplate:template);
   const group = new THREE.Group();
   group.add(model);
   group.scale.setScalar(.98);
+  applyActorCullSphere(model,ranger?rangerCullSphere:baseCullSphere);
   addWeapons(model);
   const mixer = new THREE.AnimationMixer(model);
   const actions = Object.fromEntries(Object.entries(clips).map(([name,clip]) => [name,mixer.clipAction(clip)]));

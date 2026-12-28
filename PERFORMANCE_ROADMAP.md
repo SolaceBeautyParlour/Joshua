@@ -1,6 +1,6 @@
 # Joshua — Performance and Production Roadmap
 
-Updated for rendering optimization commit 4898bca, mobile-test commit 8aa57f, and chapter cleanup commit 55bb465.
+Updated for rendering optimization commit 4898bca, mobile-test commit 8aa57f, chapter cleanup commit 55bb465, and the current LOD/chunking/binary-payload pass.
 
 ## Current optimization pass
 
@@ -15,6 +15,10 @@ Implemented in this pass:
 - Chapter transitions release uniquely owned chapter geometry and evict imported landmark GLBs only after all active roots release them.
 - Stale asynchronous chapter loads are invalidated when a chapter is cleared; chapter-scoped scenery animation callbacks are removed instead of accumulating.
 - Regression coverage reloads the same chapter twice and checks that callback count, cached model count, and geometry count remain bounded.
+- Procedural environment batches are grouped into spatial chunks with their own bounding spheres, allowing renderer frustum culling to reject unseen scenery regions.
+- Ambient NPC and enemy skeletal pose updates use distance tiers; close actors remain full-rate while remote actors update at lower visual frequencies. Movement, AI, collisions, hit detection and mission logic remain full-rate.
+- Imported skinned soldiers receive conservative animated-character bounds and can be frustum-culled rather than forcing every outfit mesh to render.
+- Character vertex data is delivered as a raw binary file beside compact JSON metadata, avoiding Base64 expansion and JavaScript Base64 decoding on startup.
 
 Not yet claimed complete: measured player-device FPS improvement, visual review of every scene, full LOD asset variants, compressed texture delivery, and campaign-wide memory profiling.
 
@@ -23,7 +27,7 @@ Not yet claimed complete: measured player-device FPS improvement, visual review 
 1. Establish repeatable desktop, midrange mobile, and budget mobile benchmarks.
 2. Audit draw calls, triangle counts, texture memory, shader compilation, and CPU frame time.
 3. Finish distance-based LOD for characters, props, and landmarks where alternate meshes are available.
-4. Add safe distance/visibility culling for non-interactive scenery and off-screen ambient actors.
+4. Extend spatial chunking and distance/visibility culling to all remaining non-interactive scenery and off-screen ambient actors.
 5. Improve chapter streaming and dispose assets only after confirming they are not shared by caches.
 6. Add compressed texture delivery (KTX2/Basis where supported) with fallbacks.
 7. Tune post-processing, shadow distance, reflection cadence, and particle budgets by quality tier.

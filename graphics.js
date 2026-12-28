@@ -131,15 +131,43 @@ function materials(){if(M)return M;const t=textures(),std=o=>new THREE.MeshStand
 }
 
 /* ---------- batching: one mesh per material ---------- */
-function Batch(){const by=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
-  return {
-    add(geo,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1,ry=0,rx=0,rz=0,parent){
-      let g=geo.index?geo.toNonIndexed():geo.clone();
-      m4.compose(new V3(x,y,z),q.setFromEuler(e.set(rx,ry,rz,'YXZ')),new V3(sx,sy,sz));g.applyMatrix4(m4);if(parent)g.applyMatrix4(parent);
-      if(!by.has(mat))by.set(mat,[]);by.get(mat).push(g)},
-    flush(root,{cast=worldQuality==='high',receive=true}={}){for(const [mat,list] of by){const mesh=new THREE.Mesh(mergeGeometries(list),mat);
-      mesh.castShadow=cast&&!mat.transparent;mesh.receiveShadow=receive&&!mat.transparent;mesh.userData.gfx=true;mesh.userData.staticWorldMesh=true;mesh.userData.ownedGeometry=true;root.add(mesh);list.forEach(g=>g.dispose())}by.clear()}
-  }}
+function Batch(){
+ const by=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
+ const chunkSize=worldQuality==='high'?64:worldQuality==='medium'?80:112;
+ return {
+  add(geo,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1,ry=0,rx=0,rz=0,parent){
+   let g=geo.index?geo.toNonIndexed():geo.clone();
+   m4.compose(new V3(x,y,z),q.setFromEuler(e.set(rx,ry,rz,'YXZ')),new V3(sx,sy,sz));
+   g.applyMatrix4(m4);
+   if(parent)g.applyMatrix4(parent);
+   if(!geo.boundingSphere)geo.computeBoundingSphere();
+   const worldBound=geo.boundingSphere.clone().applyMatrix4(m4);
+   if(parent)worldBound.applyMatrix4(parent);
+   const cx=Math.floor((worldBound.center.x+chunkSize*.5)/chunkSize);
+   const cz=Math.floor((worldBound.center.z+chunkSize*.5)/chunkSize);
+   const key=cx+','+cz;
+   if(!by.has(mat))by.set(mat,new Map());
+   const chunks=by.get(mat);if(!chunks.has(key))chunks.set(key,[]);
+   chunks.get(key).push(g);
+  },
+  flush(root,{cast=worldQuality==='high',receive=true}={}){
+   let meshCount=0;const chunkKeys=new Set();
+   for(const [mat,chunks] of by)for(const [key,list] of chunks){
+    const merged=mergeGeometries(list,false);
+    list.forEach(g=>g.dispose());
+    if(!merged)continue;
+    merged.computeBoundingSphere();
+    const mesh=new THREE.Mesh(merged,mat);
+    mesh.castShadow=cast&&!mat.transparent;mesh.receiveShadow=receive&&!mat.transparent;
+    mesh.frustumCulled=true;mesh.userData.gfx=true;mesh.userData.staticWorldMesh=true;
+    mesh.userData.ownedGeometry=true;mesh.userData.spatialChunk=key;root.add(mesh);
+    meshCount++;chunkKeys.add(key);
+   }
+   by.clear();
+   root.userData.staticBatchMeshes=(root.userData.staticBatchMeshes||0)+meshCount;
+   root.userData.staticBatchChunks=(root.userData.staticBatchChunks||0)+chunkKeys.size;
+  }
+ }}
 
 /* ---------- shared shapes ---------- */
 let G;
@@ -391,7 +419,10 @@ export function releaseChapterAssets(root){
   if(entry.scene){disposeAssetScene(entry.scene);entry.scene=null;}
  }
 }
-export function getGraphicsRuntimeStatus(){return {sceneryAnimators:movers.length,cachedModels:biblicalCache.size,cachedModelRoots:[...biblicalCache.values()].reduce((n,e)=>n+e.roots.size,0)};}
+export function getGraphicsRuntimeStatus(){
+ const roots=[...staticRoots].filter(root=>root?.parent);
+ return {sceneryAnimators:movers.length,cachedModels:biblicalCache.size,cachedModelRoots:[...biblicalCache.values()].reduce((n,e)=>n+e.roots.size,0),spatialBatchMeshes:roots.reduce((n,r)=>n+(r.userData.staticBatchMeshes||0),0),spatialBatchChunks:roots.reduce((n,r)=>n+(r.userData.staticBatchChunks||0),0)};
+}
 function loadBiblicalSet(root,id){
   staticRoots.add(root);
   if(root.userData.biblicalModelsPromise)return root.userData.biblicalModelsPromise;
@@ -467,6 +498,7 @@ export function getWorldStatus(root){
   const group=root?.userData?.biblicalModelGroup,id=root?.userData?.worldId,profile=WORLD_PROFILES[id];
   return {chapter:id??null,profile:profile?.name||'Unknown landscape',quality:worldQuality,
     expectedModels:group?.userData?.expectedCount||0,loadedModels:group?.userData?.loadedCount||0,
+    batchMeshes:root?.userData?.staticBatchMeshes||0,batchChunks:root?.userData?.staticBatchChunks||0,
     loadedPaths:group?.userData?.loadedPaths||[]};
 }
 // Sparse world-space motes add depth without screen-space overdraw or collision.

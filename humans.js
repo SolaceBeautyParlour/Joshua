@@ -7,16 +7,22 @@ export async function loadHumans(onProgress=()=>{}){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
  try{
   onProgress('Downloading character data…',8);
-  const r=await fetch('./chars.json',{signal:controller.signal,cache:'force-cache'});
-  if(!r.ok)throw new Error('Character data request failed (HTTP '+r.status+')');
-  const total=Number(r.headers.get('content-length'))||0,reader=r.body?.getReader();let raw='';
-  if(reader){const chunks=[];let n=0;while(true){const q=await reader.read();if(q.done)break;chunks.push(q.value);n+=q.value.length;onProgress('Downloading character data…',total?Math.min(55,8+n/total*47):25)}
-   const bytes=new Uint8Array(n);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.length}raw=new TextDecoder().decode(bytes);
-  }else raw=await r.text();
-  onProgress('Preparing character models…',62);DATA=JSON.parse(raw);
-  const t=atob(DATA.bin),u=new Uint8Array(t.length);
-  for(let i=0;i<t.length;i++){u[i]=t.charCodeAt(i);if(i%250000===0)onProgress('Preparing character models…',62+i/t.length*30)}
-  BIN=u.buffer;delete DATA.bin;onProgress('Character models ready',100);
+  const [metadataResponse,binaryResponse]=await Promise.all([
+   fetch('./chars.json',{signal:controller.signal,cache:'force-cache'}),
+   fetch('./chars.bin',{signal:controller.signal,cache:'force-cache'})
+  ]);
+  if(!metadataResponse.ok)throw new Error('Character metadata request failed (HTTP '+metadataResponse.status+')');
+  onProgress('Preparing character models…',62);
+  DATA=await metadataResponse.json();
+  if(binaryResponse.ok)BIN=await binaryResponse.arrayBuffer();
+  else if(typeof DATA.bin==='string'){
+   // Backward compatibility if an older cached metadata file is paired with the new client.
+   const encoded=atob(DATA.bin),bytes=new Uint8Array(encoded.length);
+   for(let i=0;i<encoded.length;i++)bytes[i]=encoded.charCodeAt(i);
+   BIN=bytes.buffer;delete DATA.bin;
+  }else throw new Error('Character vertex data request failed (HTTP '+binaryResponse.status+')');
+  if(!BIN||!BIN.byteLength||!DATA?.bones||!DATA?.variants)throw new Error('Character data package is incomplete');
+  onProgress('Character models ready',100);
  }catch(e){DATA=null;BIN=null;if(e?.name==='AbortError')throw new Error('Character download timed out. Check your connection and retry.');throw e}
  finally{clearTimeout(timeout)}
 }

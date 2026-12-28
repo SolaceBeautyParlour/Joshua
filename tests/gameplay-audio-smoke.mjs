@@ -33,6 +33,7 @@ try {
   const characterStatus = await page.evaluate(() => window.__characterStatus());
   assert.equal(characterStatus.ready, true, 'Imported character library should load: ' + (characterStatus.error || 'unknown loader failure'));
   assert.equal(characterStatus.modelLoaded, true, 'Quaternius base model should load');
+  assert.ok(characterStatus.skinnedCullMeshes>=4,'imported skinned meshes should receive conservative frustum bounds');
   assert.equal(characterStatus.recoveryPelvisTranslation, true, 'get-up animation should retain its pelvis translation track');
   assert.ok(characterStatus.outfitMeshes >= 6, 'all peasant outfit mesh parts should be attached to the shared rig');
   for (const clip of ['idle','walk','run','attack','block','dodge','death','recover','hurt','talk']) {
@@ -80,6 +81,8 @@ try {
     'assets/vfx/kenney-particle-pack/fire_01.png',
     'assets/vfx/kenney-particle-pack/magic_01.png',
     'assets/vfx/kenney-particle-pack/dirt_01.png',
+    'chars.json',
+    'chars.bin',
     'assets/characters/quaternius/characters/man.glb',
     'assets/characters/quaternius/wear/man/peasant.glb',
     'assets/characters/quaternius/wear/man/ranger.glb',
@@ -101,6 +104,9 @@ try {
     assert.equal(c.status, 200, c.path + ' must be served');
     assert.ok(c.bytes > 1000, c.path + ' must not be empty');
   }
+  const characterPayload=checks.filter(c=>c.path==='chars.json'||c.path==='chars.bin');
+  assert.equal(characterPayload.length,2,'character metadata and binary data should both be served');
+  assert.ok(characterPayload.find(c=>c.path==='chars.bin').bytes>100000,'raw character vertex data should be present');
   const decoded = await page.evaluate(async path => {
     const ctx = new AudioContext();
     const res = await fetch(path);
@@ -117,6 +123,8 @@ try {
   const dressing = await page.evaluate(() => { const g=window.chapterRoot.userData.biblicalModelGroup; return {expected:g.userData.expectedCount, paths:g.userData.loadedPaths}; });
   assert.equal(importedModels, dressing.expected, 'all chapter one dressing must load');
   assert.ok(dressing.paths.includes('clay-jar'), 'chapter one should include the imported jar');
+  assert.ok((chapterWorlds.find(x=>x.id===1)?.batchChunks||0)>1,'procedural scenery should be split into spatial chunks for frustum culling');
+  assert.ok((chapterWorlds.find(x=>x.id===1)?.batchMeshes||0)>1,'spatial chunks should produce independently cullable render meshes');
   await page.waitForFunction(() => { const s=window.__environmentStatus?.(); return s && !s.pending; }, null, { timeout: 45000 });
   const initialEnvironment = await page.evaluate(() => window.__environmentStatus());
   assert.equal(initialEnvironment.loaded, true, 'chapter one should load its HDR environment map');
@@ -215,12 +223,14 @@ try {
   await page.evaluate(() => window.__game.startTraining());
   await page.waitForTimeout(120);
   const importedEnemy = await page.evaluate(() => {
-    const h = window.__game.enemies[0]?.h;
-    return { imported:!!h?.imported, active:h?.active, bones:!!(h?.model?.getObjectByName('pelvis')||h?.model?.getObjectByName('hips')), actions:Object.keys(h?.actions||{}) };
+    const h = window.__game.enemies[0]?.h,skinMeshes=[];
+    h?.model?.traverse(n=>{if(n.isSkinnedMesh)skinMeshes.push({culled:n.frustumCulled,bounds:!!n.boundingSphere,radius:n.boundingSphere?.radius||0});});
+    return { imported:!!h?.imported, active:h?.active, bones:!!(h?.model?.getObjectByName('pelvis')||h?.model?.getObjectByName('hips')), actions:Object.keys(h?.actions||{}), skinMeshes };
   });
   assert.equal(importedEnemy.imported, true, 'training enemy should use the imported animated character');
   assert.equal(importedEnemy.bones, true, 'imported soldier should expose its compatible skeleton');
   assert.equal(importedEnemy.actions.length, 10, 'all ten selected combat animation actions should be available');
+  assert.ok(importedEnemy.skinMeshes.length>=4 && importedEnemy.skinMeshes.every(m=>m.culled&&m.bounds&&m.radius>=2.4),'cloned imported soldier meshes should use conservative frustum bounds');
   const attackClip = await page.evaluate(() => {
     const h = window.__game.enemies[0].h;
     window.__game.animateEnemyModel(h,.016,0,{name:'strike'},false);
@@ -281,6 +291,10 @@ try {
   const ambientNPCs = await page.evaluate(() => window.__ambientNPCStatus());
   assert.ok(ambientNPCs.length >= 18, 'Ebal camp should register its ambient civilians');
   assert.ok(ambientNPCs.some((p,i) => Math.hypot(p.x-ambientNPCs[0].x,p.z-ambientNPCs[0].z)>.15), 'ambient NPCs should spread and move around their camp positions');
+  const lodStatus=await page.evaluate(()=>window.__lodStatus());
+  assert.equal(lodStatus.ambient.total,ambientNPCs.length,'every camp civilian should be assigned a distance-based animation tier');
+  assert.ok(lodStatus.ambient.medium+lodStatus.ambient.far>0,'distant camp civilians should use reduced animation update rates');
+  assert.ok(lodStatus.ambient.skipped>0,'distant civilian skeletal updates should be skipped between LOD ticks');
 
   const gameplay = await page.evaluate(() => {
     window.__game.startBattle('training');

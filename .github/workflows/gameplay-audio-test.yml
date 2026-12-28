@@ -10,6 +10,7 @@ on:
       - 'assets/characters/quaternius/**'
       - 'assets/final-animations/GLB/**'
       - 'chars.json'
+      - 'chars.bin'
       - 'graphics.js'
       - 'audio.js'
       - 'assets/audio/**'
