@@ -146,6 +146,12 @@ try {
     assert.equal(byChapter[id].routeStages, byChapter[id].stages, 'chapter ' + id + ' must have a route for every mission stage');
     assert.deepEqual(byChapter[id].missingRoute, [], 'chapter ' + id + ' should not contain missing route stages');
   }
+  for (const id of [9,13,14]) {
+    const stage = byChapter[id].stages - 1;
+    await page.evaluate(({id,stage}) => window.__game.startChapter(id,stage), {id,stage});
+    const routeCount = await page.evaluate(() => window.__game.beginCurrentRoute());
+    assert.ok(routeCount > 0, 'final stage route should be available for chapter ' + id);
+  }
   for (const id of [10,11,12,13,14]) {
     const stage = byChapter[id].stages - 1;
     await page.evaluate(({id,stage}) => window.__game.startChapter(id,stage), {id,stage});
