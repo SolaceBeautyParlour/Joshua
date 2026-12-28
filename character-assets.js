@@ -26,6 +26,7 @@ const ANIMATED_BONES = new Set([
   'thigh_l','calf_l','foot_l','thigh_r','calf_r','foot_r'
 ]);
 let template = null;
+let rangerTemplate = null;
 let clips = {};
 let loading = null;
 let status = { ready:false, modelLoaded:false, outfitMeshes:0, clips:[], filteredTracks:0, recoveryPelvisTranslation:false, error:null };
@@ -94,6 +95,18 @@ export async function loadCombatCharacters() {
         loaded[alias] = trimClip(clip, alias, root);
       }
       template = root;
+      // Optional alternate outfit: failure must not block the base character.
+      try {
+        const [rangerBase,rangerWear] = await Promise.all([load(MODEL),load('assets/characters/quaternius/wear/man/ranger.glb')]);
+        const rr=rangerBase.scene; rr.updateMatrixWorld(true); rangerWear.scene.updateMatrixWorld(true);
+        let rm=null; rr.traverse(n=>{if(!rm&&n.isSkinnedMesh)rm=n;});
+        const parts=[]; rangerWear.scene.traverse(n=>{if(n.isSkinnedMesh)parts.push(n);});
+        if(rm&&parts.length) {
+          for(const m of parts){rr.attach(m);m.bind(rm.skeleton,rm.bindMatrix);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;}
+          rr.traverse(n=>{if(n.isSkinnedMesh){n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;}});
+          rangerTemplate=rr;
+        }
+      } catch(e){console.warn('[Joshua] Ranger outfit unavailable; using base outfit.',e);}
       clips = loaded;
       status = { ready:true, modelLoaded:true, outfitMeshes:outfitMeshes.length, clips:Object.keys(clips), filteredTracks:status.filteredTracks, recoveryPelvisTranslation:status.recoveryPelvisTranslation, error:null };
       return true;
@@ -142,9 +155,9 @@ function addWeapons(root) {
   }
 }
 
-export function createCombatSoldier() {
+export function createCombatSoldier(variant='peasant') {
   if (!template) return null;
-  const model = cloneSkeleton(template);
+  const model = cloneSkeleton(variant==='ranger'&&rangerTemplate?rangerTemplate:template);
   const group = new THREE.Group();
   group.add(model);
   group.scale.setScalar(.98);
