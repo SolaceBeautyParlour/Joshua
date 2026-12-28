@@ -14,8 +14,9 @@ try {
   const response = await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   assert.equal(response?.status(), 200, 'game page must load');
   await page.waitForFunction(() => !!window.__game, null, { timeout: 90000 });
-  await page.waitForFunction(() => window.__characterStatus?.().ready === true, null, { timeout: 90000 });
+  await page.waitForFunction(() => { const s=window.__characterStatus?.(); return !!s && (s.ready || s.error); }, null, { timeout: 60000 });
   const characterStatus = await page.evaluate(() => window.__characterStatus());
+  assert.equal(characterStatus.ready, true, 'Imported character library should load: ' + (characterStatus.error || 'unknown loader failure'));
   assert.equal(characterStatus.modelLoaded, true, 'Quaternius base model should load');
   assert.equal(characterStatus.outfitMeshes, 6, 'all peasant outfit meshes should be attached to the shared rig');
   for (const clip of ['idle','walk','run','attack','block','dodge','death','hurt','talk']) {
