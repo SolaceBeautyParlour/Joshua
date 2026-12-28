@@ -81,3 +81,20 @@ This is a source/repository and CI audit, not a claim of full campaign playtesti
 ## Stage 3 implementation update — 28 December 2026
 
 The environment integration now has fourteen chapter-specific landscape profiles, biome-specific ridge palettes and edge vegetation, and no generic pyramid backdrop. High quality loads the researched mudbrick/courtyard models in the Jericho and Gibeon settlement chapters. Six chapter-mapped HDR skies are lazy-loaded for High quality; Medium/Low and battery-saver use the procedural environment. The chapter teardown now resets the cached imported-model promise so later chapters do not silently skip their model loads. See `ENVIRONMENT_WORLD_BUILDING.md` for the chapter map, model choices and mobile policy. Full chapter-by-chapter browser verification is now included in the gameplay smoke test; physical-device testing remains outstanding.
+
+
+## Stage 4 — Campaign content expansion — 28 December 2026
+
+The shorter campaign arcs have been expanded and all chapter mission sequences now have authored dialogue coverage. Chapters 10–12 each have eight stages, Chapter 13 has seven land-allotment stages, and Chapter 14 has seven covenant/conclusion stages. The extra inserted beats in Chapters 8 and 9 now have matching dialogue, correcting their previous off-by-one scene mapping. The Shiloh and Shechem routes now have a waypoint definition for every stage; previously the final Shechem mission could request a missing route.
+
+Chapter 6 remains the separate legacy Jericho experience (seven-day march, wall collapse and city battle) and is not counted as a mission array in the newer campaign director.
+
+A campaign audit hook and browser checks now verify:
+- all fourteen chapter entries exist;
+- every newer-campaign mission has dialogue coverage;
+- Chapters 10–14 have complete dialogue arrays;
+- Chapters 13–14 have route data for every mission stage;
+- the final mission stage of Chapters 10–14 can be started without an immediate runtime error;
+- the previous environment, imported character, audio, VFX and training checks still run.
+
+This is content/structure and stage-entry verification, not a full manual playthrough of every waypoint, combat encounter, save/reload, or ending. The final GitHub Actions result and published Pages build must pass before calling the stage deployed. Physical Android performance and touch testing remain outstanding.
