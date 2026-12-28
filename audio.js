@@ -7,6 +7,7 @@ const CLIPS = {
   'parry': 'combat/parry.ogg',
   'block': 'combat/shield-block.ogg',
   'fall': 'combat/body-fall.ogg',
+  'game-over': 'moments/game-over.ogg',
   'jump': 'movement/jump.ogg',
   'land': 'movement/land.ogg',
   'dash': 'movement/dash.ogg',
@@ -21,11 +22,11 @@ const CLIPS = {
   'quest': 'moments/quest-complete.ogg',
 };
 const AMBIENCE = {
-  'desert': '../ambience/desert-wind.ogg',
-  'camp': '../ambience/campfire.ogg',
-  'forest': '../ambience/forest.ogg',
-  'river': '../ambience/river.ogg',
-  'night': '../ambience/night.ogg'
+  'desert': 'desert-wind.ogg',
+  'camp': 'campfire.ogg',
+  'forest': 'forest.ogg',
+  'river': 'river.ogg',
+  'night': 'night.ogg'
 };
 let context = null, master = null, ambienceGain = null, ambienceSource = null;
 let enabled = true, wantedAmbience = null, loading = null;
@@ -42,7 +43,7 @@ export function initAssetAudio(ctx) {
   context = ctx;
   if (!master) {
     master = context.createGain();
-    master.gain.value = .82;
+    master.gain.value = enabled ? .82 : 0;
     master.connect(context.destination);
     ambienceGain = context.createGain();
     ambienceGain.gain.value = .16;
@@ -89,7 +90,7 @@ async function startAmbience() {
   stopAmbience();
   const name = wantedAmbience;
   try {
-    const buffer = await decode('./assets/audio/ambience/' + name + '.ogg');
+    const buffer = await decode('./assets/audio/ambience/' + AMBIENCE[name]);
     if (!enabled || wantedAmbience !== name || context.state !== 'running') return;
     const source = context.createBufferSource();
     source.buffer = buffer; source.loop = true; source.datasetName = name;
