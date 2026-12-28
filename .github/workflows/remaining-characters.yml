@@ -26,14 +26,24 @@ jobs:
           root=pathlib.Path('assets/characters/quaternius-extras'); root.mkdir(parents=True,exist_ok=True)
           selected=[]
           for prefix in prefixes:
-              paths=[x['path'] for x in tree['tree'] if x['path'].startswith(prefix) and x['path'].lower().endswith('.glb')]
+              paths=[x['path'] for x in tree['tree'] if x['path'].startswith(prefix) and x['path'].lower().endswith(('.glb','.gltf'))]
               print(prefix,'available',len(paths),flush=True)
               # Prefer full character models; keep a bounded collection.
-              selected.extend(sorted(paths)[:12])
+              selected.extend(sorted(paths)[:4])
           manifest=[]
           for p in selected:
               b=get('https://raw.githubusercontent.com/'+repo+'/main/'+urllib.parse.quote(p))
-              if b[:4]!=b'glTF' or struct.unpack_from('<I',b,8)[0]!=len(b): raise ValueError('Invalid '+p)
+              if p.lower().endswith('.glb'):
+                  if b[:4]!=b'glTF' or struct.unpack_from('<I',b,8)[0]!=len(b): raise ValueError('Invalid '+p)
+              else:
+                  doc=json.loads(b)
+                  for obj in doc.get('buffers',[])+doc.get('images',[]):
+                      uri=obj.get('uri','')
+                      if not uri or uri.startswith('data:'): continue
+                      target=pathlib.PurePosixPath(p).parent / urllib.parse.unquote(uri)
+                      if '..' in target.parts: raise ValueError('Unsafe resource path')
+                      data=get('https://raw.githubusercontent.com/'+repo+'/main/'+urllib.parse.quote(str(target)))
+                      out=root/str(target); out.parent.mkdir(parents=True,exist_ok=True); out.write_bytes(data)
               dest=root/p; dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(b)
               manifest.append(p); print('VERIFIED',p,len(b),flush=True)
           (root/'SOURCE.txt').write_text('Source: https://github.com/'+repo+'\nQuaternius assets, CC0 as stated by source.\nSelected source paths:\n'+'\n'.join(manifest)+'\nRequires visual and rig compatibility review.\n')
