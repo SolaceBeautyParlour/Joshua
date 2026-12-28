@@ -172,7 +172,7 @@ const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 /* ---------- settings and save ---------- */
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 const mobileDevice=matchMedia('(pointer: coarse)').matches;
-const cfg=Object.assign({quality:mobileDevice?'medium':'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true,cinematicRain:false},store.get('joshua.cfg'));
+const cfg=Object.assign({quality:mobileDevice?'medium':'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true,cinematicRain:false,bloom:false},store.get('joshua.cfg'));
 let save=store.get('joshua.save');
 if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
@@ -204,9 +204,9 @@ scene.background=new THREE.Color(0x9fc4e8); scene.fog=new THREE.Fog(0xd9c6a0,60,
 const hemi=new THREE.HemisphereLight(0xcfe3ff,0x8a6a40,1.3); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe2b0,2); sun.position.set(25,45,20); scene.add(sun,sun.target);
 sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,far:130}); sun.shadow.bias=-.0003; sun.shadow.normalBias=.035; sun.shadow.camera.updateProjectionMatrix();
-let resScale=1;
+let resScale=1,lastShadow=null;
 function resize(){
-  const q={low:1,medium:1.35,high:1.7}[cfg.quality];
+  const q={low:0.85,medium:1,high:1.25}[cfg.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,q)*(cfg.dynres?resScale:1));
   const w=Math.max(1,document.documentElement.clientWidth||innerWidth),h=Math.max(1,document.documentElement.clientHeight||window.innerHeight);
   renderer.setSize(w,h,false);
@@ -218,10 +218,12 @@ function resize(){
 function applyCfg(){
   GFX.setQuality(cfg.quality);
   const sh=cfg.quality!=='low'; renderer.shadowMap.enabled=sh; sun.castShadow=sh;
-  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
+  const shadowSize=cfg.quality==='high'?1024:768;
+  if(sun.shadow.mapSize.x!==shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(shadowSize,shadowSize);}
+  if(renderer.shadowMap.enabled!==lastShadow){scene.traverse(o=>{if(o.material){for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.needsUpdate=true;}});lastShadow=renderer.shadowMap.enabled;}
   document.documentElement.style.setProperty('--bs',cfg.size*Math.min(1,innerWidth/520,innerHeight/360));
   document.documentElement.style.setProperty('--bo',cfg.opacity);
-  store.set('joshua.cfg',cfg); setAssetAudioEnabled(cfg.sound); setBloom(cfg.quality==='high'&&!cfg.battery); resize();
+  store.set('joshua.cfg',cfg); setAssetAudioEnabled(cfg.sound); setBloom(cfg.quality==='high'&&!cfg.battery&&(cfg.bloom||cfg.cinematicRain)); resize();
   if(activeEnvironmentChapter) setChapterEnvironment(activeEnvironmentChapter);
 }
 let resizePending=false;
@@ -303,9 +305,9 @@ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d), cyl=(a,b,h,s=10)=>new THREE.Cyl
 let composer=null,bloom,gradePass=null,weatherPass=null,gradeChapter=6;
 function applyChapterGrade(id){gradeChapter=id;const palettes={1:[1.03,1,.95],2:[.97,1.03,.96],3:[1.03,.99,.94],4:[.94,.98,1.05],5:[.96,1.02,1.04],6:[1.04,.98,.93],7:[1.01,.99,.95],8:[1.01,1.01,.97],9:[.98,1.02,.97],10:[1.02,.99,.95],11:[1.04,.99,.94],12:[.97,1.01,1.02],13:[.99,1.02,.96],14:[1.03,1,.94]};const p=palettes[id]||[1,1,1];if(gradePass){gradePass.uniforms.gradeTint.value.set(...p);gradePass.uniforms.gradeStrength.value=.28;}}
 function setBloom(on){
-  if(on&&!composer){composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}));
-    composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.38,.5,.92);composer.addPass(bloom);composer.addPass(new OutputPass());gradePass=new ShaderPass(GFX.GradeShader);gradePass.uniforms.gradeTint.value=new THREE.Vector3(1,1,1);composer.addPass(gradePass);weatherPass=new ShaderPass(GFX.WeatherShader);composer.addPass(weatherPass);applyChapterGrade(gradeChapter)}
-  if(!on&&composer){composer.dispose?.();composer=null;gradePass=null;weatherPass=null}
+  if(on&&!composer){composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:0}));
+    composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.38,.5,.92);bloom.enabled=!!cfg.bloom;composer.addPass(bloom);composer.addPass(new OutputPass());gradePass=new ShaderPass(GFX.GradeShader);gradePass.uniforms.gradeTint.value=new THREE.Vector3(1,1,1);composer.addPass(gradePass);weatherPass=new ShaderPass(GFX.WeatherShader);weatherPass.enabled=!!cfg.cinematicRain;composer.addPass(weatherPass);applyChapterGrade(gradeChapter)}
+  if(!on&&composer){for(const pass of composer.passes)pass.dispose?.();composer.dispose?.();composer=null;bloom=null;gradePass=null;weatherPass=null}
 }
 
 /* ---------- world ---------- */
@@ -2327,12 +2329,13 @@ function settings(back){
   <label>Dynamic resolution<input id="s_dynres" type="checkbox"></label>
   <label>Aim assist<input id="s_assist" type="checkbox"></label>
   <label>Sound<input id="s_sound" type="checkbox"></label>
+  <label>Bloom (High graphics)<input id="s_bloom" type="checkbox"></label>
   <label>Cinematic rain (High graphics)<input id="s_cinematicRain" type="checkbox"></label>
   <label>Double Tap to Release Screen<input id="s_doubleTapRelease" type="checkbox"></label>
   <label>Button size<input id="s_size" type="range" min="0.7" max="1.35" step="0.05"></label>
   <label>Button opacity<input id="s_opacity" type="range" min="0.3" max="1" step="0.05"></label>
   <label>Camera sensitivity<input id="s_sens" type="range" min="0.4" max="2" step="0.1"></label>`,[['Done',back]]);
-  for(const k of['quality','battery','dynres','assist','sound','doubleTapRelease','cinematicRain','size','opacity','sens']){const el=$('s_'+k),chk=el.type==='checkbox';
+  for(const k of['quality','battery','dynres','assist','sound','doubleTapRelease','cinematicRain','bloom','size','opacity','sens']){const el=$('s_'+k),chk=el.type==='checkbox';
     if(chk)el.checked=cfg[k];else el.value=cfg[k];
     el.oninput=()=>{cfg[k]=chk?el.checked:el.type==='range'?+el.value:el.value;if(k==='dynres')resScale=1;applyCfg()}}
 }
@@ -2352,7 +2355,7 @@ function archive(){menu(`<h2>Scripture and notes</h2><p>Chapter 1: Exodus 17:1â€
 
 /* ---------- loop ---------- */
 let prev=performance.now(),acc=0,fN=0,fT=0,measuredFps=0;
-window.__performanceStatus=()=>({mobile:mobileDevice,quality:cfg.quality,battery:cfg.battery,dynamicResolution:cfg.dynres,renderScale:resScale,pixelRatio:renderer.getPixelRatio(),fps:measuredFps});
+window.__performanceStatus=()=>({mobile:mobileDevice,quality:cfg.quality,battery:cfg.battery,dynamicResolution:cfg.dynres,renderScale:resScale,pixelRatio:renderer.getPixelRatio(),fps:measuredFps,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,shadowSize:sun.shadow.mapSize.x,postProcessing:!!composer});
 function step(dt){
   time+=dt;
   if(!paused){
