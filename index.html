@@ -150,6 +150,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {loadHumans,human,animate,weave} from './humans.js';
+import {loadCombatCharacters,createCombatSoldier,animateCombatSoldier,getCombatCharacterStatus} from './character-assets.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import * as GFX from './graphics.js';
 import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled,getAssetAudioStatus} from './audio.js';
@@ -165,6 +166,8 @@ if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
 
 try{await loadHumans()}catch(e){document.getElementById('panel').innerHTML='<h2>Could not load the characters</h2><p>Check your connection and reload.</p>';throw e}
+const combatCharacterPromise=loadCombatCharacters();
+window.__characterStatus=getCombatCharacterStatus;
 /* Procedural actors and animation. */
 /* ---------- renderer ---------- */
 let renderer;
@@ -608,8 +611,9 @@ function defeat(){playAssetSfx('fall',.7);
 /* ---------- enemies ---------- */
 function spawn(x,z,isBoss){
   const style=isBoss&&gameMode==='campaign'?bossStyles[campaign.id]:null;
-  const h=human(isBoss?{variant:'brute',skin:0x7a4a32,tunic:0x2a1020,armor:0x3c3c48,greaves:0x3c3c48,sash:0x8e1520,cape:0x4a0810,helmet:0x45454f,crest:0xc02030,hair:0x0c0806,beard:0x0c0806,longBeard:true,sword:0x8a909c,swordLen:1.05,swordW:.055,shield:style?style[1]:0x6a141c,scale:style?style[3]:1.38,...(style?{sash:style[1],cape:style[1],crest:style[2],armor:style[2],greaves:style[2]}:{})}
-    :{variant:'soldier',lod:true,skin:R()<.5?0x8a5838:0x9c6a48,tunic:0x6e1e2a,armor:0x55524a,helmet:0x60606a,hair:0x140c08,beard:R()<.6?0x140c08:null,spear:true,shield:R()<.5?0x55301c:null});
+  const options=isBoss?{variant:'brute',skin:0x7a4a32,tunic:0x2a1020,armor:0x3c3c48,greaves:0x3c3c48,sash:0x8e1520,cape:0x4a0810,helmet:0x45454f,crest:0xc02030,hair:0x0c0806,beard:0x0c0806,longBeard:true,sword:0x8a909c,swordLen:1.05,swordW:.055,shield:style?style[1]:0x6a141c,scale:style?style[3]:1.38,...(style?{sash:style[1],cape:style[1],crest:style[2],armor:style[2],greaves:style[2]}:{})}
+    :{variant:'soldier',lod:true,skin:R()<.5?0x8a5838:0x9c6a48,tunic:0x6e1e2a,armor:0x55524a,helmet:0x60606a,hair:0x140c08,beard:R()<.6?0x140c08:null,spear:true,shield:R()<.5?0x55301c:null};
+  const h=(!isBoss?createCombatSoldier():null)||human(options);
   h.fight=true;
   h.g.position.set(x,0,z);scene.add(h.g);
   const tell=new THREE.Mesh(new THREE.RingGeometry(.8,1,32),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.8,side:THREE.DoubleSide}));
@@ -657,21 +661,25 @@ function damagePlayer(e,dmg){
   if(P.hp<=0){P.hp=0;P.act={name:'down',time:0,dur:1};defeat()}
   else if(P.shield<=0){P.act={name:'hurt',time:0,dur:.3};P.inv=.5}
 }
+function animateEnemyModel(h,dt,speed,act,air=false){
+  if(h.imported)animateCombatSoldier(h,dt,speed,act,air);
+  else animate(h,dt,speed,act,air,time);
+}
 function updateEnemy(e,dt){
   const g=e.h.g,p=g.position;
   if(gameMode==='training'&&!e.dead){
     // A stationary practice target can be hit, launched and knocked back.
     e.hp=e.max;e.tell.visible=false;
-    animate(e.h,dt,0,{name:e.state==='hurt'?'guard':'guard',t:0},false,time);
+    animateEnemyModel(e.h,dt,0,{name:e.state==='hurt'?'guard':'guard',t:0},false,time);
     if(e.state==='juggle'||e.state==='hurt'||e.state==='stagger'){
       e.t+=dt;p.addScaledVector(e.kb,dt*2);e.kb.multiplyScalar(Math.pow(.01,dt));
       p.y=Math.max(0,p.y-dt*6);if(e.t>1.1){e.state='chase';p.y=0;}
     }
     return;
   }
-  if(e.dead){e.dead+=dt;animate(e.h,dt,0,{name:'down',t:Math.min(1,e.dead)},false,time);p.addScaledVector(e.kb,dt*3);e.kb.multiplyScalar(Math.pow(.01,dt));if(p.y>0&&e.dead<1.6){e.vy-=22*dt;p.y=Math.max(0,p.y+e.vy*dt)}if(e.dead>1.6&&!e.boss)p.y-=dt*.6;return}
+  if(e.dead){e.dead+=dt;animateEnemyModel(e.h,dt,0,{name:'down',t:Math.min(1,e.dead)},false,time);p.addScaledVector(e.kb,dt*3);e.kb.multiplyScalar(Math.pow(.01,dt));if(p.y>0&&e.dead<1.6){e.vy-=22*dt;p.y=Math.max(0,p.y+e.vy*dt)}if(e.dead>1.6&&!e.boss)p.y-=dt*.6;return}
   if(e.state==='juggle'){e.vy-=(e.float>0?7:22)*dt;e.float=(e.float||0)-dt;p.y+=e.vy*dt;p.addScaledVector(e.kb,dt);e.kb.multiplyScalar(Math.pow(.01,dt));
-    animate(e.h,dt,0,{name:'juggle',t:0},true,time);
+    animateEnemyModel(e.h,dt,0,{name:'juggle',t:0},true,time);
     if(p.y<=0){p.y=0;burst(p.x,.2,p.z,0xd8c49a,8,3);noise(.2,300,.4);if(e.smash){shake=Math.max(shake,.3);ring(p.x,p.z,0xffb060,3.5,.4);e.smash=false}setState(e,'recover',.9)}return}
   p.addScaledVector(e.kb,dt*4);e.kb.multiplyScalar(Math.pow(.002,dt));
   const dx=P.pos.x-p.x,dz=P.pos.z-p.z,d=Math.hypot(dx,dz)||.01,toP=Math.atan2(dx,dz);
@@ -728,7 +736,7 @@ function updateEnemy(e,dt){
     if(e.t>=e.dur){setState(e,'chase',0);e.cool=e.boss?(e.ph===3?.5:1.1):1.2+R()*1.6}
   }
   collide(p,e.r);
-  animate(e.h,dt,sp?.6:0,act,p.y>.1,time+e.max);
+  animateEnemyModel(e.h,dt,sp?.6:0,act,p.y>.1,time+e.max);
 
 }
 function collide(p,r){
@@ -2220,7 +2228,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menu').
 // The chapter scripts below are classic scripts: give them live access to what they use.
 Object.defineProperties(window,{preSplice:{configurable:true,get:()=>preSplice},P:{configurable:true,get:()=>P},TAU:{configurable:true,get:()=>TAU},THREE:{configurable:true,get:()=>THREE},advanceMission:{configurable:true,get:()=>advanceMission},animate:{configurable:true,get:()=>animate},box:{configurable:true,get:()=>box},campaign:{configurable:true,get:()=>campaign,set:v=>{campaign=v}},chapterCast:{configurable:true,get:()=>chapterCast,set:v=>{chapterCast=v}},chapterObstacles:{configurable:true,get:()=>chapterObstacles,set:v=>{chapterObstacles=v}},chapterRoot:{configurable:true,get:()=>chapterRoot},clamp:{configurable:true,get:()=>clamp},cyl:{configurable:true,get:()=>cyl},far:{configurable:true,get:()=>far},ground:{configurable:true,get:()=>ground},hero:{configurable:true,get:()=>hero},human:{configurable:true,get:()=>human},mesh:{configurable:true,get:()=>mesh},obj:{configurable:true,get:()=>obj},palms:{configurable:true,get:()=>palms},routeClear:{configurable:true,get:()=>routeClear},routeHold:{configurable:true,get:()=>routeHold,set:v=>{routeHold=v}},routeMark:{configurable:true,get:()=>routeMark},routePoints:{configurable:true,get:()=>routePoints,set:v=>{routePoints=v}},routeStep:{configurable:true,get:()=>routeStep,set:v=>{routeStep=v}},time:{configurable:true,get:()=>time,set:v=>{time=v}},view:{configurable:true,get:()=>view}});
 applyCfg();portrait();mainMenu();requestAnimationFrame(frame);
-window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},startMarch,startBattle,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
+window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},startMarch,startBattle,startTraining,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
 window.__audioStatus=getAssetAudioStatus;window.__audioPlay=playAssetSfx;
 </script>
 <script>
