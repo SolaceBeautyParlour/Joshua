@@ -1,0 +1,2 @@
+Quaternius Universal Animation Libraries 1 and 2, CC0. Mirror: https://github.com/WaviestSun/atelier-packs/releases/tag/characters-1
+Rig retargeting and compatibility checks required before use.
