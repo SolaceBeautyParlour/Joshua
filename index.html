@@ -1191,7 +1191,7 @@ function buildRephidim(){
  rephSeat=add(new THREE.DodecahedronGeometry(.7,0),rock,0,.35,-24);rephSeat.visible=false;
  // Families and elders make the camp inhabited. Keep the central route clear.
  const people=[[-10,9],[-12,6],[10,7],[12,4],[-10,-8],[10,-10],[-6,-15],[3,-15]];
- people.forEach(([x,z],i)=>{const h=human({variant:'elder',lod:true,skin:0x996b4b,tunic:[0xa17c55,0xc4aa79,0x847052][i%3],sash:0x79513a,hair:0x514438,beard:i%2?0x514438:null});h.g.position.set(x,0,z);h.g.rotation.y=Math.atan2(-x,-24-z);root.add(h.g);chapterCast.push(h);addAmbientNPC(h,1.25);});
+ people.forEach(([x,z],i)=>{const h=human({variant:'elder',lod:true,skin:0x996b4b,tunic:[0xa17c55,0xc4aa79,0x847052][i%3],sash:0x79513a,hair:0x514438,beard:i%2?0x514438:null});h.g.position.set(x,0,z);h.g.rotation.y=Math.atan2(-x,-24-z);root.add(h.g);addAmbientNPC(h,1.25);});
 }
 // Chapter 2: the Negev, Eshcol vineyards and Kadesh assembly.
 let eshFruit=null,eshReport=null,eshCarry=null,eshGuards=[],eshPatrolClock=0,eshSeen=0,eshCollected=false;
