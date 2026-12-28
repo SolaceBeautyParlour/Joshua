@@ -1,0 +1,16 @@
+Source: https://github.com/agentkaerf/FreeModels
+Quaternius assets, CC0 as stated by source.
+Selected source paths:
+Ultimate Modular Men- Feb 2022/Individual Characters/glTF/Adventurer.gltf
+Ultimate Modular Men- Feb 2022/Individual Characters/glTF/Beach.gltf
+Ultimate Modular Men- Feb 2022/Individual Characters/glTF/Casual_2.gltf
+Ultimate Modular Men- Feb 2022/Individual Characters/glTF/Casual_Hoodie.gltf
+Ultimate Modular Women - April 2022/Individual Characters/glTF/Adventurer.gltf
+Ultimate Modular Women - April 2022/Individual Characters/glTF/Casual.gltf
+Ultimate Modular Women - April 2022/Individual Characters/glTF/Formal.gltf
+Ultimate Modular Women - April 2022/Individual Characters/glTF/Medieval.gltf
+Ultimate Animated Animals - July 2021/glTF/Alpaca.gltf
+Ultimate Animated Animals - July 2021/glTF/Bull.gltf
+Ultimate Animated Animals - July 2021/glTF/Cow.gltf
+Ultimate Animated Animals - July 2021/glTF/Deer.gltf
+Requires visual and rig compatibility review.
