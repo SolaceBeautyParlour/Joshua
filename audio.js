@@ -34,6 +34,8 @@ const AMBIENCE = {
 };
 let context = null, master = null, ambienceGain = null, ambienceSource = null;
 let enabled = true, wantedAmbience = null, loading = null, attempted = false;
+let ambienceRequest = 0;
+const ambienceBuffers = new Map();
 const buffers = new Map();
 const loadErrors = [];
 const pathFor = key => CLIPS[key] || null;
@@ -108,10 +110,15 @@ async function startAmbience() {
   }
   if (ambienceSource && ambienceSource.datasetName === wantedAmbience) return;
   stopAmbience();
-  const name = wantedAmbience;
+  const name = wantedAmbience, request = ++ambienceRequest;
   try {
-    const buffer = await decode('./assets/audio/ambience/' + AMBIENCE[name]);
-    if (!enabled || wantedAmbience !== name || context.state !== 'running') return;
+    if (!ambienceBuffers.has(name)) {
+      const pending = decode('./assets/audio/ambience/' + AMBIENCE[name])
+        .catch(error => { ambienceBuffers.delete(name); throw error; });
+      ambienceBuffers.set(name, pending);
+    }
+    const buffer = await ambienceBuffers.get(name);
+    if (request !== ambienceRequest || !enabled || wantedAmbience !== name || context.state !== 'running') return;
     const source = context.createBufferSource();
     source.buffer = buffer; source.loop = true; source.datasetName = name;
     source.connect(ambienceGain); source.start();
@@ -119,6 +126,7 @@ async function startAmbience() {
   } catch (error) { console.warn('[audio] Ambience unavailable:', name, error); }
 }
 function stopAmbience() {
+  ++ambienceRequest;
   if (!ambienceSource) return;
   try { ambienceSource.stop(); } catch {}
   ambienceSource.disconnect(); ambienceSource = null;
