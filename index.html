@@ -1977,7 +1977,7 @@ function sceneStart(title,line){
 function sceneTick(dt){
  const s=sceneShot;if(!s)return false;s.t+=dt;
  const plan=chapterPlans[campaign.id], [x,z,wide,high]=s.dir;
- const beats=campaign.id===13?shilohDialogue[campaign.stage]:campaign.id===14?shechemDialogue[campaign.stage]:campaign.id===10?gibeonBattleDialogue[campaign.stage]:campaign.id===11?southernCampaignDialogue[campaign.stage]:campaign.id===12?northernCampaignDialogue[campaign.stage]:campaign.id===9?gibDialogue[campaign.stage]:campaign.id===8?ebalDialogue[campaign.stage]:campaign.id===7?aiDialogue[campaign.stage]:campaign.id===5?jordanDialogue[campaign.stage]:rephScene()?rephidimDialogue[campaign.stage]:campaign.id===2?eshDialogue[campaign.stage]:campaign.id===3?moabDialogue[campaign.stage]:campaign.id===4?rahabDialogue[campaign.stage]:null;
+ const beats=campaign.id===13?window.__chapterDialogueSets?.[13]?.[campaign.stage]:campaign.id===14?window.__chapterDialogueSets?.[14]?.[campaign.stage]:campaign.id===10?window.__chapterDialogueSets?.[10]?.[campaign.stage]:campaign.id===11?window.__chapterDialogueSets?.[11]?.[campaign.stage]:campaign.id===12?window.__chapterDialogueSets?.[12]?.[campaign.stage]:campaign.id===9?window.__chapterDialogueSets?.[9]?.[campaign.stage]:campaign.id===8?ebalDialogue[campaign.stage]:campaign.id===7?aiDialogue[campaign.stage]:campaign.id===5?window.__chapterDialogueSets?.[5]?.[campaign.stage]:rephScene()?rephidimDialogue[campaign.stage]:campaign.id===2?eshDialogue[campaign.stage]:campaign.id===3?moabDialogue[campaign.stage]:campaign.id===4?rahabDialogue[campaign.stage]:null;
  const duration=beats?Math.max(10,beats.length*4.5):6.4;
  const k=Math.min(1,s.t/duration),p=s.cast?s.cast.g.position:P.pos;
  if(beats){const idx=Math.min(beats.length-1,Math.floor(k*beats.length));if(idx!==s.dialogueIndex){s.dialogueIndex=idx;cap(s.title+' — '+beats[idx][0]+': '+beats[idx][1],duration/beats.length+.15);}}
@@ -2504,6 +2504,7 @@ const shechemDialogue=[
  [['Narrator','Joshua, the son of Nun, dies at the age of one hundred and ten. Israel buries him in his inheritance at Timnath-serah.'],['Elder','The generation that knew Joshua remembers the Lord and his works.']],
  [['Narrator','The bones of Joseph, brought up from Egypt, are buried at Shechem. Eleazar son of Aaron is also buried in the hill country of Ephraim.'],['Narrator','The book closes with the burial of the leaders who served Israel.']]
 ];
+window.__chapterDialogueSets={5:jordanDialogue,9:gibDialogue,10:gibeonBattleDialogue,11:southernCampaignDialogue,12:northernCampaignDialogue,13:shilohDialogue,14:shechemDialogue};
 function getCampaignAudit(){
  const missionMap=window.__game.campaignMissions;
  const dialogueCounts={...window.__campaignCoreDialogueCounts,5:jordanDialogue.length,9:gibDialogue.length,10:gibeonBattleDialogue.length,11:southernCampaignDialogue.length,12:northernCampaignDialogue.length,13:shilohDialogue.length,14:shechemDialogue.length};
