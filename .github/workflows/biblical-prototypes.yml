@@ -13,7 +13,7 @@ jobs:
         with:
           ref: main
       - name: Install Blender
-        run: sudo apt-get update && sudo apt-get install -y blender
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - name: Generate civilian character prototypes
         run: |
           mkdir -p assets/characters/biblical-prototypes
@@ -72,7 +72,8 @@ jobs:
                   cone('headband',(0,0,1.99),.22,.22,.065,trim)
               bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),export_format='GLB',export_yup=True)
           PY
-          blender -b -t 2 --python /tmp/create.py
+          blender -b -t 2 --python-exit-code 1 --python /tmp/create.py
+          test "$(find assets/characters/biblical-prototypes -name '*.glb' | wc -l)" -eq 7
       - name: Commit prototypes
         run: |
           git config user.name "github-actions[bot]"
