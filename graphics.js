@@ -440,3 +440,21 @@ export const WeatherShader={
   }
   gl_FragColor=vec4(c,1.);
  }`};
+
+/* Animated shallow-water light patterns; attached to the river, not the HUD. */
+export function riverCaustics(water){
+ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ uniforms:{clock:{value:0}},
+ vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform float clock;varying vec2 p;
+ void main(){
+  vec2 q=p*vec2(1.8,1.8);float t=clock*.65;
+  float a=sin(q.x*2.7+sin(q.y*2.1+t))+sin(q.y*3.1+sin(q.x*1.9-t));
+  float b=sin(q.x*4.1-q.y*2.3+t*.8)+sin(q.y*4.4+q.x*1.7-t);
+  float c=pow(max(0.,1.-abs(a+b*.45)*.7),5.);
+  gl_FragColor=vec4(.42,.78,.84,c*.20);
+ }`});
+ const plane=new THREE.Mesh(new THREE.PlaneGeometry(12,19),mat);
+ plane.rotation.x=-Math.PI/2;plane.position.y=.051;water.add(plane);
+ return t=>{mat.uniforms.clock.value=t};
+}
