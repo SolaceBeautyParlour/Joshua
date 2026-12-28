@@ -76,6 +76,7 @@ export function setAssetAudioEnabled(value) {
     master.gain.setTargetAtTime(target, context.currentTime, .035);
   }
   if (enabled) startAmbience();
+  else stopAmbience();
 }
 export function playPlayerFootstep(surface='sand',volume=.16){
  if(!enabled||!context||context.state!=='running')return false;
