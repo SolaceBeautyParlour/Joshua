@@ -2064,6 +2064,8 @@ function sceneStart(title,line){
 }
 function sceneTick(dt){
  const s=sceneShot;if(!s)return false;s.t+=dt;
+ // Sparse cinematic score, separate from combat percussion and captions.
+ if(cfg.sound&&ac){const beat=Math.floor(s.t/3);if(beat>0&&beat!==s.scoreBeat){s.scoreBeat=beat;const notes=[146.83,164.81,196,220],n=notes[(campaign.id+beat)%notes.length];tone(n,2.1,'triangle',.035);tone(n/2,2.4,'sine',.045);}}
  const plan=chapterPlans[campaign.id], [x,z,wide,high]=s.dir;
  const beats=campaign.id===13?window.__chapterDialogueSets?.[13]?.[campaign.stage]:campaign.id===14?window.__chapterDialogueSets?.[14]?.[campaign.stage]:campaign.id===10?window.__chapterDialogueSets?.[10]?.[campaign.stage]:campaign.id===11?window.__chapterDialogueSets?.[11]?.[campaign.stage]:campaign.id===12?window.__chapterDialogueSets?.[12]?.[campaign.stage]:campaign.id===9?window.__chapterDialogueSets?.[9]?.[campaign.stage]:campaign.id===8?ebalDialogue[campaign.stage]:campaign.id===7?aiDialogue[campaign.stage]:campaign.id===5?window.__chapterDialogueSets?.[5]?.[campaign.stage]:rephScene()?rephidimDialogue[campaign.stage]:campaign.id===2?eshDialogue[campaign.stage]:campaign.id===3?moabDialogue[campaign.stage]:campaign.id===4?rahabDialogue[campaign.stage]:null;
  const duration=beats?Math.max(10,beats.length*4.5):6.4;
@@ -2259,6 +2261,7 @@ function newGame(){stats={time:0,taken:0,combo:0,kills:0,falls:0};P.cg=0;fading=
 function resume(){const s=save;if(!s)return newGame();stats={...stats,...s.stats};P.cg=0;fading=null;close();
   if(s.phase==='campaign'){startChapter(s.chapter,s.stage);P.cg=Number(s.power)||0;return}if(s.phase==='march')startMarch(s.day);else if(s.phase==='boss')startBoss();else if(s.phase==='battle')startBattle();else newGame()}
 function mainMenu(){
+ if(chapterCard){clearTimeout(chapterCardTimer);chapterCard.style.opacity='0';}
  aiClear();
   routeClear();clearRescue();restoreJericho();gameMode='story';phase='menu';seq=null;fading=null;clearEnemies();resetWall(false);procession.visible=false;rahab.g.visible=false;beacon.visible=false;big();cap('',.1);obj('');setSky(1);hudMode('none');
   resetPlayer(0,44,Math.PI);caleb.g.position.set(5,0,49);dressJericho();
