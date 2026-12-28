@@ -1,0 +1,52 @@
+name: Import CC0 visual effects
+on:
+  push:
+    paths:
+      - '.github/workflows/import-vfx.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and validate Kenney particle textures
+        run: |
+          python3 - <<'PY'
+          import io, zipfile, urllib.request, pathlib, json
+          url = 'https://codeload.github.com/Calinou/kenney-particle-pack/zip/refs/heads/master'
+          req = urllib.request.Request(url, headers={'User-Agent':'JoshuaAssetImport/1.0'})
+          data = urllib.request.urlopen(req, timeout=120).read()
+          z = zipfile.ZipFile(io.BytesIO(data))
+          bad = z.testzip()
+          if bad: raise RuntimeError('Corrupt archive member: '+bad)
+          root = pathlib.Path('assets/vfx/kenney-particle-pack')
+          root.mkdir(parents=True, exist_ok=True)
+          pngs = [n for n in z.namelist() if n.lower().endswith('.png') and '/addons/kenney_particle_pack/' in n]
+          if not pngs:
+              pngs = [n for n in z.namelist() if n.lower().endswith('.png') and '/textures/' in n.lower()]
+          if not pngs: raise RuntimeError('No particle PNGs found in upstream archive')
+          copied=[]
+          for name in pngs:
+              raw=z.read(name)
+              if not raw.startswith(b'\x89PNG\r\n\x1a\n'): continue
+              out=root/pathlib.Path(name).name
+              out.write_bytes(raw)
+              copied.append({'file':out.name,'bytes':len(raw),'source_path':name})
+          if len(copied)<40: raise RuntimeError(f'Only {len(copied)} valid PNGs; expected a substantial particle set')
+          license_files=[n for n in z.namelist() if pathlib.Path(n).name.lower() in ('license.txt','license')]
+          license_text=z.read(license_files[0]).decode('utf-8','replace') if license_files else ''
+          if 'CC0' not in license_text.upper() and 'CREATIVE COMMONS ZERO' not in license_text.upper():
+              raise RuntimeError('Upstream CC0 licence file missing or not verifiable')
+          (root/'LICENSE.txt').write_text(license_text)
+          (root/'manifest.json').write_text(json.dumps({'name':'Kenney Particle Pack','license':'CC0-1.0','source':'https://github.com/Calinou/kenney-particle-pack','upstream':'https://kenney.nl/assets/particle-pack','count':len(copied),'files':copied},indent=2))
+          (root/'SOURCES.txt').write_text('Kenney Particle Pack by Kenney. CC0 1.0 Universal; commercial use permitted; attribution not required.\nOriginal pack: https://kenney.nl/assets/particle-pack\nGitHub mirror: https://github.com/Calinou/kenney-particle-pack\nContains particle sprites/textures suitable for fire, smoke, sparks, glows, impacts and magical/mission effects.\n')
+          print('Validated and copied',len(copied),'PNG particle textures')
+          PY
+      - name: Commit assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/vfx/kenney-particle-pack
+          git commit -m "Import CC0 Kenney visual effects particle pack"
+          git push
