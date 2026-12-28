@@ -49,19 +49,34 @@ try {
   }, new URL(assets[0], base).href);
   assert.ok(decoded.duration > 0 && decoded.duration < 15, 'SFX should decode to a short playable clip');
 
+  await page.locator('#menu .m').first().click();
+  await page.waitForTimeout(1200);
+  const audioStatus = await page.evaluate(async () => {
+    const audio = await import('./audio.js');
+    return audio.getAssetAudioStatus();
+  });
+  assert.equal(audioStatus.loaded, audioStatus.total, 'all mapped gameplay clips should decode');
+  assert.equal(audioStatus.ambience, 'desert', 'chapter one should select desert ambience');
+  const played = await page.evaluate(async () => {
+    const audio = await import('./audio.js');
+    return audio.playAssetSfx('swing', .1);
+  });
+  assert.equal(played, true, 'gameplay SFX should be playable after the menu gesture');
+
   await page.evaluate(() => {
     window.__game.startBattle('training');
     window.__game.press('jump');
   });
+  await page.waitForTimeout(140);
   const gameplay = await page.evaluate(() => ({
     phase: window.__game.phase,
     y: window.__game.P.y,
     enemies: window.__game.enemies.length
   }));
   assert.equal(gameplay.phase, 'battle', 'battle mode should start');
-  assert.ok(gameplay.y >= 0, 'player physics should remain valid');
+  assert.ok(gameplay.y > 0, 'jump input should activate player physics');
   assert.deepEqual(errors.filter(x => !/favicon|WebGL.*software/i.test(x)), [], 'no browser runtime errors');
-  console.log(JSON.stringify({ ok: true, ready, assetChecks: checks, decoded, gameplay, consoleErrors: errors }, null, 2));
+  console.log(JSON.stringify({ ok: true, ready, assetChecks: checks, decoded, audioStatus, gameplay, consoleErrors: errors }, null, 2));
 } finally {
   await browser.close();
 }
