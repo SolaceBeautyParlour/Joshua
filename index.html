@@ -479,17 +479,31 @@ function addAmbientNPC(h,radius=1.7){
 }
 // Ambient dialogue is separate from story captions and never plays during combat.
 const campLines={
- 1:['The scouts have returned. Let us hear what they saw.','Keep the water skins close.','We should stay together on the road.','The hills ahead are steep.'],
- 8:['The stones are ready for the reading.','Let the people gather to hear the words.','Stand with your family and listen.','We must remember what was spoken.']
+ 1:['The scouts have returned. Let us hear what they saw.','Keep the water skins close.','We should stay together on the road.'],
+ 2:['Look at the fruit from that land!','The scouts have much to tell us.','Let us hear their report.'],
+ 3:['Moses has spoken to the people.','We must prepare for the crossing.','Keep your family close.'],
+ 4:['Rahab has given the scouts shelter.','Keep your voice low near the walls.','We must find a safe way out.'],
+ 5:['The ark is going before us.','Remember what happened at the river.','Gather the stones carefully.'],
+ 6:['The city stands before us.','Keep in step with the procession.','Listen for the trumpet.'],
+ 7:['We must learn from what happened at Ai.','The camp is preparing again.','Keep watch on the road.'],
+ 8:['The stones are ready for the reading.','Let the people gather to hear the words.','We must remember what was spoken.'],
+ 9:['The envoys have come from Gibeon.','Their journey must have been long.','Let the elders hear them.'],
+ 10:['The people of Gibeon have asked for help.','Prepare to march with Joshua.','Keep the company together.'],
+ 11:['The southern cities lie ahead.','We must keep the road open.','Send word to the camp.'],
+ 12:['The northern coalition is gathering.','Keep the scouts in sight.','The hills are difficult to cross.'],
+ 13:['The land is being divided among the tribes.','Bring the records to the elders.','Each family will receive its portion.'],
+ 14:['The people have gathered at Shechem.','Let us hear Joshua’s final words.','We will remember the covenant.']
 };
-let campSpeech=null,campSpeechUntil=0,campSpeechNext=0,campLineIndex=0;
+let campSpeech=null,campSpeechUntil=0,campSpeechNext=0,campLineIndex=0,campSpeechChapter=0;
 function updateCampSpeech(){
  const active=!paused&&phase==='battle'&&gameMode==='campaign'&&chapterRoot.visible&&campLines[chapterSet]&&!enemies.some(e=>!e.dead);
  if(!active){if(campSpeech)campSpeech.style.display='none';return;}
+ if(campSpeechChapter!==chapterSet){campSpeechChapter=chapterSet;campSpeechNext=0;campLineIndex=0;if(campSpeech)campSpeech.style.display='none';}
  if(!campSpeech){campSpeech=document.createElement('div');campSpeech.setAttribute('aria-live','polite');Object.assign(campSpeech.style,{position:'fixed',bottom:'23%',left:'50%',transform:'translateX(-50%)',maxWidth:'80%',padding:'6px 12px',borderRadius:'8px',background:'rgba(24,20,16,.82)',color:'#f4e3bb',fontSize:'14px',textAlign:'center',pointerEvents:'none',zIndex:'12'});document.body.appendChild(campSpeech);}
  if(time>=campSpeechUntil)campSpeech.style.display='none';
  if(time<campSpeechNext)return;
- const near=ambientNPCs.filter(n=>n.h.g.parent&&n.h.g.visible&&Math.hypot(n.h.g.position.x-P.pos.x,n.h.g.position.z-P.pos.z)<3.5);
+ const actors=[...ambientNPCs.map(n=>n.h),...chapterCast];
+ const near=actors.filter(h=>h.g.parent&&h.g.visible&&h.g.getWorldPosition(new THREE.Vector3()).distanceTo(P.pos)<3.5);
  if(!near.length)return;
  const lines=campLines[chapterSet];campSpeech.textContent=lines[campLineIndex++%lines.length];campSpeech.style.display='block';campSpeechUntil=time+3.5;campSpeechNext=time+12;
 }
@@ -1180,7 +1194,7 @@ const chapterThemes=[
  {name:'Shechem',kind:'altar',ground:0x9f9c73,accent:0x6b5940,sky:.7,cast:['Elder','Priest','Elder'],line:'The aged Joshua gathers Israel at Shechem.',end:'Joshua calls the people to renew their covenant.'}
 ];
 function restoreJericho(){for(const o of jerichoWorld)o.visible=true;chapterRoot.visible=false;chapterObstacles=[];}
-function clearChapterSet(){while(chapterRoot.children.length){const o=chapterRoot.children[0];chapterRoot.remove(o)}delete chapterRoot.userData.biblicalModelsPromise;delete chapterRoot.userData.biblicalModelGroup;delete chapterRoot.userData.worldId;chapterCast=[];chapterObstacles=[];}
+function clearChapterSet(){ambientNPCs.length=0;while(chapterRoot.children.length){const o=chapterRoot.children[0];chapterRoot.remove(o)}delete chapterRoot.userData.biblicalModelsPromise;delete chapterRoot.userData.biblicalModelGroup;delete chapterRoot.userData.worldId;chapterCast=[];chapterObstacles=[];}
 // Rephidim: an open desert ravine, not a walled city. Chapter 1 owns its set.
 function buildRephidim(){
  const root=chapterRoot, sand=0xc7a36e, cliff=0x986b48, rock=0xad8058, pale=0xe0c28b, timber=0x735038, cloth=0xb68c59, red=0x924b35;
