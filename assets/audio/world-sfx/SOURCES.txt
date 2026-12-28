@@ -1,0 +1,5 @@
+SpritePilot Free Sound Effects for Games
+License: CC0-1.0 (verified on source page)
+Source: https://spritepilot.com/free-game-assets/sound-effects
+Imported groups: combat, movement (footsteps/jumps), explosions/impacts, creatures/animals, game moments, pickups/interactions.
+OGG Vorbis files only; existing UI and ambience packs were excluded to avoid duplication.

@@ -1,0 +1,633 @@
+{
+  "name": "SpritePilot Combat and World Interaction SFX",
+  "license": "CC0-1.0",
+  "source": "https://spritepilot.com/free-game-assets/sound-effects",
+  "count": 88,
+  "groups": [
+    "combat",
+    "movement",
+    "explosions",
+    "creatures",
+    "moments",
+    "pickups"
+  ],
+  "format": "OGG Vorbis",
+  "files": [
+    {
+      "group": "combat",
+      "file": "combat/punch.ogg",
+      "bytes": 6001,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/punch.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/kick.ogg",
+      "bytes": 6128,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/kick.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/sword-swing.ogg",
+      "bytes": 8279,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/sword-swing.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/sword-clash.ogg",
+      "bytes": 15722,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/sword-clash.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/bow-shot.ogg",
+      "bytes": 8413,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/bow-shot.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/arrow-hit.ogg",
+      "bytes": 5388,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/arrow-hit.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/shield-block.ogg",
+      "bytes": 6329,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/shield-block.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/body-fall.ogg",
+      "bytes": 11273,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/body-fall.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/axe-hit.ogg",
+      "bytes": 6864,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/axe-hit.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/dagger-stab.ogg",
+      "bytes": 5619,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/dagger-stab.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/punch-combo.ogg",
+      "bytes": 16974,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/punch-combo.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/armor-hit.ogg",
+      "bytes": 8666,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/armor-hit.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/parry.ogg",
+      "bytes": 11331,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/parry.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/sword-draw.ogg",
+      "bytes": 10004,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/sword-draw.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/hammer-smash.ogg",
+      "bytes": 16543,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/hammer-smash.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "combat",
+      "file": "combat/whip-crack.ogg",
+      "bytes": 4648,
+      "archive_path": "spritepilot-sound-effects-combat/ogg/combat/whip-crack.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/combat/spritepilot-sound-effects-combat.zip?v=m5hg"
+    },
+    {
+      "group": "movement",
+      "file": "movement/jump.ogg",
+      "bytes": 11598,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/jump.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/land.ogg",
+      "bytes": 10480,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/land.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/steps-grass.ogg",
+      "bytes": 35681,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/steps-grass.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/steps-stone.ogg",
+      "bytes": 33265,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/steps-stone.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/steps-wood.ogg",
+      "bytes": 31882,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/steps-wood.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/dash.ogg",
+      "bytes": 11665,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/dash.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/ladder.ogg",
+      "bytes": 31230,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/ladder.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/splash.ogg",
+      "bytes": 26666,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/splash.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/steps-metal.ogg",
+      "bytes": 36240,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/steps-metal.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/steps-sand.ogg",
+      "bytes": 38835,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/steps-sand.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/steps-snow.ogg",
+      "bytes": 40949,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/steps-snow.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/double-jump.ogg",
+      "bytes": 6913,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/double-jump.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/slide.ogg",
+      "bytes": 15095,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/slide.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "movement",
+      "file": "movement/swim.ogg",
+      "bytes": 39976,
+      "archive_path": "spritepilot-sound-effects-movement/ogg/movement/swim.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/movement/spritepilot-sound-effects-movement.zip?v=20143"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/explosion-big.ogg",
+      "bytes": 26949,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/explosion-big.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/explosion-distant.ogg",
+      "bytes": 24717,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/explosion-distant.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/explosion-small.ogg",
+      "bytes": 11848,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/explosion-small.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/debris-crash.ogg",
+      "bytes": 30097,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/debris-crash.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/heavy-thud.ogg",
+      "bytes": 9836,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/heavy-thud.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/metal-impact.ogg",
+      "bytes": 8493,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/metal-impact.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/crate-break.ogg",
+      "bytes": 20951,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/crate-break.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/glass-shatter.ogg",
+      "bytes": 18701,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/glass-shatter.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/grenade.ogg",
+      "bytes": 31713,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/grenade.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/cannon.ogg",
+      "bytes": 19910,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/cannon.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/firework.ogg",
+      "bytes": 38717,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/firework.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/bomb-drop.ogg",
+      "bytes": 34264,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/bomb-drop.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/explosion-underwater.ogg",
+      "bytes": 27019,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/explosion-underwater.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/barrel-explode.ogg",
+      "bytes": 28613,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/barrel-explode.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/rock-smash.ogg",
+      "bytes": 31251,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/rock-smash.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "explosions",
+      "file": "explosions/wall-collapse.ogg",
+      "bytes": 38990,
+      "archive_path": "spritepilot-sound-effects-explosions/ogg/explosions/wall-collapse.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/explosions/spritepilot-sound-effects-explosions.zip?v=28j89"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/monster-growl.ogg",
+      "bytes": 14845,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/monster-growl.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/creature-squeak.ogg",
+      "bytes": 18442,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/creature-squeak.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/dragon-roar.ogg",
+      "bytes": 26934,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/dragon-roar.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/zombie-groan.ogg",
+      "bytes": 24664,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/zombie-groan.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/bat-wings.ogg",
+      "bytes": 24779,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/bat-wings.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/insect-buzz.ogg",
+      "bytes": 36250,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/insect-buzz.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/wolf-howl.ogg",
+      "bytes": 36534,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/wolf-howl.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/slime.ogg",
+      "bytes": 28545,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/slime.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/spider.ogg",
+      "bytes": 30514,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/spider.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/ghost.ogg",
+      "bytes": 30729,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/ghost.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/goblin-laugh.ogg",
+      "bytes": 23432,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/goblin-laugh.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/bird.ogg",
+      "bytes": 15549,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/bird.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/frog.ogg",
+      "bytes": 31834,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/frog.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "creatures",
+      "file": "creatures/boss-roar.ogg",
+      "bytes": 35686,
+      "archive_path": "spritepilot-sound-effects-creatures/ogg/creatures/boss-roar.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/creatures/spritepilot-sound-effects-creatures.zip?v=27sk3"
+    },
+    {
+      "group": "moments",
+      "file": "moments/game-over.ogg",
+      "bytes": 19124,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/game-over.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/level-complete.ogg",
+      "bytes": 28061,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/level-complete.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/victory.ogg",
+      "bytes": 21279,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/victory.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/countdown.ogg",
+      "bytes": 32111,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/countdown.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/clock-tick.ogg",
+      "bytes": 28319,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/clock-tick.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/alarm.ogg",
+      "bytes": 34003,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/alarm.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/checkpoint.ogg",
+      "bytes": 21117,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/checkpoint.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/new-record.ogg",
+      "bytes": 28910,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/new-record.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/pause.ogg",
+      "bytes": 14303,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/pause.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/quest-complete.ogg",
+      "bytes": 28464,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/quest-complete.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/time-up.ogg",
+      "bytes": 13772,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/time-up.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "moments",
+      "file": "moments/crowd-cheer.ogg",
+      "bytes": 50011,
+      "archive_path": "spritepilot-sound-effects-moments/ogg/moments/crowd-cheer.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/moments/spritepilot-sound-effects-moments.zip?v=1t8aj"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/coin-bell.ogg",
+      "bytes": 13368,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/coin-bell.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/coin-glockenspiel.ogg",
+      "bytes": 11360,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/coin-glockenspiel.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/coin-drop.ogg",
+      "bytes": 13595,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/coin-drop.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/gem.ogg",
+      "bytes": 10382,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/gem.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/health.ogg",
+      "bytes": 16237,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/health.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/key.ogg",
+      "bytes": 17957,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/key.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/power-up.ogg",
+      "bytes": 20732,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/power-up.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/chest-open.ogg",
+      "bytes": 26170,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/chest-open.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/ring.ogg",
+      "bytes": 8953,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/ring.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/coin-bag.ogg",
+      "bytes": 17228,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/coin-bag.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/extra-life.ogg",
+      "bytes": 20338,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/extra-life.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/ammo.ogg",
+      "bytes": 16864,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/ammo.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/bonus.ogg",
+      "bytes": 6819,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/bonus.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/item-equip.ogg",
+      "bytes": 12087,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/item-equip.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/scroll.ogg",
+      "bytes": 18189,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/scroll.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    },
+    {
+      "group": "pickups",
+      "file": "pickups/food.ogg",
+      "bytes": 17411,
+      "archive_path": "spritepilot-sound-effects-pickups/ogg/pickups/food.ogg",
+      "source_url": "https://spritepilot.com/free-assets/sound-effects/pickups/spritepilot-sound-effects-pickups.zip?v=2d9x"
+    }
+  ]
+}
