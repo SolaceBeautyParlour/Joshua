@@ -161,7 +161,8 @@ const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 
 /* ---------- settings and save ---------- */
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
-const cfg=Object.assign({quality:'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true},store.get('joshua.cfg'));
+const mobileDevice=matchMedia('(pointer: coarse)').matches;
+const cfg=Object.assign({quality:mobileDevice?'medium':'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true},store.get('joshua.cfg'));
 let save=store.get('joshua.save');
 if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
@@ -204,9 +205,11 @@ function applyCfg(){
   store.set('joshua.cfg',cfg); setAssetAudioEnabled(cfg.sound); setBloom(cfg.quality==='high'&&!cfg.battery); resize();
   if(activeEnvironmentChapter) setChapterEnvironment(activeEnvironmentChapter);
 }
-addEventListener('resize',applyCfg);
-window.visualViewport?.addEventListener('resize',applyCfg);
-addEventListener('orientationchange',()=>setTimeout(applyCfg,150));
+let resizePending=false;
+function queueResize(){if(resizePending)return;resizePending=true;requestAnimationFrame(()=>{resizePending=false;resize();});}
+addEventListener('resize',queueResize);
+window.visualViewport?.addEventListener('resize',queueResize);
+addEventListener('orientationchange',()=>setTimeout(queueResize,150));
 
 /* ---------- materials, sky, environment ---------- */
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -2360,12 +2363,14 @@ function portrait(){
 function draw(){composer?composer.render():renderer.render(scene,cam)}
 function frame(now){
   requestAnimationFrame(frame);
-  let raw=(now-prev)/1000;if(cfg.battery&&raw<1/31)return;prev=now;
+  if(document.hidden){prev=now;fN=0;fT=0;return;}
+  let raw=(now-prev)/1000;if(raw<=0)return;if(cfg.battery&&raw<1/31)return;prev=now;
+  if(raw>.25){raw=1/60;fN=0;fT=0;}
   step(Math.min(raw,.05));draw();
   fN++;fT+=raw;
   if(fT>2){const fps=fN/fT;fN=0;fT=0;
-    if(cfg.dynres){const target=cfg.battery?28:45,old=resScale;
-      if(fps<target)resScale=Math.max(.6,resScale-.1);else if(fps>(cfg.battery?29.5:56))resScale=Math.min(1,resScale+.1);
+    if(cfg.dynres){const target=cfg.battery?27:mobileDevice?30:45,old=resScale;
+      if(fps<target-2)resScale=Math.max(.55,resScale-.08);else if(fps>(cfg.battery?29:mobileDevice?34:56))resScale=Math.min(1,resScale+.04);
       if(old!==resScale)resize()}}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menu').classList.contains('hide'))pause()});
