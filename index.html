@@ -665,7 +665,7 @@ function damagePlayer(e,dmg){
 }
 function animateEnemyModel(h,dt,speed,act,air=false){
   if(h.imported)animateCombatSoldier(h,dt,speed,act,air);
-  else animate(h,dt,speed,act,air,time);
+  else animate(h,dt,speed?.6:0,act,air,time);
 }
 function updateEnemy(e,dt){
   const g=e.h.g,p=g.position;
@@ -739,7 +739,7 @@ function updateEnemy(e,dt){
     if(e.t>=e.dur){setState(e,'chase',0);e.cool=e.boss?(e.ph===3?.5:1.1):1.2+R()*1.6}
   }
   collide(p,e.r);
-  animateEnemyModel(e.h,dt,sp?.6:0,act,p.y>.1,time+e.max);
+  animateEnemyModel(e.h,dt,sp,act,p.y>.1);
 
 }
 function collide(p,r){
