@@ -18,6 +18,7 @@ try {
   const characterStatus = await page.evaluate(() => window.__characterStatus());
   assert.equal(characterStatus.ready, true, 'Imported character library should load: ' + (characterStatus.error || 'unknown loader failure'));
   assert.equal(characterStatus.modelLoaded, true, 'Quaternius base model should load');
+  assert.equal(characterStatus.recoveryPelvisTranslation, true, 'get-up animation should retain its pelvis translation track');
   assert.ok(characterStatus.outfitMeshes >= 6, 'all peasant outfit mesh parts should be attached to the shared rig');
   for (const clip of ['idle','walk','run','attack','block','dodge','death','recover','hurt','talk']) {
     assert.ok(characterStatus.clips.includes(clip), 'combat animation should load: ' + clip);
