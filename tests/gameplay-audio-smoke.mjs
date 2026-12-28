@@ -75,6 +75,7 @@ try {
     'assets/vfx/kenney-particle-pack/dirt_01.png',
     'assets/characters/quaternius/characters/man.glb',
     'assets/characters/quaternius/wear/man/peasant.glb',
+    'assets/characters/quaternius/wear/man/ranger.glb',
     'assets/final-animations/GLB/Idle_relaxed.glb',
     'assets/final-animations/GLB/Walk_forwards.glb',
     'assets/final-animations/GLB/Run_jog_forwards.glb',
