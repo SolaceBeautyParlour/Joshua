@@ -341,9 +341,23 @@ function impactAt(x,y,z,power=65){impactLight.position.set(x,y,z);impactPower=Ma
 /* ---------- particles and rings ---------- */
 const dot=canvasTex(64,(x,n)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,n,n)});
 const parts=[],pool=[],pMats={};
+const fxMaps={};
+const fxLoader=new THREE.TextureLoader();
+for(const [name,path] of Object.entries({
+  fire:'assets/vfx/kenney-particle-pack/fire_01.png',
+  magic:'assets/vfx/kenney-particle-pack/magic_01.png',
+  dirt:'assets/vfx/kenney-particle-pack/dirt_01.png'
+})){
+  fxLoader.load('./'+path,texture=>{
+    texture.colorSpace=THREE.SRGBColorSpace;fxMaps[name]=texture;
+    for(const material of Object.values(pMats))if(material.userData.fx===name){material.map=texture;material.needsUpdate=true;}
+  },undefined,error=>console.warn('[vfx] Could not load',path,error));
+}
+window.__fxTextures=fxMaps;
+const parts=[],pool=[],pMats={};
 function particle(x,y,z,color,size,vx,vy,vz,life,grav){
   if(parts.length>=(cfg.quality==='low'?90:cfg.battery?140:240))return;const dust=color===0xd8c49a,key=color;
-  const m=pool.pop()||new THREE.Sprite();m.material=pMats[key]||(pMats[key]=new THREE.SpriteMaterial({map:dot,color:dust?color:new THREE.Color(color).multiplyScalar(2),transparent:true,depthWrite:false,opacity:dust?.45:1,blending:dust?THREE.NormalBlending:THREE.AdditiveBlending}));
+  const effect=dust?'dirt':([0x60b0ff,0xffd45a,0xffd070].includes(color)?'magic':'fire'),matKey=key+':'+effect;const m=pool.pop()||new THREE.Sprite();if(!pMats[matKey]){const material=new THREE.SpriteMaterial({map:fxMaps[effect]||dot,color:dust?color:new THREE.Color(color).multiplyScalar(2),transparent:true,depthWrite:false,opacity:dust?.45:1,blending:dust?THREE.NormalBlending:THREE.AdditiveBlending});material.userData.fx=effect;pMats[matKey]=material;}m.material=pMats[matKey];
   m.position.set(x,y,z);m.scale.setScalar(size);scene.add(m);parts.push({m,vx,vy,vz,life,max:life,size,grav,dust})}
 function burst(x,y,z,color,n=8,spd=5,size=1){
   if(cfg.quality==='low')n=Math.ceil(n/3);const dust=color===0xd8c49a;
@@ -2090,7 +2104,7 @@ function updateCampaign(dt){
 /* ---------- menus ---------- */
 function menu(html,buttons){
   paused=true;clearFaces();const el=$('panel');el.innerHTML=html;
-  for(const [label,fn] of buttons){const b=document.createElement('button');b.className='m';b.textContent=label;b.onclick=()=>{audioInit();fn()};el.append(b)}
+  for(const [label,fn] of buttons){const b=document.createElement('button');b.className='m';b.textContent=label;b.onpointerenter=()=>playAssetSfx('ui-hover',.14);b.onclick=()=>{audioInit();playAssetSfx('ui-click',.25);fn()};el.append(b)}
   $('menu').classList.remove('hide');
 }
 function close(){$('menu').classList.add('hide');paused=false}
