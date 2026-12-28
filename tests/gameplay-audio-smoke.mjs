@@ -30,7 +30,12 @@ try {
     'assets/audio/world-sfx/movement/jump.ogg',
     'assets/audio/world-sfx/explosions/wall-collapse.ogg',
     'assets/audio/world-sfx/moments/victory.ogg',
-    'assets/audio/ambience/desert-wind.ogg'
+    'assets/audio/ambience/desert-wind.ogg',
+    'assets/audio/kenney-ui-audio/click1.wav',
+    'assets/audio/kenney-ui-audio/rollover1.wav',
+    'assets/vfx/kenney-particle-pack/fire_01.png',
+    'assets/vfx/kenney-particle-pack/magic_01.png',
+    'assets/vfx/kenney-particle-pack/dirt_01.png'
   ];
   const checks = await Promise.all(assets.map(async path => {
     const r = await page.request.get(new URL(path, base).href);
@@ -55,6 +60,9 @@ try {
   assert.equal(importedModels, 2, 'chapter one should load its two imported biblical GLB models');
   await page.waitForFunction(() => { const q = window.__audioStatus?.(); return q && q.loaded + q.errors.length === q.total; }, null, { timeout: 30000 });
   await page.waitForFunction(() => window.__audioStatus?.().ambiencePlaying, null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__fxTextures?.fire && window.__fxTextures?.magic && window.__fxTextures?.dirt, null, { timeout: 15000 });
+  const fxStatus = await page.evaluate(() => Object.keys(window.__fxTextures).filter(k => !!window.__fxTextures[k]));
+  assert.deepEqual(fxStatus.sort(), ['dirt','fire','magic'], 'three VFX textures should load');
   const audioStatus = await page.evaluate(() => window.__audioStatus());
   assert.equal(audioStatus.loaded, audioStatus.total, 'all mapped gameplay clips should decode: '+JSON.stringify(audioStatus.errors));
   assert.equal(audioStatus.ambience, 'desert', 'chapter one should select desert ambience');
@@ -62,6 +70,10 @@ try {
   assert.equal(played, true, 'gameplay SFX should be playable after the menu gesture');
   const footstep = await page.evaluate(() => window.__audioPlay('steps-stone', .1));
   assert.equal(footstep, true, 'stone footsteps should be mapped and playable');
+  const uiClick = await page.evaluate(() => window.__audioPlay('ui-click', .1));
+  const uiHover = await page.evaluate(() => window.__audioPlay('ui-hover', .1));
+  assert.equal(uiClick, true, 'menu click sound should be playable');
+  assert.equal(uiHover, true, 'menu hover sound should be playable');
 
   await page.evaluate(() => {
     window.__game.startBattle('training');
@@ -76,7 +88,7 @@ try {
   assert.equal(gameplay.phase, 'battle', 'battle mode should start');
   assert.ok(gameplay.y > 0, 'jump input should activate player physics');
   assert.deepEqual(errors.filter(x => !/favicon|WebGL.*software/i.test(x)), [], 'no browser runtime errors');
-  console.log(JSON.stringify({ ok: true, ready, assetChecks: checks, decoded, audioStatus, importedModels, gameplay, consoleErrors: errors }, null, 2));
+  console.log(JSON.stringify({ ok: true, ready, assetChecks: checks, decoded, audioStatus, fxStatus, importedModels, gameplay, consoleErrors: errors }, null, 2));
 } finally {
   await browser.close();
 }
