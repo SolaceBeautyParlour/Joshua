@@ -121,11 +121,11 @@ export async function loadCombatCharacters() {
   return loading;
 }
 
-function addWeapons(root) {
+export function addWeapons(root, right='hand_r', left='hand_l') {
   const metal = new THREE.MeshStandardMaterial({ color:0xb9c4ca, metalness:.72, roughness:.34 });
   const brass = new THREE.MeshStandardMaterial({ color:0xb88a3c, metalness:.58, roughness:.4 });
   const wood = new THREE.MeshStandardMaterial({ color:0x68452b, roughness:.82 });
-  const hand = root.getObjectByName('hand_r');
+  const hand = root.getObjectByName(right);
   if (hand) {
     const sword = new THREE.Group();
     const blade = new THREE.Mesh(new THREE.BoxGeometry(.055,.58,.025),metal);
@@ -140,7 +140,7 @@ function addWeapons(root) {
     sword.position.set(0,.015,.035);
     hand.add(sword);
   }
-  const off = root.getObjectByName('hand_l');
+  const off = root.getObjectByName(left);
   if (off) {
     const shield = new THREE.Group();
     const face = new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.075,12),wood);
