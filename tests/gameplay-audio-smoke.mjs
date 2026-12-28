@@ -59,7 +59,7 @@ try {
     const audio = await import('./audio.js');
     return audio.getAssetAudioStatus();
   });
-  assert.equal(audioStatus.loaded, audioStatus.total, 'all mapped gameplay clips should decode');
+  assert.equal(audioStatus.loaded, audioStatus.total, 'all mapped gameplay clips should decode: '+JSON.stringify(audioStatus.errors));
   assert.equal(audioStatus.ambience, 'desert', 'chapter one should select desert ambience');
   const played = await page.evaluate(async () => {
     const audio = await import('./audio.js');
