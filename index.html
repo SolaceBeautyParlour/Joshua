@@ -1287,6 +1287,7 @@ const ebalPaths=[[[0,14],[0,3]], [[-8,5],[-10,0],[-9,-5],[-7,-10],[-5,-15],[-3,-
 const ebalDialogue=[
  [['Joshua','Gather in the valley between the two mountains.'],['Elder','The people and the foreigners among them have come together.']],
  [['Joshua','Bring uncut stones, as Moses commanded.'],['Priest','Let no iron tool be raised against them.']],
+ [['Narrator','Mount Ebal and Mount Gerizim rise on either side of the valley. The tribes gather between them.'],['Joshua','Stand in the valley as the covenant is read.']],
  [['Joshua','Build the altar to the Lord on Mount Ebal.'],['Elder','Set the stones together.']],
  [['Priest','We present burnt offerings and peace offerings.'],['Joshua','Let us rejoice before the Lord.']],
  [['Joshua','The words of the law are to be written plainly on the stones.']],
@@ -2279,6 +2280,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menu').
 // The chapter scripts below are classic scripts: give them live access to what they use.
 Object.defineProperties(window,{preSplice:{configurable:true,get:()=>preSplice},P:{configurable:true,get:()=>P},TAU:{configurable:true,get:()=>TAU},THREE:{configurable:true,get:()=>THREE},advanceMission:{configurable:true,get:()=>advanceMission},animate:{configurable:true,get:()=>animate},box:{configurable:true,get:()=>box},campaign:{configurable:true,get:()=>campaign,set:v=>{campaign=v}},chapterCast:{configurable:true,get:()=>chapterCast,set:v=>{chapterCast=v}},chapterObstacles:{configurable:true,get:()=>chapterObstacles,set:v=>{chapterObstacles=v}},chapterRoot:{configurable:true,get:()=>chapterRoot},clamp:{configurable:true,get:()=>clamp},cyl:{configurable:true,get:()=>cyl},far:{configurable:true,get:()=>far},ground:{configurable:true,get:()=>ground},hero:{configurable:true,get:()=>hero},human:{configurable:true,get:()=>human},mesh:{configurable:true,get:()=>mesh},obj:{configurable:true,get:()=>obj},palms:{configurable:true,get:()=>palms},routeClear:{configurable:true,get:()=>routeClear},routeHold:{configurable:true,get:()=>routeHold,set:v=>{routeHold=v}},routeMark:{configurable:true,get:()=>routeMark},routePoints:{configurable:true,get:()=>routePoints,set:v=>{routePoints=v}},routeStep:{configurable:true,get:()=>routeStep,set:v=>{routeStep=v}},time:{configurable:true,get:()=>time,set:v=>{time=v}},view:{configurable:true,get:()=>view}});
 applyCfg();portrait();mainMenu();requestAnimationFrame(frame);
+window.__campaignCoreDialogueCounts={1:rephidimDialogue.length,2:eshDialogue.length,3:moabDialogue.length,4:rahabDialogue.length,7:aiDialogue.length,8:ebalDialogue.length};
 window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},startChapter,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
 window.__audioStatus=getAssetAudioStatus;window.__audioPlay=playAssetSfx;
 </script>
@@ -2393,6 +2395,7 @@ const gibPaths=[[[0,13],[0,5]],[[ -4,-4],[0,-4],[4,-4]],[[0,-6]],[[0,-8]],[[0,-1
 const gibDialogue=[
  [['Narrator','The inhabitants of Gibeon hear what Joshua has done to Jericho and Ai.'],['Envoy','We have come from a distant country. Make a covenant with us.']],
  [['Joshua','Who are you, and where do you come from?'],['Envoy','Our bread was warm when we left; now it is dry and moldy. Our wineskins are torn and our sandals worn.']],
+ [['Narrator','Three days after the covenant, the leaders learn that the visitors live nearby.'],['Elder','They have come from Gibeon and its neighboring cities.']],
  [['Narrator','The men examine their provisions, but do not ask counsel of the Lord.'],['Elder','They say they have come from a far country.']],
  [['Narrator','Joshua makes peace with them, and the leaders of the congregation swear an oath.'],['Joshua','We will preserve your lives.']],
  [['Narrator','Three days after the covenant, Israel hears that the visitors are neighbors.'],['Elder','They dwell among us.']],
@@ -2503,16 +2506,16 @@ const shechemDialogue=[
 ];
 function getCampaignAudit(){
  const missionMap=window.__game.campaignMissions;
- const dialogueSets={1:rephidimDialogue,2:eshDialogue,3:moabDialogue,4:rahabDialogue,5:jordanDialogue,7:aiDialogue,8:ebalDialogue,9:gibDialogue,10:gibeonBattleDialogue,11:southernCampaignDialogue,12:northernCampaignDialogue,13:shilohDialogue,14:shechemDialogue};
+ const dialogueCounts={...window.__campaignCoreDialogueCounts,5:jordanDialogue.length,9:gibDialogue.length,10:gibeonBattleDialogue.length,11:southernCampaignDialogue.length,12:northernCampaignDialogue.length,13:shilohDialogue.length,14:shechemDialogue.length};
  const routeSets={13:shilohPaths,14:shechemPaths};
  return Array.from({length:14},(_,index)=>{
    const id=index+1,stages=id===6?7:(missionMap[id]||[]).length;
-   const dialogues=dialogueSets[id]||null,paths=routeSets[id]||null;
+   const count=dialogueCounts[id]||0,paths=routeSets[id]||null;
    return {id,title:['The Servant of Moses','The Twelve Spies','The Chosen Leader','The Spies of Jericho','Crossing the Jordan','The Fall of Jericho','The Defeat at Ai','Mount Ebal and Gerizim','The Gibeonite Covenant','The Battle of Gibeon','The Southern Campaign','The Northern Coalition','Division of the Land','Joshua’s Final Covenant'][index],
-     system:id===6?'legacy':'campaign',stages,dialogueStages:dialogues?.length??(id===6?7:0),
+     system:id===6?'legacy':'campaign',stages,dialogueStages:count,
      routeStages:paths?.length??null,
      stageTypes:id===6?['march','battle','collapse','rescue','boss']:(missionMap[id]||[]).map(m=>m[0]),
-     missingDialogue:id===6?[]:(missionMap[id]||[]).map((m,i)=>i).filter(i=>!dialogues?.[i]&&id!==8&&id!==9),
+     missingDialogue:id===6?[]:Array.from({length:stages},(_,i)=>i).filter(i=>i>=count),
      missingRoute:id===13||id===14?Array.from({length:stages},(_,i)=>i).filter(i=>!paths?.[i]):[]
    };
  });
