@@ -105,6 +105,9 @@ try {
   assert.equal(footstep, true, 'stone footsteps should be mapped and playable');
   const uiClick = await page.evaluate(() => window.__audioPlay('ui-click', .1));
   const uiHover = await page.evaluate(() => window.__audioPlay('ui-hover', .1));
+  const playerFootstep = await page.evaluate(() => window.__playerFootstep('sand', .1));
+  assert.equal(playerFootstep, true, 'isolated player footstep should play after the audio gesture');
+
   assert.equal(uiClick, true, 'menu click sound should be playable');
   assert.equal(uiHover, true, 'menu hover sound should be playable');
 
@@ -199,6 +202,26 @@ try {
     return h.active;
   });
   assert.equal(runClip, 'run', 'imported run cycle should play on the soldier');
+
+
+  // Stage 5 acceptance: settings persist, story can be skipped, and camp NPCs wander.
+  await page.locator('#menu .m').filter({ hasText: 'Settings' }).click();
+  const releaseToggle = page.locator('#s_doubleTapRelease');
+  assert.equal(await releaseToggle.isChecked(), true, 'double-tap release should default to enabled');
+  await releaseToggle.uncheck();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('joshua.cfg')).doubleTapRelease), false, 'double-tap release OFF should persist');
+  await releaseToggle.check();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('joshua.cfg')).doubleTapRelease), true, 'double-tap release ON should persist');
+  await page.locator('#menu .m').filter({ hasText: 'Done' }).click();
+  await page.evaluate(() => window.__game.startChapter(1));
+  await page.waitForFunction(() => document.querySelector('#big')?.textContent.includes('Skip story'), null, { timeout: 10000 });
+  await page.locator('#big').click();
+  await page.waitForFunction(() => !window.__game.campaignStatus.scene, null, { timeout: 5000 });
+  await page.evaluate(() => window.__game.startChapter(8, 0));
+  await page.waitForTimeout(5500);
+  const ambientNPCs = await page.evaluate(() => window.__ambientNPCStatus());
+  assert.ok(ambientNPCs.length >= 18, 'Ebal camp should register its ambient civilians');
+  assert.ok(ambientNPCs.some((p,i) => Math.hypot(p.x-ambientNPCs[0].x,p.z-ambientNPCs[0].z)>.15), 'ambient NPCs should spread and move around their camp positions');
 
   const gameplay = await page.evaluate(() => {
     window.__game.startBattle('training');
