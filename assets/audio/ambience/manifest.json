@@ -1,0 +1,69 @@
+{
+  "name": "SpritePilot Ambient Loops",
+  "license": "CC0-1.0",
+  "source": "https://spritepilot.com/free-game-assets/sound-effects/ambient",
+  "count": 12,
+  "files": [
+    {
+      "file": "rain.ogg",
+      "bytes": 163493,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/rain.ogg"
+    },
+    {
+      "file": "wind.ogg",
+      "bytes": 139464,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/wind.ogg"
+    },
+    {
+      "file": "campfire.ogg",
+      "bytes": 167138,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/campfire.ogg"
+    },
+    {
+      "file": "forest.ogg",
+      "bytes": 147446,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/forest.ogg"
+    },
+    {
+      "file": "cave.ogg",
+      "bytes": 154472,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/cave.ogg"
+    },
+    {
+      "file": "ocean.ogg",
+      "bytes": 139582,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/ocean.ogg"
+    },
+    {
+      "file": "river.ogg",
+      "bytes": 145282,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/river.ogg"
+    },
+    {
+      "file": "night.ogg",
+      "bytes": 150470,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/night.ogg"
+    },
+    {
+      "file": "desert-wind.ogg",
+      "bytes": 135984,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/desert-wind.ogg"
+    },
+    {
+      "file": "city-night.ogg",
+      "bytes": 144730,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/city-night.ogg"
+    },
+    {
+      "file": "dungeon.ogg",
+      "bytes": 124178,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/dungeon.ogg"
+    },
+    {
+      "file": "rain-roof.ogg",
+      "bytes": 144415,
+      "archive_path": "spritepilot-sound-effects-ambient/ogg/ambient/rain-roof.ogg"
+    }
+  ],
+  "format": "OGG Vorbis for web/mobile looping"
+}

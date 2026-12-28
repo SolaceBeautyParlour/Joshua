@@ -1,0 +1,434 @@
+{
+  "name": "Kenney Music Jingles",
+  "license": "CC0-1.0",
+  "source": "https://kenney.nl/assets/music-jingles",
+  "mirror": "https://github.com/ETdoFresh/kenney.nl/tree/master/kenney_musicjingles",
+  "count": 85,
+  "files": [
+    {
+      "file": "8-bit-jingles-jingles_NES00.ogg",
+      "bytes": 39948,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES00.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES01.ogg",
+      "bytes": 11758,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES01.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES02.ogg",
+      "bytes": 11743,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES02.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES03.ogg",
+      "bytes": 16573,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES03.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES04.ogg",
+      "bytes": 16796,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES04.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES05.ogg",
+      "bytes": 21439,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES05.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES06.ogg",
+      "bytes": 19138,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES06.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES07.ogg",
+      "bytes": 18971,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES07.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES08.ogg",
+      "bytes": 16534,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES08.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES09.ogg",
+      "bytes": 11934,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES09.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES10.ogg",
+      "bytes": 12001,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES10.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES11.ogg",
+      "bytes": 21177,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES11.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES12.ogg",
+      "bytes": 21202,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES12.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES13.ogg",
+      "bytes": 25177,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES13.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES14.ogg",
+      "bytes": 11717,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES14.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES15.ogg",
+      "bytes": 11849,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES15.ogg"
+    },
+    {
+      "file": "8-bit-jingles-jingles_NES16.ogg",
+      "bytes": 14057,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/8-Bit%20jingles/jingles_NES16.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT00.ogg",
+      "bytes": 8650,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT00.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT01.ogg",
+      "bytes": 11681,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT01.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT02.ogg",
+      "bytes": 11735,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT02.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT03.ogg",
+      "bytes": 13944,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT03.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT04.ogg",
+      "bytes": 11424,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT04.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT05.ogg",
+      "bytes": 13868,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT05.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT06.ogg",
+      "bytes": 11854,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT06.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT07.ogg",
+      "bytes": 8707,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT07.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT08.ogg",
+      "bytes": 8613,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT08.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT09.ogg",
+      "bytes": 15477,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT09.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT10.ogg",
+      "bytes": 15019,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT10.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT11.ogg",
+      "bytes": 17932,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT11.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT12.ogg",
+      "bytes": 8666,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT12.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT13.ogg",
+      "bytes": 8577,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT13.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT14.ogg",
+      "bytes": 10099,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT14.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT15.ogg",
+      "bytes": 19626,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT15.ogg"
+    },
+    {
+      "file": "hit-jingles-jingles_HIT16.ogg",
+      "bytes": 8445,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Hit%20jingles/jingles_HIT16.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI00.ogg",
+      "bytes": 10382,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI00.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI01.ogg",
+      "bytes": 16579,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI01.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI02.ogg",
+      "bytes": 16360,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI02.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI03.ogg",
+      "bytes": 16981,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI03.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI04.ogg",
+      "bytes": 11052,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI04.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI05.ogg",
+      "bytes": 10291,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI05.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI06.ogg",
+      "bytes": 11867,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI06.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI07.ogg",
+      "bytes": 19137,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI07.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI08.ogg",
+      "bytes": 10825,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI08.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI09.ogg",
+      "bytes": 10872,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI09.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI10.ogg",
+      "bytes": 14004,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI10.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI11.ogg",
+      "bytes": 13830,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI11.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI12.ogg",
+      "bytes": 15969,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI12.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI13.ogg",
+      "bytes": 14644,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI13.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI14.ogg",
+      "bytes": 15212,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI14.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI15.ogg",
+      "bytes": 13905,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI15.ogg"
+    },
+    {
+      "file": "pizzicato-jingles-jingles_PIZZI16.ogg",
+      "bytes": 10201,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Pizzicato%20jingles/jingles_PIZZI16.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX00.ogg",
+      "bytes": 10335,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX00.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX01.ogg",
+      "bytes": 17409,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX01.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX02.ogg",
+      "bytes": 17112,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX02.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX03.ogg",
+      "bytes": 19785,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX03.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX04.ogg",
+      "bytes": 9786,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX04.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX05.ogg",
+      "bytes": 10183,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX05.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX06.ogg",
+      "bytes": 11167,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX06.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX07.ogg",
+      "bytes": 30900,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX07.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX08.ogg",
+      "bytes": 9989,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX08.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX09.ogg",
+      "bytes": 10023,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX09.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX10.ogg",
+      "bytes": 13565,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX10.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX11.ogg",
+      "bytes": 13737,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX11.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX12.ogg",
+      "bytes": 16903,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX12.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX13.ogg",
+      "bytes": 15654,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX13.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX14.ogg",
+      "bytes": 15119,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX14.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX15.ogg",
+      "bytes": 13560,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX15.ogg"
+    },
+    {
+      "file": "sax-jingles-jingles_SAX16.ogg",
+      "bytes": 10588,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Sax%20jingles/jingles_SAX16.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL00.ogg",
+      "bytes": 15691,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL00.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL01.ogg",
+      "bytes": 21019,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL01.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL02.ogg",
+      "bytes": 21919,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL02.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL03.ogg",
+      "bytes": 19117,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL03.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL04.ogg",
+      "bytes": 14951,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL04.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL05.ogg",
+      "bytes": 15082,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL05.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL06.ogg",
+      "bytes": 18893,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL06.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL07.ogg",
+      "bytes": 22460,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL07.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL08.ogg",
+      "bytes": 13885,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL08.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL09.ogg",
+      "bytes": 11145,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL09.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL10.ogg",
+      "bytes": 16151,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL10.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL11.ogg",
+      "bytes": 14615,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL11.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL12.ogg",
+      "bytes": 18971,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL12.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL13.ogg",
+      "bytes": 17122,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL13.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL14.ogg",
+      "bytes": 20532,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL14.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL15.ogg",
+      "bytes": 16113,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL15.ogg"
+    },
+    {
+      "file": "steel-jingles-jingles_STEEL16.ogg",
+      "bytes": 15473,
+      "source_url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/master/kenney_musicjingles/Audio/Steel%20jingles/jingles_STEEL16.ogg"
+    }
+  ]
+}

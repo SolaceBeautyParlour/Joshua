@@ -1,0 +1,4 @@
+Kenney Music Jingles
+License: CC0-1.0
+Official source: https://kenney.nl/assets/music-jingles
+Mirror: https://github.com/ETdoFresh/kenney.nl/tree/master/kenney_musicjingles

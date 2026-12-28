@@ -1,0 +1,4 @@
+SpritePilot Ambient Loops
+License: CC0-1.0
+Source: https://spritepilot.com/free-game-assets/sound-effects/ambient
+Includes looping rain, wind, campfire, forest, cave, ocean, river, night, desert wind, city at night, dungeon and rain on roof where available.
