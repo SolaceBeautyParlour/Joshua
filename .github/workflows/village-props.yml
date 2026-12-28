@@ -12,6 +12,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Fetch source models
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/agentkaerf/FreeModels.git /tmp/models
+          git -C /tmp/models sparse-checkout set 'Fantasy Props MegaKit[Standard]'
       - name: Collect civilian village props
         run: |
           python3 - <<'PY'
@@ -19,8 +23,8 @@ jobs:
           repo='agentkaerf/FreeModels'
           def get(url):
               with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'JoshuaAssetCollector'}),timeout=120) as r: return r.read()
-          tree=json.loads(get('https://api.github.com/repos/'+repo+'/git/trees/main?recursive=1'))
-          assert not tree.get('truncated')
+          source=pathlib.Path('/tmp/models')
+          tree={'tree':[{'path':str(p.relative_to(source))} for p in source.rglob('*') if p.is_file() and '.git' not in p.parts]}
           root=pathlib.Path('assets/props/village-extras')
           root.mkdir(parents=True,exist_ok=True)
           allowed=('market','bench','barrel','crate','basket','pot','jar','well','cart','bag','hay','table','chair','stool','sack','fence','door','window','fire','lantern','torch','shelf','bed','tent','vase','bucket','bowl','food','bread','furnace','mill','stairs','roof','wall','floor')
@@ -31,7 +35,7 @@ jobs:
           assert selected, 'No matching models'
           manifest=[]
           for p in selected:
-              data=get('https://raw.githubusercontent.com/'+repo+'/main/'+urllib.parse.quote(p))
+              data=(source/p).read_bytes()
               if p.lower().endswith('.glb'):
                   assert data[:4]==b'glTF' and struct.unpack_from('<I',data,8)[0]==len(data)
               else:
@@ -42,7 +46,7 @@ jobs:
                       target=pathlib.PurePosixPath(p).parent / urllib.parse.unquote(uri)
                       assert '..' not in target.parts
                       dest=root/str(target); dest.parent.mkdir(parents=True,exist_ok=True)
-                      dest.write_bytes(get('https://raw.githubusercontent.com/'+repo+'/main/'+urllib.parse.quote(str(target))))
+                      dest.write_bytes((source/str(target)).read_bytes())
               dest=root/p; dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(data)
               manifest.append(p)
               print('VERIFIED',p,len(data),flush=True)
