@@ -12,6 +12,9 @@ on:
       - 'assets/audio/**'
       - 'tests/**'
       - '.github/workflows/gameplay-audio-test.yml'
+concurrency:
+  group: gameplay-audio-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
