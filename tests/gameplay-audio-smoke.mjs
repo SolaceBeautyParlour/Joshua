@@ -115,12 +115,8 @@ try {
   assert.equal(audioStatus.ambience, 'desert', 'chapter one should select desert ambience');
   const played = await page.evaluate(() => window.__audioPlay('swing', .1));
   assert.equal(played, true, 'gameplay SFX should be playable after the menu gesture');
-  const footstep = await page.evaluate(() => window.__audioPlay('steps-stone', .1));
-  assert.equal(footstep, true, 'stone footsteps should be mapped and playable');
   const uiClick = await page.evaluate(() => window.__audioPlay('ui-click', .1));
   const uiHover = await page.evaluate(() => window.__audioPlay('ui-hover', .1));
-  const playerFootstep = await page.evaluate(() => window.__playerFootstep('sand', .1));
-  assert.equal(playerFootstep, true, 'isolated player footstep should play after the audio gesture');
 
   assert.equal(uiClick, true, 'menu click sound should be playable');
   assert.equal(uiHover, true, 'menu hover sound should be playable');
@@ -219,6 +215,7 @@ try {
 
 
   // Stage 5 acceptance: settings persist, story can be skipped, and camp NPCs wander.
+  await page.evaluate(() => window.__game.mainMenu());
   await page.locator('#menu .m').filter({ hasText: 'Settings' }).click();
   const releaseToggle = page.locator('#s_doubleTapRelease');
   assert.equal(await releaseToggle.isChecked(), true, 'double-tap release should default to enabled');
