@@ -1819,6 +1819,7 @@ function enrichLandscape(root,id){
 let jerichoDecor=null;
 function dressJericho(){if(jerichoDecor)return;jerichoDecor=new THREE.Group();scene.add(jerichoDecor);jerichoWorld.push(jerichoDecor);for(const o of jerichoWorld)if(o.isInstancedMesh&&o.geometry.type==='ConeGeometry'&&o.count===46)o.visible=false,o.scale.setScalar(0);GFX.dress(jerichoDecor,6);}
 function startChapter(id,stage=0){
+ setAssetAmbience(({1:'desert',2:'forest',3:'desert',4:'night',5:'river',7:'desert',8:'desert',9:'camp',10:'desert',11:'desert',12:'desert',13:'camp',14:'camp'})[id]||'desert');
  aiClear();
  clearRahab();
  close();routeClear();director=null;sceneShot=null;missionWait=0;if(id===6){close();startOpening();return}if(!chapterThemes[id])return mainMenu();
