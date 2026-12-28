@@ -305,6 +305,7 @@ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d), cyl=(a,b,h,s=10)=>new THREE.Cyl
 let composer=null,bloom,gradePass=null,weatherPass=null,gradeChapter=6;
 function applyChapterGrade(id){gradeChapter=id;const palettes={1:[1.03,1,.95],2:[.97,1.03,.96],3:[1.03,.99,.94],4:[.94,.98,1.05],5:[.96,1.02,1.04],6:[1.04,.98,.93],7:[1.01,.99,.95],8:[1.01,1.01,.97],9:[.98,1.02,.97],10:[1.02,.99,.95],11:[1.04,.99,.94],12:[.97,1.01,1.02],13:[.99,1.02,.96],14:[1.03,1,.94]};const p=palettes[id]||[1,1,1];if(gradePass){gradePass.uniforms.gradeTint.value.set(...p);gradePass.uniforms.gradeStrength.value=.28;}}
 function setBloom(on){
+  if(composer){bloom.enabled=!!cfg.bloom;weatherPass.enabled=!!cfg.cinematicRain;}
   if(on&&!composer){composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:0}));
     composer.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.38,.5,.92);bloom.enabled=!!cfg.bloom;composer.addPass(bloom);composer.addPass(new OutputPass());gradePass=new ShaderPass(GFX.GradeShader);gradePass.uniforms.gradeTint.value=new THREE.Vector3(1,1,1);composer.addPass(gradePass);weatherPass=new ShaderPass(GFX.WeatherShader);weatherPass.enabled=!!cfg.cinematicRain;composer.addPass(weatherPass);applyChapterGrade(gradeChapter)}
   if(!on&&composer){for(const pass of composer.passes)pass.dispose?.();composer.dispose?.();composer=null;bloom=null;gradePass=null;weatherPass=null}
