@@ -51,6 +51,7 @@ try {
 
   await page.locator('#menu .m').first().click();
   await page.waitForFunction(async () => { const a = await import('./audio.js'); const q = a.getAssetAudioStatus(); return q.loaded === q.total; }, null, { timeout: 30000 });
+  await page.waitForFunction(async () => { const a = await import('./audio.js'); return a.getAssetAudioStatus().ambiencePlaying; }, null, { timeout: 15000 });
   const audioStatus = await page.evaluate(async () => {
     const audio = await import('./audio.js');
     return audio.getAssetAudioStatus();
@@ -62,6 +63,8 @@ try {
     return audio.playAssetSfx('swing', .1);
   });
   assert.equal(played, true, 'gameplay SFX should be playable after the menu gesture');
+  const footstep = await page.evaluate(async () => { const audio = await import('./audio.js'); return audio.playAssetSfx('steps-stone', .1); });
+  assert.equal(footstep, true, 'stone footsteps should be mapped and playable');
 
   await page.evaluate(() => {
     window.__game.startBattle('training');
