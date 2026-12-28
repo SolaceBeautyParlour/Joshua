@@ -1,0 +1,38 @@
+Source: https://github.com/agentkaerf/FreeModels
+Quaternius Fantasy Props MegaKit, CC0.
+Civilian props selected by filename; visual review required.
+Fantasy Props MegaKit[Standard]/Exports/glTF/Stall_Cart_Empty.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Bucket_Metal.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Bed_Twin1.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Bed_Twin2.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Pot_1.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Table_Large.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Table_Spoon.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Torch_Metal.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Table_Fork.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Nightstand_Shelf.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Bench.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/FarmCrate_Apple.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Vase_4.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Bag.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Shelf_Small_Bottles.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Chair_1.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Stool.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Crate_Wooden.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Workbench.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Vase_2.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Workbench_Drawers.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/FarmCrate_Carrot.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Table_Plate.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Vase_Rubble_Medium.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Shelf_Simple.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Pot_1_Lid.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Barrel.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Lantern_Wall.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/FarmCrate_Empty.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Table_Knife.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Bucket_Wooden_1.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Shelf_Arch.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Crate_Metal.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Barrel_Holder.gltf
+Fantasy Props MegaKit[Standard]/Exports/glTF/Barrel_Apples.gltf
