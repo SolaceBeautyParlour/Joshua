@@ -252,6 +252,24 @@ try {
   assert.equal(gameplay.phase, 'battle', 'battle mode should start');
   assert.ok(gameplay.y > 0, 'jump input should activate player physics');
 
+  // Stage 8 regression: rapid chapter ambience changes must settle on the latest request.
+  await page.evaluate(async () => {
+    const audio = await import('./audio.js');
+    audio.setAssetAmbience('forest');
+    audio.setAssetAmbience('river');
+    audio.setAssetAmbience('night');
+  });
+  await page.waitForFunction(() => {
+    const s = window.__audioStatus?.();
+    return s && s.ambience === 'night' && s.ambiencePlaying;
+  }, null, { timeout: 20000 });
+  await page.waitForTimeout(500);
+  assert.equal((await page.evaluate(() => window.__audioStatus())).ambience, 'night', 'latest ambience selection should remain active');
+  await page.evaluate(async () => (await import('./audio.js')).setAssetAudioEnabled(false));
+  assert.equal((await page.evaluate(() => window.__audioStatus())).ambiencePlaying, false, 'muting should stop ambience');
+  await page.evaluate(async () => (await import('./audio.js')).setAssetAudioEnabled(true));
+  await page.waitForFunction(() => window.__audioStatus?.().ambiencePlaying, null, { timeout: 15000 });
+
   assert.deepEqual(errors.filter(x => !/favicon|WebGL.*software/i.test(x)), [], 'no browser runtime errors');
   console.log(JSON.stringify({ ok: true, ready, characterStatus, importedEnemy, attackClip, recoveryClip, runClip, assetChecks: checks, decoded, audioStatus, fxStatus, importedModels, initialEnvironment, chapterWorlds, gameplay, consoleErrors: errors }, null, 2));
 } finally {
