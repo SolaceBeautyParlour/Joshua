@@ -3,10 +3,22 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const V3=THREE.Vector3, Q=THREE.Quaternion, C=THREE.Color;
 let DATA,BIN;
-export async function loadHumans(){
-  DATA=await fetch('chars.json').then(r=>r.json());
-  const t=atob(DATA.bin),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);
-  BIN=u.buffer;delete DATA.bin;
+export async function loadHumans(onProgress=()=>{}){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
+ try{
+  onProgress('Downloading character data…',8);
+  const r=await fetch('./chars.json',{signal:controller.signal,cache:'force-cache'});
+  if(!r.ok)throw new Error('Character data request failed (HTTP '+r.status+')');
+  const total=Number(r.headers.get('content-length'))||0,reader=r.body?.getReader();let raw='';
+  if(reader){const chunks=[];let n=0;while(true){const q=await reader.read();if(q.done)break;chunks.push(q.value);n+=q.value.length;onProgress('Downloading character data…',total?Math.min(55,8+n/total*47):25)}
+   const bytes=new Uint8Array(n);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.length}raw=new TextDecoder().decode(bytes);
+  }else raw=await r.text();
+  onProgress('Preparing character models…',62);DATA=JSON.parse(raw);
+  const t=atob(DATA.bin),u=new Uint8Array(t.length);
+  for(let i=0;i<t.length;i++){u[i]=t.charCodeAt(i);if(i%250000===0)onProgress('Preparing character models…',62+i/t.length*30)}
+  BIN=u.buffer;delete DATA.bin;onProgress('Character models ready',100);
+ }catch(e){DATA=null;BIN=null;if(e?.name==='AbortError')throw new Error('Character download timed out. Check your connection and retry.');throw e}
+ finally{clearTimeout(timeout)}
 }
 const arr=(T,[off,n])=>new T(BIN,off,n);
 let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -410,7 +422,14 @@ export function animate(h,dt,speed,act,air,time){
   h.walk+=dt*(5.2+speed*6.4)*Math.min(1,speed*12);
   let pose,rate=14,spin=0,roll=0,lift=0;
   const fight=!!(act&&act.ready)||h.fight;
-  if(speed>.05)pose=walkPose(h,speed,false);else{pose=fight?STANCE:IDLE;const br=Math.sin(time*1.9)*.5+.5;pose=P({ch:[pose.ch[0]-br*.03,pose.ch[1]],aR:[pose.aR[0]-br*.02,pose.aR[1],pose.aR[2]],aL:[pose.aL[0]+br*.02,pose.aL[1],pose.aL[2]]},pose)}
+  if(speed>.05)pose=walkPose(h,speed,false);else{
+    pose=fight?STANCE:IDLE;const phase=(h.idlePhase??(h.idlePhase=rnd()*TAU));
+    const breath=.5+.5*Math.sin(time*1.35+phase),look=Math.sin(time*.31+phase)*.12;
+    const glance=Math.sin(time*.17+phase*1.7)*.055,gesture=Math.max(0,Math.sin(time*.42+phase+1.1));
+    pose=P({ch:[pose.ch[0]-.025*breath,pose.ch[1]+glance],hd:[pose.hd[0]+look,pose.hd[1]+glance],
+      aR:[pose.aR[0]-.035*gesture,pose.aR[1],pose.aR[2]+.045*gesture],
+      aL:[pose.aL[0]+.025*gesture,pose.aL[1],pose.aL[2]-.025*gesture]},pose)
+  }
   if(air)pose=HOLD.air;
   if(h.horn)h.horn.visible=!!(act&&act.name==='blow');
   if(act){const t=Math.min(1,act.t),n=act.name;rate=32;
