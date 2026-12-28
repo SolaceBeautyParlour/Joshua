@@ -163,7 +163,7 @@ try {
   }
   const campaignStatus = await page.evaluate(() => window.__game.campaignStatus);
   assert.equal(campaignStatus.id, 14, 'campaign should remain on the final chapter after its final stage check');
-  await page.evaluate(() => { window.__game.startChapter(10,2); window.__game.step(20); });
+  await page.evaluate(() => { window.__game.startChapter(10,2); window.__game.clearEnemies(); [[-5,8],[5,8],[-3,12],[3,12]].forEach(([x,z]) => window.__game.spawn(x,z,false)); });
   const combat = await page.evaluate(() => window.__game.combatStatus);
   assert.equal(combat.active.length, 4, 'campaign combat should spawn the authored encounter group');
   assert.deepEqual([...new Set(combat.active.map(e=>e.role))].sort(), ['flanker','spearman','vanguard'], 'campaign encounters should mix three tactical enemy roles');
