@@ -53,20 +53,14 @@ try {
   await page.waitForFunction(() => !!window.chapterRoot?.userData?.biblicalModelsPromise, null, { timeout: 15000 });
   const importedModels = await page.evaluate(() => window.chapterRoot.userData.biblicalModelsPromise);
   assert.equal(importedModels, 2, 'chapter one should load its two imported biblical GLB models');
-  await page.waitForFunction(async () => { const a = await import('./audio.js'); const q = a.getAssetAudioStatus(); return q.loaded === q.total; }, null, { timeout: 30000 });
-  await page.waitForFunction(async () => { const a = await import('./audio.js'); return a.getAssetAudioStatus().ambiencePlaying; }, null, { timeout: 15000 });
-  const audioStatus = await page.evaluate(async () => {
-    const audio = await import('./audio.js');
-    return audio.getAssetAudioStatus();
-  });
+  await page.waitForFunction(() => { const q = window.__audioStatus?.(); return q && q.loaded + q.errors.length === q.total; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__audioStatus?.().ambiencePlaying, null, { timeout: 15000 });
+  const audioStatus = await page.evaluate(() => window.__audioStatus());
   assert.equal(audioStatus.loaded, audioStatus.total, 'all mapped gameplay clips should decode: '+JSON.stringify(audioStatus.errors));
   assert.equal(audioStatus.ambience, 'desert', 'chapter one should select desert ambience');
-  const played = await page.evaluate(async () => {
-    const audio = await import('./audio.js');
-    return audio.playAssetSfx('swing', .1);
-  });
+  const played = await page.evaluate(() => window.__audioPlay('swing', .1));
   assert.equal(played, true, 'gameplay SFX should be playable after the menu gesture');
-  const footstep = await page.evaluate(async () => { const audio = await import('./audio.js'); return audio.playAssetSfx('steps-stone', .1); });
+  const footstep = await page.evaluate(() => window.__audioPlay('steps-stone', .1));
   assert.equal(footstep, true, 'stone footsteps should be mapped and playable');
 
   await page.evaluate(() => {
