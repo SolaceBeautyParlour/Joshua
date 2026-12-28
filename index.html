@@ -278,6 +278,7 @@ async function setChapterEnvironment(id){
   }
 }
 window.__environmentStatus=()=>({chapter:activeEnvironmentChapter,quality:cfg.quality,file:activeEnvironmentKey,loaded:!!activeEnvironmentTexture,pending:environmentPending,fallback:!activeEnvironmentTexture&&!environmentPending});
+window.__graphicsStatus=()=>GFX.getGraphicsRuntimeStatus();
 function canvasTex(size,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=cfg.quality==='high'?4:cfg.quality==='medium'?2:1;return t}
 const grain=(base,spread,dots,streak)=>(x,n)=>{x.fillStyle=base;x.fillRect(0,0,n,n);
@@ -300,7 +301,7 @@ const terrainTex=canvasTex(512,(x,n)=>{
  for(let i=0;i<150;i++){let y=R()*n;x.strokeStyle='rgba(110,85,55,.09)';x.lineWidth=1+R()*2;x.beginPath();x.moveTo(0,y);for(let j=1;j<=16;j++)x.lineTo(j*n/16,y+Math.sin(j*.7+i)*3);x.stroke();}
 },32,32);
 const mats={}, mat=c=>mats[c]||(mats[c]=std(c,c===0xd9a520||c===0xffd45a||c===0xb8860b?{metalness:.9,roughness:.3}:{map:weatherTex,roughness:.86}));
-function mesh(geo,color,parent,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat(color));if(geo.type==='CircleGeometry'&&geo.parameters.radius>=100){m.material=std(color,{map:terrainTex,normalMap:null,roughness:1});}m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
+function mesh(geo,color,parent,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat(color));m.userData.ownedGeometry=true;if(geo.type==='CircleGeometry'&&geo.parameters.radius>=100){m.material=std(color,{map:terrainTex,normalMap:null,roughness:1});}m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
 const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d), cyl=(a,b,h,s=10)=>new THREE.CylinderGeometry(a,b,h,s);
 let composer=null,bloom,gradePass=null,weatherPass=null,gradeChapter=6;
 function applyChapterGrade(id){gradeChapter=id;const palettes={1:[1.03,1,.95],2:[.97,1.03,.96],3:[1.03,.99,.94],4:[.94,.98,1.05],5:[.96,1.02,1.04],6:[1.04,.98,.93],7:[1.01,.99,.95],8:[1.01,1.01,.97],9:[.98,1.02,.97],10:[1.02,.99,.95],11:[1.04,.99,.94],12:[.97,1.01,1.02],13:[.99,1.02,.96],14:[1.03,1,.94]};const p=palettes[id]||[1,1,1];if(gradePass){gradePass.uniforms.gradeTint.value.set(...p);gradePass.uniforms.gradeStrength.value=.28;}}
@@ -1232,7 +1233,17 @@ const chapterThemes=[
  {name:'Shechem',kind:'altar',ground:0x9f9c73,accent:0x6b5940,sky:.7,cast:['Elder','Priest','Elder'],line:'The aged Joshua gathers Israel at Shechem.',end:'Joshua calls the people to renew their covenant.'}
 ];
 function restoreJericho(){for(const o of jerichoWorld)o.visible=true;chapterRoot.visible=false;chapterObstacles=[];}
-function clearChapterSet(){ambientNPCs.length=0;while(chapterRoot.children.length){const o=chapterRoot.children[0];chapterRoot.remove(o)}delete chapterRoot.userData.biblicalModelsPromise;delete chapterRoot.userData.biblicalModelGroup;delete chapterRoot.userData.worldId;chapterCast=[];chapterObstacles=[];}
+function clearChapterSet(){
+ ambientNPCs.length=0;
+ GFX.releaseChapterAssets(chapterRoot);
+ const released=new Set();
+ chapterRoot.traverse(o=>{
+  if(o.userData?.ownedGeometry&&o.geometry&&!released.has(o.geometry)){released.add(o.geometry);o.geometry.dispose();}
+  if(o.isReflector)o.dispose?.();
+ });
+ while(chapterRoot.children.length){const o=chapterRoot.children[0];chapterRoot.remove(o)}
+ delete chapterRoot.userData.biblicalModelsPromise;delete chapterRoot.userData.biblicalModelGroup;delete chapterRoot.userData.worldId;chapterCast=[];chapterObstacles=[];
+}
 // Rephidim: an open desert ravine, not a walled city. Chapter 1 owns its set.
 function buildRephidim(){
  const root=chapterRoot, sand=0xc7a36e, cliff=0x986b48, rock=0xad8058, pale=0xe0c28b, timber=0x735038, cloth=0xb68c59, red=0x924b35;

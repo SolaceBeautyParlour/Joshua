@@ -1,6 +1,6 @@
 # Joshua — Performance and Production Roadmap
 
-Updated for commit dc6795f and the optimization pass being prepared.
+Updated for optimization commit 4898bca and mobile-test commit 8aa57f.
 
 ## Current optimization pass
 
@@ -12,6 +12,9 @@ Implemented in this pass:
 - Planar river reflections are opt-in and use a smaller render target.
 - The in-game diagnostics report target FPS and CPU frame submission time.
 - Browser smoke tests verify the new diagnostics and reflection default.
+- Chapter transitions release uniquely owned chapter geometry and evict imported landmark GLBs only after all active roots release them.
+- Stale asynchronous chapter loads are invalidated when a chapter is cleared; chapter-scoped scenery animation callbacks are removed instead of accumulating.
+- Regression coverage reloads the same chapter twice and checks that callback count, cached model count, and geometry count remain bounded.
 
 Not yet claimed complete: measured player-device FPS improvement, visual review of every scene, full LOD asset variants, compressed texture delivery, and campaign-wide memory profiling.
 

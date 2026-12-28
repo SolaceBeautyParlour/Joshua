@@ -157,6 +157,17 @@ try {
   }
   assert.ok(chapterWorlds.find(x=>x.id===4)?.loadedPaths.includes('mudbrick-house'), 'Jericho should use the researched mudbrick house');
   assert.ok(chapterWorlds.find(x=>x.id===9)?.loadedPaths.includes('mudbrick-granary'), 'Gibeon should use the researched granary');
+  await page.evaluate(() => window.__game.startChapter(1));
+  await page.waitForFunction(() => { const s=window.__game.worldStatus; return s && s.chapter===1 && s.loadedModels===s.expectedModels; }, null, { timeout: 45000 });
+  await page.waitForTimeout(250);
+  const firstReload = await page.evaluate(() => ({graphics:window.__graphicsStatus(),geometries:window.__performanceStatus().geometries}));
+  await page.evaluate(() => window.__game.startChapter(1));
+  await page.waitForFunction(() => { const s=window.__game.worldStatus; return s && s.chapter===1 && s.loadedModels===s.expectedModels; }, null, { timeout: 45000 });
+  await page.waitForTimeout(250);
+  const secondReload = await page.evaluate(() => ({graphics:window.__graphicsStatus(),geometries:window.__performanceStatus().geometries}));
+  assert.equal(secondReload.graphics.sceneryAnimators, firstReload.graphics.sceneryAnimators, 'reloading a chapter must not accumulate scenery animation callbacks');
+  assert.equal(secondReload.graphics.cachedModels, firstReload.graphics.cachedModels, 'reloading a chapter must keep the landmark asset cache bounded');
+  assert.ok(secondReload.geometries <= firstReload.geometries + 8, 'reloading a chapter should release chapter-local geometry');
   
   const campaignAudit = await page.evaluate(() => window.__game.getCampaignAudit());
   assert.equal(campaignAudit.length, 14, 'campaign audit should include all fourteen chapters');

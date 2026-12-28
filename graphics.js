@@ -138,7 +138,7 @@ function Batch(){const by=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternio
       m4.compose(new V3(x,y,z),q.setFromEuler(e.set(rx,ry,rz,'YXZ')),new V3(sx,sy,sz));g.applyMatrix4(m4);if(parent)g.applyMatrix4(parent);
       if(!by.has(mat))by.set(mat,[]);by.get(mat).push(g)},
     flush(root,{cast=worldQuality==='high',receive=true}={}){for(const [mat,list] of by){const mesh=new THREE.Mesh(mergeGeometries(list),mat);
-      mesh.castShadow=cast&&!mat.transparent;mesh.receiveShadow=receive&&!mat.transparent;mesh.userData.gfx=true;mesh.userData.staticWorldMesh=true;root.add(mesh);list.forEach(g=>g.dispose())}by.clear()}
+      mesh.castShadow=cast&&!mat.transparent;mesh.receiveShadow=receive&&!mat.transparent;mesh.userData.gfx=true;mesh.userData.staticWorldMesh=true;mesh.userData.ownedGeometry=true;root.add(mesh);list.forEach(g=>g.dispose())}by.clear()}
   }}
 
 /* ---------- shared shapes ---------- */
@@ -287,6 +287,22 @@ function masonry(o){const t=textures(),p=o.geometry.parameters,g=o.geometry.clon
   o.geometry=g;o.material=enrich(new THREE.MeshStandardMaterial({map:t.blocks,color:o.material.color.clone().lerp(new THREE.Color(0xffffff),.55)}),'stone')}
 /* Lightweight imported biblical set dressing. GLBs are cached and loaded only for the active chapter. */
 const biblicalLoader=new GLTFLoader(),biblicalCache=new Map();
+function disposeAssetScene(root){
+ if(!root)return;
+ const geometries=new Set(),materials=new Set(),textures=new Set();
+ const collect=value=>{if(value?.isTexture)textures.add(value);else if(Array.isArray(value))for(const item of value)collect(item);};
+ root.traverse(o=>{
+  if(o.geometry)geometries.add(o.geometry);
+  for(const material of (Array.isArray(o.material)?o.material:[o.material])){
+   if(!material||materials.has(material))continue;materials.add(material);
+   for(const value of Object.values(material))collect(value);
+   if(material.uniforms)for(const uniform of Object.values(material.uniforms))collect(uniform?.value);
+  }
+ });
+ geometries.forEach(geometry=>geometry.dispose());
+ materials.forEach(material=>material.dispose());
+ textures.forEach(texture=>texture.dispose());
+}
 const biblicalSets={
   1:[['assets/landmarks/biblical/camp-shelter.glb',-35,-29,3.4,0],['assets/architecture/biblical/watchtower.glb',34,-32,7,Math.PI*.2]],
   2:[['assets/architecture/biblical/israelite-house.glb',-35,-30,4.5,Math.PI*.2],['assets/landmarks/biblical/village-well.glb',33,-28,2.5,0]],
@@ -344,16 +360,38 @@ function batchLandmark(root){
    const merged=mergeGeometries(geometries,false);
    if(!merged)continue;
    const mesh=new THREE.Mesh(merged,list[0].material);
-   mesh.castShadow=worldQuality==='high'&&list[0].castShadow;mesh.receiveShadow=list[0].receiveShadow;mesh.frustumCulled=true;mesh.userData.staticWorldMesh=true;
+   mesh.castShadow=worldQuality==='high'&&list[0].castShadow;mesh.receiveShadow=list[0].receiveShadow;mesh.frustumCulled=true;mesh.userData.staticWorldMesh=true;mesh.userData.ownedGeometry=true;
    root.add(mesh);for(const o of list)o.removeFromParent();
   }catch(error){console.warn('[scenery] Landmark batch skipped',error);}
   finally{geometries.forEach(g=>g.dispose());}
  }
 }
-function cachedBiblicalModel(path){
-  if(!biblicalCache.has(path))biblicalCache.set(path,biblicalLoader.loadAsync('./'+path).then(g=>g.scene).catch(e=>{biblicalCache.delete(path);throw e}));
-  return biblicalCache.get(path).then(model=>model.clone(true));
+function cachedBiblicalModel(path,root,generation){
+  let entry=biblicalCache.get(path);
+  if(!entry){
+    entry={roots:new Set(),scene:null,promise:null};
+    entry.promise=biblicalLoader.loadAsync('./'+path).then(g=>{
+      entry.scene=g.scene;
+      if(entry.roots.size===0){disposeAssetScene(entry.scene);entry.scene=null;if(biblicalCache.get(path)===entry)biblicalCache.delete(path);return null;}
+      return entry.scene;
+    }).catch(error=>{if(biblicalCache.get(path)===entry)biblicalCache.delete(path);throw error;});
+    biblicalCache.set(path,entry);
+  }
+  entry.roots.add(root);
+  return entry.promise.then(model=>model&&root.userData.biblicalGeneration===generation?model.clone(true):null);
 }
+export function releaseChapterAssets(root){
+ if(!root)return;
+ root.userData.biblicalGeneration=(root.userData.biblicalGeneration||0)+1;
+ movers=movers.filter(m=>m.root!==root);
+ for(const [path,entry] of [...biblicalCache]){
+  entry.roots.delete(root);
+  if(entry.roots.size)continue;
+  if(biblicalCache.get(path)===entry)biblicalCache.delete(path);
+  if(entry.scene){disposeAssetScene(entry.scene);entry.scene=null;}
+ }
+}
+export function getGraphicsRuntimeStatus(){return {sceneryAnimators:movers.length,cachedModels:biblicalCache.size,cachedModelRoots:[...biblicalCache.values()].reduce((n,e)=>n+e.roots.size,0)};}
 function loadBiblicalSet(root,id){
   staticRoots.add(root);
   if(root.userData.biblicalModelsPromise)return root.userData.biblicalModelsPromise;
@@ -363,12 +401,14 @@ function loadBiblicalSet(root,id){
   };
   const primary=worldQuality==='high'&&researchedVillageSets[id]?researchedVillageSets[id]:(biblicalSets[id]||[]);
   const specs=[...primary,...(secondarySets[id]||[])];
+  const generation=root.userData.biblicalGeneration||0;
   const group=new THREE.Group();group.name='Imported biblical set dressing';group.userData.gfx=true;group.userData.loadedPaths=[];root.add(group);
   root.userData.biblicalModelGroup=group;
   const promise=Promise.all(specs.map(async spec=>{
     const [path,x,z,height,rotation]=spec;
     try{
-      const model=await cachedBiblicalModel(path);
+      const model=await cachedBiblicalModel(path,root,generation);
+      if(!model||generation!==root.userData.biblicalGeneration)return null;
       const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new V3());
       if(size.y<.001)return null;
       model.name=path.split('/').pop().replace(/\.glb$/i,'');model.scale.setScalar(height/size.y);model.rotation.y=rotation;model.position.set(x,0,z);
@@ -381,7 +421,8 @@ function loadBiblicalSet(root,id){
       batchLandmark(model);group.add(model);return model;
     }catch(error){console.warn('[assets] Could not load biblical model:',path,error);return null}
   })).then(models=>{
-        group.userData.loadedCount=models.filter(Boolean).length;
+    if(generation!==root.userData.biblicalGeneration){group.removeFromParent();return 0;}
+    group.userData.loadedCount=models.filter(Boolean).length;
     group.userData.expectedCount=specs.length;
     group.userData.loadedPaths=models.filter(Boolean).map(model=>model.name);
     return group.userData.loadedCount;
