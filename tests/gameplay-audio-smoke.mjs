@@ -158,16 +158,16 @@ try {
   });
   assert.equal(runClip, 'run', 'imported run cycle should play on the soldier');
 
-  await page.evaluate(() => {
+  const gameplay = await page.evaluate(() => {
     window.__game.startBattle('training');
     window.__game.press('jump');
+    window.__game.step(1/60);
+    return {
+      phase: window.__game.phase,
+      y: window.__game.P.y,
+      enemies: window.__game.enemies.length
+    };
   });
-  await page.waitForTimeout(140);
-  const gameplay = await page.evaluate(() => ({
-    phase: window.__game.phase,
-    y: window.__game.P.y,
-    enemies: window.__game.enemies.length
-  }));
   assert.equal(gameplay.phase, 'battle', 'battle mode should start');
   assert.ok(gameplay.y > 0, 'jump input should activate player physics');
 
