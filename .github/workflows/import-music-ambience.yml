@@ -21,72 +21,76 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p assets/audio/music-jingles assets/audio/ambience
           python - <<'PY'
           import io, json, pathlib, urllib.request, zipfile
           root = pathlib.Path('.')
-          sources = [
-            {
-              'name': 'Kenney Music Jingles',
-              'url': 'https://kenney.nl/media/pages/assets/music-jingles/f37e530b9e-1677590399/kenney_music-jingles.zip',
-              'dest': root/'assets/audio/music-jingles',
-              'source': 'https://kenney.nl/assets/music-jingles',
-              'license': 'CC0-1.0',
-              'formats': ('.ogg', '.wav')
-            },
-            {
-              'name': 'SpritePilot Ambient Loops',
-              'url': 'https://spritepilot.com/free-assets/sound-effects/ambient/spritepilot-sound-effects-ambient.zip?v=b75wv',
-              'dest': root/'assets/audio/ambience',
-              'source': 'https://spritepilot.com/free-game-assets/sound-effects/ambient',
-              'license': 'CC0-1.0',
-              'formats': ('.ogg',)
-            }
-          ]
-          for pack in sources:
-            req = urllib.request.Request(pack['url'], headers={'User-Agent':'Joshua-Game-Asset-Importer/1.0'})
+          def get(url):
+            req = urllib.request.Request(url, headers={'User-Agent':'Joshua-Game-Asset-Importer/1.0'})
             with urllib.request.urlopen(req, timeout=90) as response:
-              data = response.read()
-            if not data.startswith(b'PK'):
-              raise SystemExit(f"Not a ZIP archive: {pack['name']}")
-            z = zipfile.ZipFile(io.BytesIO(data))
-            bad = z.testzip()
-            if bad:
-              raise SystemExit(f"Corrupt ZIP member in {pack['name']}: {bad}")
-            files = []
-            for info in z.infolist():
-              if info.is_dir() or pathlib.PurePosixPath(info.filename).suffix.lower() not in pack['formats']:
-                continue
-              name = pathlib.PurePosixPath(info.filename).name
-              if not name or name.startswith('.'):
-                continue
-              payload = z.read(info)
-              if len(payload) < 256:
-                continue
-              target = pack['dest']/name
-              target.write_bytes(payload)
-              files.append({'file':name,'bytes':len(payload),'archive_path':info.filename})
-            if not files:
-              raise SystemExit(f"No supported audio files found in {pack['name']}")
-            manifest = {
-              'name':pack['name'], 'license':pack['license'],
-              'source':pack['source'], 'download':pack['url'],
-              'format_policy':'OGG preferred for web/mobile; WAV retained only when supplied by the source pack',
-              'count':len(files), 'files':files
-            }
-            (pack['dest']/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-            (pack['dest']/'SOURCES.txt').write_text(
-              pack['name']+'\nLicense: '+pack['license']+
-              '\nSource: '+pack['source']+
-              '\nDownloaded from: '+pack['url']+
-              '\n\nFiles are included under the stated CC0 dedication.\n'
-            )
-            (pack['dest']/'LICENSE.txt').write_text(
-              'CC0 1.0 Universal (CC0 1.0) Public Domain Dedication\n'
-              'https://creativecommons.org/publicdomain/zero/1.0/\n'
-              'Source pack: '+pack['source']+'\n'
-            )
-            print(f"{pack['name']}: imported {len(files)} audio files")
+              return response.read()
+          # Kenney's official CC0 pack mirrored as extracted source files.
+          api = 'https://api.github.com/repos/ETdoFresh/kenney.nl/contents/kenney_musicjingles'
+          listing = json.loads(get(api))
+          license_file = next(x for x in listing if x['name'].lower() == 'license.txt')
+          license_text = get(license_file['download_url']).decode('utf-8', 'replace')
+          if 'CC0' not in license_text.upper() and 'CREATIVE COMMONS ZERO' not in license_text.upper():
+            raise SystemExit('Kenney licence verification failed')
+          audio_dir = next(x for x in listing if x['name'].lower() == 'audio')
+          audio_listing = json.loads(get(audio_dir['url']))
+          dest = root/'assets/audio/music-jingles'
+          dest.mkdir(parents=True, exist_ok=True)
+          jingles = []
+          for item in audio_listing:
+            if item['type'] != 'file' or not item['name'].lower().endswith('.ogg'):
+              continue
+            data = get(item['download_url'])
+            if len(data) < 256 or not data.startswith(b'OggS'):
+              raise SystemExit('Invalid OGG: '+item['name'])
+            (dest/item['name']).write_bytes(data)
+            jingles.append({'file':item['name'],'bytes':len(data),'source_url':item['download_url']})
+          if len(jingles) < 70:
+            raise SystemExit(f'Expected at least 70 Kenney jingles, got {len(jingles)}')
+          (dest/'LICENSE.txt').write_text(license_text)
+          (dest/'manifest.json').write_text(json.dumps({
+            'name':'Kenney Music Jingles','license':'CC0-1.0',
+            'source':'https://kenney.nl/assets/music-jingles',
+            'mirror':'https://github.com/ETdoFresh/kenney.nl/tree/master/kenney_musicjingles',
+            'count':len(jingles),'files':jingles
+          },indent=2)+'\n')
+          (dest/'SOURCES.txt').write_text('Kenney Music Jingles\nLicense: CC0-1.0\nOfficial source: https://kenney.nl/assets/music-jingles\nMirror: https://github.com/ETdoFresh/kenney.nl/tree/master/kenney_musicjingles\n')
+          print('Kenney Music Jingles:',len(jingles))
+          # SpritePilot ambience archive: twelve gapless loops, including desert wind, river, forest and campfire.
+          url = 'https://spritepilot.com/free-assets/sound-effects/ambient/spritepilot-sound-effects-ambient.zip?v=b75wv'
+          data = get(url)
+          if not data.startswith(b'PK'):
+            raise SystemExit('SpritePilot ambience response is not a ZIP archive')
+          z = zipfile.ZipFile(io.BytesIO(data))
+          bad = z.testzip()
+          if bad:
+            raise SystemExit('Corrupt ambience archive member: '+bad)
+          adest = root/'assets/audio/ambience'
+          adest.mkdir(parents=True, exist_ok=True)
+          ambience = []
+          for info in z.infolist():
+            if info.is_dir() or not info.filename.lower().endswith('.ogg'):
+              continue
+            name = pathlib.PurePosixPath(info.filename).name
+            payload = z.read(info)
+            if len(payload) < 256 or not payload.startswith(b'OggS'):
+              continue
+            (adest/name).write_bytes(payload)
+            ambience.append({'file':name,'bytes':len(payload),'archive_path':info.filename})
+          if len(ambience) < 10:
+            raise SystemExit(f'Expected at least 10 OGG ambience loops, got {len(ambience)}')
+          (adest/'LICENSE.txt').write_text('CC0 1.0 Universal\nhttps://creativecommons.org/publicdomain/zero/1.0/\nSource: https://spritepilot.com/free-game-assets/sound-effects/ambient\n')
+          (adest/'SOURCES.txt').write_text('SpritePilot Ambient Loops\nLicense: CC0-1.0\nSource: https://spritepilot.com/free-game-assets/sound-effects/ambient\nIncludes looping rain, wind, campfire, forest, cave, ocean, river, night, desert wind, city at night, dungeon and rain on roof where available.\n')
+          (adest/'manifest.json').write_text(json.dumps({
+            'name':'SpritePilot Ambient Loops','license':'CC0-1.0',
+            'source':'https://spritepilot.com/free-game-assets/sound-effects/ambient',
+            'count':len(ambience),'files':ambience,
+            'format':'OGG Vorbis for web/mobile looping'
+          },indent=2)+'\n')
+          print('SpritePilot Ambient Loops:',len(ambience))
           PY
       - name: Commit safely on latest main
         shell: bash
