@@ -396,7 +396,7 @@ scene.frame_set(1); scene.camera=bpy.data.objects["SHOT_01_ESTABLISH"]
 bpy.ops.wm.save_as_mainfile(filepath=str(out/"rephidim_v19.blend"))
 bpy.ops.object.select_all(action="DESELECT")
 for o in scene.objects:
- if o.type=="MESH" and o.get("joshua_kind")!="collision": o.select_set(True)
+ if (o.type=="MESH" and o.get("joshua_kind")!="collision") or (o.type=="EMPTY" and (o.get("joshua_kind")=="cinematic_actor" or "_BLOCK_ROOT_" in o.name)): o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(out/"rephidim_v19.glb"),export_format="GLB",use_selection=True)
 for marker in scene.timeline_markers:
  if marker.camera:
