@@ -2542,12 +2542,12 @@ function drawRephMap(now){
   const c=mapCtx,mid=80,scale=1.03;
   c.clearRect(0,0,160,160);c.save();c.beginPath();c.arc(mid,mid,77,0,Math.PI*2);c.clip();
   c.fillStyle='#252a30';c.fillRect(0,0,160,160);
-  const xy=(x,z)=>[mid+x*scale,mid+z*scale];
+  const xy=(x,z)=>[mid+(x-P.pos.x)*scale,mid+(z-P.pos.z)*scale];
   c.strokeStyle='#a88d5d55';c.lineWidth=1;c.beginPath();c.moveTo(80,0);c.lineTo(80,160);c.moveTo(0,80);c.lineTo(160,80);c.stroke();
   for(const o of chapterObstacles){const [x,y]=xy(o.x,o.z);c.fillStyle='#876d51';c.beginPath();c.arc(x,y,Math.max(1.5,o.r*scale),0,Math.PI*2);c.fill();}
   for(const e of enemies){if(e.dead)continue;const p=e.h.g.position,[x,y]=xy(p.x,p.z);c.fillStyle='#ff6251';c.beginPath();c.arc(x,y,e.boss?3.5:2.5,0,Math.PI*2);c.fill();}
   if(beacon.visible){const [x,y]=xy(beacon.position.x,beacon.position.z);c.fillStyle='#ffdc68';c.fillRect(x-2.5,y-2.5,5,5);}
-  const [x,y]=xy(P.pos.x,P.pos.z);c.save();c.translate(x,y);c.rotate(Math.PI-P.face);c.fillStyle='#fff0a6';c.strokeStyle='#30220e';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-6);c.lineTo(4,4);c.lineTo(-4,4);c.closePath();c.fill();c.stroke();c.restore();
+  const [x,y]=xy(P.pos.x,P.pos.z);c.save();c.translate(x,y);c.rotate(P.face);c.fillStyle='#fff0a6';c.strokeStyle='#30220e';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-6);c.lineTo(4,4);c.lineTo(-4,4);c.closePath();c.fill();c.stroke();c.restore();
   c.fillStyle='#f6d58a';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('N',80,15);c.restore();
 }
 function frame(now){
