@@ -306,7 +306,16 @@ export function human(o){
       }
       for(let j=0;j<4;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;if(side>0)ix.push(a,b,a+1,b,b+1,a+1);else ix.push(a,a+1,b,b,a+1,b+1);}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();
-      M(g,gear.gold,B.chest);
+      M(g,metalFor(o.armor),B.chest);
+      // Fine engraved chevrons follow the curved plate surface.
+      for(let row=0;row<3;row++){
+        const pts=[];
+        for(let k=0;k<=12;k++){
+          const u=.12+k/12*.76, v=.27+row*.19+Math.abs(u-.5)*.13;
+          pts.push(new V3(side*(.012+u*(.14-.025*v)),y-.085-v*.22+u*.025,z+.120+Math.sin(u*Math.PI)*.025-v*.012));
+        }
+        const line=M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),12,.0018,4,false),gold,B.chest);line.castShadow=false;
+      }
       for(let i=0;i<5;i++){const u=(i+.5)/5;const x=side*(.012+u*.115);
         M(new THREE.SphereGeometry(.008,8,6),dark,B.chest,x,y-.28+u*.025,z+.115+Math.sin(u*Math.PI)*.025);}
     };
@@ -334,7 +343,7 @@ export function human(o){
         for(const t of [.56,.83]){const p=d.clone().multiplyScalar(len*t);const band=M(new THREE.TorusGeometry(.045,.006,6,16),trim,f,p.x,p.y,p.z);band.quaternion.setFromUnitVectors(new V3(0,0,1),d);band.castShadow=false;}
       }
     }
-    if(o.helmet==null && o.sash!=null){
+    if(o.helmet==null && o.sash!=null && !o.bareheaded){
       const band=ring(B.head,.088,.009,0,J.eyeL.y-J.head.y+.062,J.eyeL.z-J.head.z-.075,leather);band.scale.z=1.12;
     }
   }
@@ -347,7 +356,7 @@ export function human(o){
   if(o.spear){const w=spear();fuse(w.g,near);w.g.position.copy(grip('R'));B.handR.add(w.g);h.weapon=w}
   if(o.shield!=null){h.shield=fuse(shield(o.shield),near);h.shield.position.set(.1,-.12,.03);h.shield.rotation.y=Math.PI/2;B.farmL.add(h.shield)}
   if(o.horn){h.horn=horn();h.horn.position.copy(J.mouth).sub(J.head);h.horn.position.z+=.02;h.horn.visible=false;B.head.add(h.horn)}
-  if(o.cape!=null){const top=J.neck.y-.06,len=top-.28,cg=new THREE.PlaneGeometry(.48,len,10,14);cg.translate(0,-len/2,0);
+  if(o.cape!=null){const top=J.neck.y-.06,len=top-(o.variant==='hero'?.55:.28),cg=new THREE.PlaneGeometry(.48,len,10,14);cg.translate(0,-len/2,0);
     const p=cg.attributes.position;h.capeX=[];for(let i=0;i<p.count;i++){const k=-p.getY(i)/len;const x=p.getX(i)*(1+k*.55);p.setX(i,x);h.capeX.push(x)}
     const cm=new THREE.MeshStandardMaterial({color:0xffffff,map:capeMap(o.cape),roughness:.78,side:THREE.DoubleSide,normalMap:weave,emissive:new C(o.cape).multiplyScalar(.12)});
     const cape=M(cg,cm,B.chest);cape.position.set(0,top-J.chest.y,-.195);cape.frustumCulled=false;h.cape=cape;h.capeLen=len;
