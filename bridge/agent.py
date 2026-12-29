@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Joshua Blender Bridge: GitHub-polling, allowlisted local Blender runner."""
-import argparse, base64, getpass, json, os, pathlib, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, base64, getpass, hashlib, json, os, pathlib, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 OWNER_REPO = "SolaceBeautyParlour/Joshua"
 BRANCH = "blender-bridge-setup"
@@ -72,6 +72,29 @@ print("JOSHUA_BRIDGE_RESULT="+json.dumps(report))
                 "stderr_tail":(proc.stderr or "")[-2500:]}
     return report
 
+
+# Only this reviewed, pinned generator may be executed.
+ASSET_PATH = "bridge/chapter1_terrain_prototype.py"
+ASSET_BLOB_SHA = "dfdbca811ec593c7b3bef64859752c14f41aa844"
+def terrain_prototype(blender_exe, output_dir, timeout, token):
+    url=f"{API}/repos/{OWNER_REPO}/contents/{ASSET_PATH}?ref={urllib.parse.quote(BRANCH)}"
+    item=request_json(url,token)
+    source=base64.b64decode(item["content"])
+    digest=hashlib.sha1(b"blob "+str(len(source)).encode()+b"\\0"+source).hexdigest()
+    if digest != ASSET_BLOB_SHA: raise RuntimeError("Generator integrity check failed.")
+    output_dir.mkdir(parents=True,exist_ok=True)
+    script_path=output_dir/"chapter1_terrain_prototype.py"
+    script_path.write_bytes(source)
+    env=os.environ.copy(); env["JOSHUA_BRIDGE_OUTPUT"]=str(output_dir)
+    proc=subprocess.run([str(blender_exe),"--background","--factory-startup","--python-exit-code","1","--python",str(script_path)],capture_output=True,text=True,timeout=timeout,env=env)
+    report=None
+    for line in (proc.stdout or "").splitlines():
+        if line.startswith("JOSHUA_ASSET_RESULT="):
+            report=json.loads(line.split("=",1)[1])
+    if proc.returncode or not report:
+        return {"ok":False,"return_code":proc.returncode,"stdout_tail":(proc.stdout or "")[-1800:],"stderr_tail":(proc.stderr or "")[-1800:]}
+    return report
+
 def main():
     parser=argparse.ArgumentParser(description="Joshua Blender Bridge agent")
     parser.add_argument("--blender",required=True,help="Full path to blender.exe")
@@ -98,6 +121,10 @@ def main():
                 print(f"\nReceived task {task_id}: {action}")
                 if action=="health_check":
                     try: result=blender_smoke_test(blender_exe,output_dir,args.timeout)
+                    except subprocess.TimeoutExpired: result={"ok":False,"error":f"Blender timed out after {args.timeout} seconds."}
+                    except Exception as exc: result={"ok":False,"error":repr(exc)}
+                elif action=="terrain_prototype":
+                    try: result=terrain_prototype(blender_exe,output_dir,args.timeout,token)
                     except subprocess.TimeoutExpired: result={"ok":False,"error":f"Blender timed out after {args.timeout} seconds."}
                     except Exception as exc: result={"ok":False,"error":repr(exc)}
                 else: result={"ok":False,"error":"Action not allowlisted by this bridge version."}
