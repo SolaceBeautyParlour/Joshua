@@ -499,6 +499,13 @@ function loadBiblicalSet(root,id){
     }catch(error){console.warn('[assets] Could not load biblical model:',path,error);return null}
   })).then(models=>{
     if(generation!==root.userData.biblicalGeneration){group.removeFromParent();return 0;}
+    // Keep the camp playable if an individual imported tent fails to download.
+    if(id===1&&worldQuality==='high'){
+      const camp=[[-15,12,1.25],[15,11,-1.25],[-17,-1,1.5],[17,-3,-1.5],[-13,-16,.85],[13,-17,-.85]];
+      const fallback=Batch(),m=materials();let needed=false;
+      camp.forEach(([x,z,r],i)=>{if(!models[i]){tent(fallback,x,z,r,5,4.2,i%2?m.blue:m.red);needed=true;}});
+      if(needed)fallback.flush(root);
+    }
     group.userData.loadedCount=models.filter(Boolean).length;
     group.userData.expectedCount=specs.length;
     group.userData.loadedPaths=models.filter(Boolean).map(model=>model.name);
