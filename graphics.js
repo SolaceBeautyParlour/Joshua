@@ -336,6 +336,24 @@ export function rephidimCamp(root,obstacle){S=1717;const b=Batch(),m=materials()
     const veil=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshBasicMaterial({map:wash,transparent:true,opacity:.75,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
     veil.rotation.x=-Math.PI/2;veil.position.set(0,-.031,0);veil.userData.gfx=true;veil.userData.noCollide=true;root.add(veil);
   }
+  // Low-cost windblown sand drifts at the edges of camp. Keep the central
+  // route flat and leave all collision geometry unchanged.
+  if(worldQuality==='high'){
+    const driftGeo=new THREE.PlaneGeometry(1,1,12,8);
+    const pos=driftGeo.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i);
+      const h=Math.pow(Math.max(0,1-4*x*x),2)*Math.pow(Math.max(0,1-4*y*y),2);
+      pos.setZ(i,h*.22);
+    }
+    driftGeo.computeVertexNormals();
+    const driftMat=new THREE.MeshStandardMaterial({color:0xb99462,roughness:1,transparent:true,opacity:.8,depthWrite:false});
+    for(const [x,z,w,d,angle] of [[-34,19,7,4,.4],[34,18,8,4,-.3],[-32,-18,6,4,.2],[32,-23,7,4,-.4],[-19,-36,7,3,.3],[20,-37,7,3,-.3]]){
+      const drift=new THREE.Mesh(driftGeo,driftMat);
+      drift.rotation.set(-Math.PI/2,0,angle);drift.scale.set(w,d,1);
+      drift.position.set(x,-.04,z);drift.userData.gfx=true;drift.userData.noCollide=true;root.add(drift);
+    }
+  }
   // trodden path
   const path=new THREE.Mesh(new THREE.PlaneGeometry(9,62,1,1),new THREE.MeshStandardMaterial({color:0x9a6c44,alphaMap:pathAlpha(),transparent:true,opacity:.34,depthWrite:false,roughness:1}));
   path.rotation.x=-Math.PI/2;path.position.set(0,-.02,2);path.receiveShadow=true;path.userData.gfx=true;root.add(path);
