@@ -601,7 +601,14 @@ function updateAmbientNPCs(dt){
  }
  for(const n of ambientNPCs){
   const p=n.h.g.position,dx=P.pos.x-p.x,dz=P.pos.z-p.z,d=Math.hypot(dx,dz);
-  if(d<4.2){n.tx=p.x;n.tz=p.z;n.wait=Math.max(n.wait,1.2);n.h.g.rotation.y=Math.atan2(dx,dz);}
+  if(rephScene()&&sceneShot){
+   // During the story the villagers watch the action, rather than wandering
+   // through the shot. Turn gradually and leave their individual marks intact.
+   const stage=campaign.stage,focus=stage===2?{x:6,z:-21}:chapterCast[0]?.g.position||P.pos;
+   n.tx=p.x;n.tz=p.z;n.wait=1.5;
+   const target=Math.atan2(focus.x-p.x,focus.z-p.z),angle=angDiff(target,n.h.g.rotation.y);
+   n.h.g.rotation.y+=angle*(1-Math.exp(-dt*(1.1+(n.phase%1)*.6)));
+  }else if(d<4.2){n.tx=p.x;n.tz=p.z;n.wait=Math.max(n.wait,1.2);n.h.g.rotation.y=Math.atan2(dx,dz);}
   else{
    n.wait-=dt;
    if(n.wait<=0||Math.hypot(n.tx-p.x,n.tz-p.z)<.25){const a=n.phase+Math.random()*Math.PI*2,r=Math.random()*n.radius;n.tx=n.x+Math.cos(a)*r;n.tz=n.z+Math.sin(a)*r;n.wait=2+Math.random()*5;}
@@ -614,7 +621,8 @@ function updateAmbientNPCs(dt){
   n.animationAccumulator=(n.animationAccumulator||0)+dt;
   if(period===0||n.animationAccumulator>=period){
    const animationDt=n.animationAccumulator;n.animationAccumulator=0;
-   const storyBeat=rephScene()&&sceneShot?((sceneShot.t*.32+n.phase/6.283)%1):0;const reaction=storyBeat>.68&&storyBeat<.85?{name:'raise',t:storyBeat}:null;animate(n.h,animationDt,walking?.34:0,reaction,false,time+n.phase);ambientAnimationLod.updated++;
+   const storyBeat=rephScene()&&sceneShot?((sceneShot.t*.22+n.phase/6.283)%1):0;
+   const reaction=storyBeat>.52&&storyBeat<.86?{name:campaign.stage===2?'point':campaign.stage===7?'pray':(n.phase>3?'talk':'look'),t:storyBeat}:null;animate(n.h,animationDt,walking?.34:0,reaction,false,time+n.phase);ambientAnimationLod.updated++;
   }else ambientAnimationLod.skipped++;
  }
 }
