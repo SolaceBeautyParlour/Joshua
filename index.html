@@ -1376,6 +1376,44 @@ function buildRephidim(){
  floor.material=std(0xffffff,{map:sandTex,normalMap:null,roughness:1});
  GFX.ground(floor);
  GFX.rephidimCamp(root,obstacle);
+ // Layered sandstone escarpments frame the camp without crossing the playable route.
+ // Instanced meshes keep the additional draw calls low on mobile.
+ const cliffGeo=new THREE.DodecahedronGeometry(1,1);
+ const strataGeo=new THREE.DodecahedronGeometry(1,0);
+ const batch=(geo,color,placements)=>{
+   const im=new THREE.InstancedMesh(geo,mat(color),placements.length);
+   const dummy=new THREE.Object3D();
+   placements.forEach(([x,y,z,sx,sy,sz,rot],i)=>{
+     dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(0,rot||0,0);
+     dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);
+   });
+   im.instanceMatrix.needsUpdate=true;im.receiveShadow=true;im.castShadow=false;
+   im.userData.chapterDecoration=true;root.add(im);return im;
+ };
+ const cliffs=[],ledges=[],scree=[];
+ for(const side of [-1,1]){
+   for(let i=0;i<13;i++){
+     const z=24-i*4.5,x=side*(32+rand()*5),h=4+rand()*6;
+     cliffs.push([x,h*.43,z,5+rand()*2,h,5,rand()*6]);
+     ledges.push([x-side*2,h*.36,z,4,.35+rand()*.4,4,rand()*6]);
+     for(let j=0;j<3;j++){
+       const xx=side*(24+rand()*5),zz=z+(rand()-.5)*3;
+       const size=.35+rand()*.8;
+       scree.push([xx,size*.3,zz,size,size*.55,size*.8,rand()*6]);
+       obstacle(xx,zz,size*.65);
+     }
+   }
+ }
+ batch(cliffGeo,cliff,cliffs);batch(strataGeo,0xb78b60,ledges);batch(strataGeo,rock,scree);
+ // Small camp supplies, placed away from the central approach.
+ const supplies=[[-17,14],[17,13],[-18,-5],[18,-6]];
+ for(const [x,z] of supplies){
+   const jar=add(cyl(.27,.36,.65,10),0x996748,x,.325,z);
+   add(cyl(.19,.24,.12,10),0x6e4933,x,.68,z);
+   block(.8,.45,.6,0x8b6647,x+1,.225,z);
+   obstacle(x,z,.4);obstacle(x+1,z,.5);
+ }
+
  // Keep the flat floor; add the Blender outcrop as solid scenery.
  addRephidimOutcrop(root,()=>{navKey='';});
  // Horeb rock and spring, and the later memorial altar.
