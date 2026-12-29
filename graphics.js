@@ -450,6 +450,19 @@ function loadBiblicalSet(root,id){
   };
   const primary=worldQuality==='high'&&detailedSets[id]?detailedSets[id]:(biblicalSets[id]||[]);
   const specs=[...primary,...(secondarySets[id]||[])];
+  // Real, textured CC0 terrain meshes, rather than generated rock silhouettes.
+  // Keep the central mission lane open. These are terrain sections, not a
+  // complete authored level; the existing mission layout remains authoritative.
+  const terrainBase='assets/researched-batches-1-3/03-rocks-terrain/';
+  const cliff=(name)=>terrainBase+name+'/'+name+'_1k.gltf';
+  const dry=[1,3,4,6,7,8,10,11].includes(id);
+  if(worldQuality==='high'){
+   const land=dry?cliff('mountainside'):cliff('coastal_cliff_01');
+   const flank=dry?cliff('rock_face_01'):cliff('coastal_cliff_02');
+   specs.push([land,-49,-8,15,Math.PI/2],[land,49,-8,15,-Math.PI/2]);
+   specs.push([flank,-38,-49,10,0],[flank,38,-49,10,0]);
+  }
+  if(dry)specs.push(['assets/nature/mint/desert-sand-dunes-landscape.glb',0,-65,7,0]);
   // Populate the playable landscape, not just the distant backdrop.
   const forest=[2,5,9,12,13,14].includes(id);
   const tree=forest?(id===5?'assets/nature/mint/palm-tree.glb':id===14?'assets/nature/mint/old-oak-tree.glb':'assets/nature/mint/olive-tree.glb'):'assets/nature/mint/limestone-boulder.glb';
@@ -566,7 +579,8 @@ function atmosphere(root,id){
 // Preview world rebuild: retain mission objects and floor, replace old landscape
 // silhouettes with a new terrain shell and a populated, solid scenery layout.
 function rebuildLandscape(root,id){
- const profile=WORLD_PROFILES[id]||WORLD_PROFILES[1];
+ // Remove the old primitive mountain silhouettes; imported terrain set pieces
+ // are loaded with the chapter set and share the same lifetime as its assets.
  const old=[];
  root.traverse(o=>{
   if(!o.isMesh||o.isSkinnedMesh||o.userData.actor||o.userData.noCollide||!o.geometry)return;
@@ -574,18 +588,6 @@ function rebuildLandscape(root,id){
   if(g.type==='DodecahedronGeometry' && Math.max(o.scale.x,o.scale.z)*(p.radius||1)>5)old.push(o);
  });
  old.forEach(o=>o.visible=false);
- const b=Batch(),m=materials();
- S=8000+id*97;
- // New layered cliffs frame the playable area, with a distinct valley opening.
- for(const side of [-1,1]){
-  for(let z=-58;z<=38;z+=8){
-   const x=side*(49+rr(0,5));
-   rock(b,x,z,rr(7,11),rr(7,13),rr(7,10),m.rock);
-   rock(b,x-side*5,z+rr(-3,3),rr(3,5),rr(2,5),rr(4,7),m.rockPale);
-  }
- }
- // Far scenery is decorative; the near scenery is loaded as individual solid models.
- b.flush(root);
 }
 export function dress(root,id){rebuildLandscape(root,id);staticRoots.add(root);S=4000+id*31;const b=Batch(),m=materials(),profile=WORLD_PROFILES[id]||WORLD_PROFILES[1];root.userData.worldId=id;
   const old=[];root.updateMatrixWorld(true);
