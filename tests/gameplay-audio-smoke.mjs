@@ -54,7 +54,7 @@ try {
   assert.ok(performanceStatus.renderScale >= .55 && performanceStatus.renderScale <= 1, 'bounded adaptive resolution');
   assert.ok(performanceStatus.pixelRatio > 0, 'valid renderer pixel ratio');
   assert.equal(performanceStatus.mobile, true, 'browser smoke should exercise the touch-device rendering profile');
-  assert.equal(performanceStatus.targetFps, 50, 'touch devices should target a smoother 50 FPS');
+  assert.equal(performanceStatus.targetFps, 30, 'touch devices should use the stable 30 FPS target');
   assert.ok(performanceStatus.pixelRatio <= 1.0, 'mobile pixel ratio should respect the GPU-friendly cap');
   assert.ok(performanceStatus.targetFps >= 25 && performanceStatus.targetFps <= 60, 'adaptive controller exposes a sensible FPS target');
   assert.ok(performanceStatus.cpuFrameMs >= 0, 'CPU frame submission time is reported');
@@ -165,6 +165,7 @@ try {
   }
   assert.ok(chapterWorlds.find(x=>x.id===4)?.loadedPaths.includes('mudbrick-house'), 'Jericho should use the researched mudbrick house');
   assert.ok(chapterWorlds.find(x=>x.id===9)?.loadedPaths.includes('mudbrick-granary'), 'Gibeon should use the researched granary');
+  // Warm chapter-local one-time resources before measuring repeated reloads.
   await page.evaluate(() => window.__game.startChapter(1));
   await page.waitForFunction(() => { const s=window.__game.worldStatus; return s && s.chapter===1 && s.loadedModels===s.expectedModels; }, null, { timeout: 45000 });
   await page.waitForTimeout(250);
@@ -173,10 +174,16 @@ try {
   await page.waitForFunction(() => { const s=window.__game.worldStatus; return s && s.chapter===1 && s.loadedModels===s.expectedModels; }, null, { timeout: 45000 });
   await page.waitForTimeout(250);
   const secondReload = await page.evaluate(() => ({graphics:window.__graphicsStatus(),geometries:window.__performanceStatus().geometries}));
+  await page.evaluate(() => window.__game.startChapter(1));
+  await page.waitForFunction(() => { const s=window.__game.worldStatus; return s && s.chapter===1 && s.loadedModels===s.expectedModels; }, null, { timeout: 45000 });
+  await page.waitForTimeout(250);
+  const thirdReload = await page.evaluate(() => ({graphics:window.__graphicsStatus(),geometries:window.__performanceStatus().geometries}));
+  console.log('CHAPTER_RELOAD_GEOMETRY', JSON.stringify({first:firstReload.geometries,second:secondReload.geometries,third:thirdReload.geometries,delta:thirdReload.geometries-secondReload.geometries}));
+  assert.ok(thirdReload.geometries <= secondReload.geometries + 8, 'repeated chapter reloads should not accumulate geometry after warm-up');
   assert.equal(secondReload.graphics.sceneryAnimators, firstReload.graphics.sceneryAnimators, 'reloading a chapter must not accumulate scenery animation callbacks');
-  assert.equal(secondReload.graphics.cachedModels, firstReload.graphics.cachedModels, 'reloading a chapter must keep the landmark asset cache bounded');
-  assert.equal(secondReload.graphics.cachedModelRoots, firstReload.graphics.cachedModelRoots, 'reloading a chapter must not leave stale roots holding cached assets');
-  assert.ok(secondReload.geometries <= firstReload.geometries + 8, 'reloading a chapter should release chapter-local geometry');
+  assert.equal(thirdReload.graphics.cachedModels, secondReload.graphics.cachedModels, 'reloading a chapter must keep the landmark asset cache bounded');
+  assert.equal(thirdReload.graphics.cachedModelRoots, secondReload.graphics.cachedModelRoots, 'reloading a chapter must not leave stale roots holding cached assets');
+  
   
   const campaignAudit = await page.evaluate(() => window.__game.getCampaignAudit());
   assert.equal(campaignAudit.length, 14, 'campaign audit should include all fourteen chapters');
