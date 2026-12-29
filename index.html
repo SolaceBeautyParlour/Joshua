@@ -185,6 +185,7 @@ import {dressJerichoHouses,getArchitectureStatus} from './jericho-architecture.j
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import * as GFX from './graphics.js';
+import {addRephidimOutcrop} from './rephidim-outcrop.js';
 import {createNav} from './nav.js';
 import {createLife} from './life.js';
 import {createStory} from './story.js';
@@ -1375,6 +1376,8 @@ function buildRephidim(){
  floor.material=std(0xffffff,{map:sandTex,normalMap:null,roughness:1});
  GFX.ground(floor);
  GFX.rephidimCamp(root,obstacle);
+ // Keep the flat floor; add the Blender outcrop as solid scenery.
+ addRephidimOutcrop(root,()=>{navKey='';});
  // Horeb rock and spring, and the later memorial altar.
  const rockFace=add(new THREE.DodecahedronGeometry(2.4,1),rock,6,1.1,-21);rockFace.scale.set(1.2,1,1);
  obstacle(6,-21,2.2);
