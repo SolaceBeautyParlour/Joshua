@@ -35,6 +35,16 @@ export function createNav(){
       if(poly.length>1)fill(poly.map(p=>[p.x,p.z]))}}
   function visit(o){
     if(!o.visible||o.userData.actor||o.userData.noCollide||o.isSkinnedMesh||o.isSprite)return;
+    // Terrain meshes can have hollow or open surfaces. Block their footprint so
+    // the player cannot enter the scenery or reach the floor behind a cliff.
+    if(o.userData.terrainBarrier){
+      const bounds=new THREE.Box3().setFromObject(o);
+      if(!bounds.isEmpty()){
+        for(let j=Math.max(0,toI(bounds.min.z));j<=Math.min(W-1,toI(bounds.max.z));j++)
+          for(let i=Math.max(0,toI(bounds.min.x));i<=Math.min(W-1,toI(bounds.max.x));i++)mark(i,j);
+      }
+      return;
+    }
     if(o.isMesh&&o.geometry){const mat=Array.isArray(o.material)?o.material[0]:o.material;
       if(mat&&!mat.transparent&&!mat.alphaTest&&!mat.isShaderMaterial){
         if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,im);m.multiplyMatrices(o.matrixWorld,im);raster(o.geometry,m)}}
