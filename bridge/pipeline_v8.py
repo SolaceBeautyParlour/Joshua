@@ -38,6 +38,21 @@ for i in range(5):
  x=7+i*.5; y=1.8
  rockobj("POT",(x,y,.22),(.19,.19,.25),rock)
 cube("WOVEN_MAT",(10,5,.035),(2.4,2.5,.04),red)
+# Procedural surface detail
+for mat,scale,strength in [(sand,5,.16),(rock,3,.23),(pale,4,.18),(wood,7,.12),(cloth,18,.08),(red,18,.08)]:
+ nodes=mat.node_tree.nodes; links=mat.node_tree.links
+ bs=nodes.get("Principled BSDF")
+ noise=nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value=scale
+ noise.inputs["Detail"].default_value=3
+ bump=nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=strength
+ bump.inputs["Distance"].default_value=.12
+ links.new(noise.outputs["Fac"],bump.inputs["Height"]); links.new(bump.outputs["Normal"],bs.inputs["Normal"])
+for i in range(12):
+ x=-25+i*4.5
+ rockobj("STRATUM_%02d"%i,(x,17,2.0),(3.2,1.2,.45),pale)
+for i in range(18):
+ x=rng.uniform(-4,4); y=rng.uniform(-12,8)
+ rockobj("TRAIL_STONE_%02d"%i,(x,y,.035),(.16,.12,.08),pale)
 scene=bpy.context.scene
 scene.render.engine="CYCLES"; scene.cycles.samples=16; scene.cycles.use_denoising=True
 scene.render.resolution_x=960; scene.render.resolution_y=540; scene.render.resolution_percentage=100
