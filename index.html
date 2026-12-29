@@ -2231,7 +2231,7 @@ function sceneTick(dt){
    else if(stage===7){view(-9,3,-12,-4,1,-18);}
    else if(stage===0){view(18-8*k,8,20-7*k,0,1,0);}
    else {view(5-2*k,3,-15,0,1.6,-21);}
-   for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i],beat=(k*3+i*.23)%1,speaking=i===0&&stage>=3&&stage<=5;const gesture=(stage===4||stage===5)?(i===0?'raise':stage===5?'raise':beat>.72?'raise':'guard'):speaking&&beat>.22&&beat<.78?'raise':i>0&&beat>.62&&beat<.83?'raise':'guard';animate(h,dt,0,{name:gesture,t:beat},false,time+i*.7);}
+   for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i],beat=(k*3+i*.23)%1,speaking=i===0&&stage>=3&&stage<=5;const gesture=stage===5?(i===0?'raise':'support'):stage===4?(i===0?'raise':i===1?'look':'pray'):stage===1?(i===0?'talk':'argue'):stage===2?(i===0?'point':'look'):stage===7?(i===0?'pray':'look'):speaking&&beat>.22&&beat<.78?'raise':i>0?'look':'talk';animate(h,dt,0,{name:gesture,t:beat},false,time+i*.7);}
    animate(hero,dt,0,null,false,time);
    if(k>=1){sceneShot=null;hudMode('battle');activateMission();}return true;
  }
