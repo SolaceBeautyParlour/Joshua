@@ -114,7 +114,7 @@ export function createPrototype(name){
  const template=templates.get(name);if(!template)return null;
  const model=clone(template),g=new THREE.Group();g.add(model);
  const mixer=new THREE.AnimationMixer(model),actions=Object.fromEntries(Object.entries(clips).map(([n,c])=>[n,mixer.clipAction(c)]));
- const actor={g,model,mixer,actions,imported:true,active:null};
+ const actor={g,model,mixer,actions,imported:true,prototypeActor:true,active:null};
  actor.play=(name,fade=.12)=>{
   const a=actions[name]||actions.idle;if(actor.active===name)return;
   const prev=actions[actor.active];a.reset();
