@@ -521,7 +521,7 @@ rahab.g.position.set(rahabPos.x*.86,0,rahabPos.z*.86);rahab.g.rotation.y=RAHAB+M
 // Rahab's household: visible only during the rescue and escort.
 const ambientNPCs=[];
 function addAmbientNPC(h,radius=1.7){
- const p=h.g.position;ambientNPCs.push({h,x:p.x,z:p.z,radius,tx:p.x,tz:p.z,wait:1+Math.random()*4,phase:Math.random()*Math.PI*2,animationAccumulator:0});
+ const p=h.g.position;h.g.userData.actor=true;ambientNPCs.push({h,x:p.x,z:p.z,radius,tx:p.x,tz:p.z,wait:1+Math.random()*4,phase:Math.random()*Math.PI*2,animationAccumulator:0});
 }
 // Ambient dialogue is separate from story captions and never plays during combat.
 const campLines={
@@ -576,7 +576,7 @@ function updateAmbientNPCs(dt){
    n.wait-=dt;
    if(n.wait<=0||Math.hypot(n.tx-p.x,n.tz-p.z)<.25){const a=n.phase+Math.random()*Math.PI*2,r=Math.random()*n.radius;n.tx=n.x+Math.cos(a)*r;n.tz=n.z+Math.sin(a)*r;n.wait=2+Math.random()*5;}
    const vx=n.tx-p.x,vz=n.tz-p.z,len=Math.hypot(vx,vz),speed=len>.2?.34:0;
-   if(speed){const step=Math.min(len,speed*dt);p.x+=vx/len*step;p.z+=vz/len*step;n.h.g.rotation.y=Math.atan2(vx,vz);}
+   if(speed){const step=Math.min(len,speed*dt),nx=p.x+vx/len*step,nz=p.z+vz/len*step;if(!nav.hits(nx,nz,.55)){p.x=nx;p.z=nz;n.h.g.rotation.y=Math.atan2(vx,vz);}else{n.tx=p.x;n.tz=p.z;n.wait=1.5;}}
   }
   const walking=Math.hypot(n.tx-p.x,n.tz-p.z)>.2&&d>=4.2;
   const period=d<14?0:d<32?1/20:1/8,band=period===0?'close':period<.1?'medium':'far';
@@ -1263,6 +1263,7 @@ function navRebuild(){
  const camp=gameMode==='camp';
  nav.build(camp||gameMode==='campaign'?[chapterRoot]:architecturalSlots.map(s=>s.group),camp?[]:gameMode==='campaign'?chapterObstacles:houses);
  navKey=[gameMode,campaign.id,chapterSet].join(':');
+ if(gameMode==='campaign'&&campaign.id===1){for(const n of ambientNPCs){const p=n.h.g.position,safe=nav.open(p.x,p.z,.65);p.x=safe.x;p.z=safe.z;n.x=n.tx=p.x;n.z=n.tz=p.z;nav.forget(p);}}
 }
 function navCheck(){const k=[gameMode,campaign.id,chapterSet].join(':');if(k!==navKey)navRebuild()}
 function startCamp(){
@@ -2224,7 +2225,7 @@ function sceneTick(dt){
    else if(stage===7){view(-9,3,-12,-4,1,-18);}
    else if(stage===0){view(18-8*k,8,20-7*k,0,1,0);}
    else {view(5-2*k,3,-15,0,1.6,-21);}
-   for(let i=0;i<chapterCast.length;i++)animate(chapterCast[i],dt,0,{name:i===0&&stage>=3&&stage<=5?'raise':'guard',t:k},false,time);
+   for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i],beat=(k*3+i*.23)%1,speaking=i===0&&stage>=3&&stage<=5;const gesture=speaking&&beat>.22&&beat<.78?'raise':i>0&&beat>.62&&beat<.83?'raise':'guard';animate(h,dt,0,{name:gesture,t:beat},false,time+i*.7);}
    animate(hero,dt,0,null,false,time);
    if(k>=1){sceneShot=null;hudMode('battle');activateMission();}return true;
  }
