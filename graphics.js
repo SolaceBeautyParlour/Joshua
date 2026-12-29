@@ -458,7 +458,7 @@ function loadBiblicalSet(root,id){
   if(id===1&&worldQuality==='high'){
     for(const [x,z,r] of [[-27,3,1.4],[27,1,-1.4],[-25,-15,1],[26,-18,-1],[-24,20,1.9],[25,21,-1.9],[-14,-33,.5],[18,-34,-.5],[-38,-6,1.5],[38,-10,-1.5]])
       specs.push(['assets/architecture/mint/bedouin-tent.glb',x,z,3.1,r]);
-    specs.push(['assets/nature/mint/red-desert-mesa.glb',0,-67,0,0,115]);
+    specs.push(['assets/nature/mint/red-desert-mesa.glb',0,-95,0,0,115]);
     // Complete the camp's large props with imported meshes, retaining the
     // original obstacle footprints and a procedural fallback on load failure.
     const campProps=[
@@ -481,10 +481,12 @@ function loadBiblicalSet(root,id){
   if(worldQuality==='high'){
    const land=dry?cliff('mountainside'):cliff('coastal_cliff_01');
    const flank=dry?cliff('rock_face_01'):cliff('coastal_cliff_02');
-   specs.push([land,-49,-8,15,Math.PI/2],[land,49,-8,15,-Math.PI/2]);
-   specs.push([flank,-38,-49,10,0],[flank,38,-49,10,0]);
+   if(id===1)specs.push([land,-82,-8,15,Math.PI/2],[land,82,-8,15,-Math.PI/2]);
+   else specs.push([land,-49,-8,15,Math.PI/2],[land,49,-8,15,-Math.PI/2]);
+   if(id===1)specs.push([flank,-53,-78,10,0],[flank,53,-78,10,0]);
+   else specs.push([flank,-38,-49,10,0],[flank,38,-49,10,0]);
   }
-  if(dry)specs.push(['assets/nature/mint/desert-sand-dunes-landscape.glb',0,-65,7,0]);
+  if(dry)specs.push(['assets/nature/mint/desert-sand-dunes-landscape.glb',0,id===1?-100:-65,7,0]);
   // Populate the playable landscape, not just the distant backdrop.
   const forest=[2,5,9,12,13,14].includes(id);
   const tree=forest?(id===5?'assets/nature/mint/palm-tree.glb':id===14?'assets/nature/mint/old-oak-tree.glb':'assets/nature/mint/olive-tree.glb'):'assets/nature/mint/limestone-boulder.glb';
