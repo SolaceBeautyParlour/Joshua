@@ -584,7 +584,7 @@ function updateAmbientNPCs(dt){
   n.animationAccumulator=(n.animationAccumulator||0)+dt;
   if(period===0||n.animationAccumulator>=period){
    const animationDt=n.animationAccumulator;n.animationAccumulator=0;
-   animate(n.h,animationDt,walking?.34:0,null,false,time+n.phase);ambientAnimationLod.updated++;
+   const storyBeat=rephScene()&&sceneShot?((sceneShot.t*.32+n.phase/6.283)%1):0;const reaction=storyBeat>.68&&storyBeat<.85?{name:'raise',t:storyBeat}:null;animate(n.h,animationDt,walking?.34:0,reaction,false,time+n.phase);ambientAnimationLod.updated++;
   }else ambientAnimationLod.skipped++;
  }
 }
