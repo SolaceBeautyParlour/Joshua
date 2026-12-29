@@ -971,7 +971,7 @@ const input={x:0,z:0,guard:false};
 function nearest(max=30){let best=null,bd=max;for(const e of enemies){if(e.dead)continue;const d=e.h.g.position.distanceTo(P.pos);if(d<bd){bd=d;best=e}}return best}
 function aim(max){const t=P.lock&&!P.lock.dead?P.lock:cfg.assist?nearest(max):null;if(t){const p=t.h.g.position;P.face=Math.atan2(p.x-P.pos.x,p.z-P.pos.z)}return t}
 function hitArc(range,arc,dmg,knock,stun,kind){let n=0;for(const e of[...enemies]){const p=e.h.g.position,dx=p.x-P.pos.x,dz=p.z-P.pos.z;
-  if(Math.hypot(dx,dz)<range+e.r&&Math.abs(angDiff(Math.atan2(dx,dz),P.face))<arc&&p.y-P.y<2.6&&P.y-p.y<3&&hurtEnemy(e,dmg,knock,stun,kind))n++}return n}
+  if((gameMode!=='campaign'||campaign.id!==1||nav.sight(P.pos,p))&&Math.hypot(dx,dz)<range+e.r&&Math.abs(angDiff(Math.atan2(dx,dz),P.face))<arc&&p.y-P.y<2.6&&P.y-p.y<3&&hurtEnemy(e,dmg,knock,stun,kind))n++}return n}
 const busy=()=>P.act&&!['guard','light','air'].includes(P.act.name);
 function press(a){
   if(phase!=='battle'||paused||seq||P.hp<=0||P.stun>0)return;
@@ -1190,6 +1190,14 @@ function followCam(dt){
   if(gameMode!=='campaign'&&!collapsed&&Math.abs(tr-WALL)>1&&((tr<WALL&&dr>WALL-1)||(tr>WALL&&dr<WALL+1))){
     for(let i=1;i<=12;i++){const t=i/12,r=Math.hypot(target.x+delta.x*t,target.z+delta.z*t);if(Math.abs(r-WALL)<1.1){fraction=Math.min(fraction,Math.max(.18,t-.1));break}}
   }
+  // Imported cliffs and tents also block the camera, not only circular props.
+  if(gameMode==='campaign'&&campaign.id===1){
+    for(let i=1;i<=16;i++){const t=i/16;
+      if(nav.hits(target.x+delta.x*t,target.z+delta.z*t,.24)){
+        fraction=Math.min(fraction,Math.max(.08,t-.08));break;
+      }
+    }
+  }
   desired.copy(target).addScaledVector(delta,fraction);
   const blend=1-Math.exp(-dt*10);if(fraction<1)cam.position.copy(desired);else cam.position.lerp(desired,blend);
   look.lerp(target,1-Math.exp(-dt*14));cam.lookAt(look);
@@ -1198,7 +1206,11 @@ function followCam(dt){
   const actionFov=phase==='battle'&&P.act&&['heavy','slam','ultimate'].includes(P.act.name)?-3:0;
   const desiredFov=baseFov+(P.sprintT>.35?3:0)+actionFov;
   if(Math.abs(cam.fov-desiredFov)>.04){cam.fov+= (desiredFov-cam.fov)*(1-Math.exp(-dt*5));cam.updateProjectionMatrix()}
-  if(P.act&&P.act.name==='finisher'){const a=P.face+1.9;view(P.pos.x+Math.sin(a)*3.6,1.5,P.pos.z+Math.cos(a)*3.6,P.pos.x+Math.sin(P.face),1.1,P.pos.z+Math.cos(P.face))}
+  if(P.act&&P.act.name==='finisher'){const a=P.face+1.9;
+    const x=P.pos.x+Math.sin(a)*3.6,z=P.pos.z+Math.cos(a)*3.6;
+    if(gameMode!=='campaign'||campaign.id!==1||nav.sight(P.pos,{x,z}))
+      view(x,1.5,z,P.pos.x+Math.sin(P.face),1.1,P.pos.z+Math.cos(P.face));
+  }
 }
 
 /* ---------- input ---------- */
