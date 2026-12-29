@@ -46,7 +46,12 @@ def run(action,exe,out,token):
         env=os.environ.copy(); env["JOSHUA_BRIDGE_OUTPUT"]=str(out)
         p=subprocess.run([str(exe),"--background","--factory-startup","--python-exit-code","1","--python",str(script)],capture_output=True,text=True,timeout=600,env=env)
         if p.returncode or "JOSHUA_V10_OK" not in p.stdout: raise RuntimeError((p.stderr+"\n"+p.stdout)[-2200:])
-        result=validate(out); result["blender_version"]="5.3"; return result
+        result=validate(out); result["blender_version"]="5.3"
+        for name in ("rephidim_v10.png","SHOT_01_ESTABLISH.png","SHOT_02_POOL.png","SHOT_03_ALTAR.png"):
+            data=(out/name).read_bytes()
+            if len(data)>3*1024*1024: raise ValueError("Preview too large")
+            write("bridge/previews_v10/"+name+".b64",base64.b64encode(data),token,BRANCH,"Upload review preview "+name)
+        result["previews"]="bridge/previews_v10"; return result
     if action=="validate_pipeline": return validate(out)
     if action=="upload_preview":
         result=validate(out)
