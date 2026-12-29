@@ -294,7 +294,7 @@ export function rephidimCamp(root,obstacle){S=1717;const b=Batch(),m=materials()
   for(const [x,y,z,sx,sy,sz] of[[0,-.6,-30,9,2.6,5.5],[-1,1,-31,6.5,2.2,4.4],[.5,2.4,-32,4,1.8,3],[-8,0,-32,4,3,3],[8,0,-33,4.5,3.4,3]])rock(b,x,z,sx,sy,sz,m.rock,y);
   obstacle(0,-29,5.5);
   for(const [x,z,ry,trim] of[[-15,12,1.25,m.red],[15,11,-1.25,m.red],[-17,-1,1.5,m.blue],[17,-3,-1.5,m.red],[-13,-16,.85,m.red],[13,-17,-.85,m.blue]]){if(worldQuality!=='high')tent(b,x,z,ry,5,4.2,trim);obstacle(x,z,2.9)}
-  for(const [x,z,ry] of[[-27,3,1.4],[27,1,-1.4],[-25,-15,1],[26,-18,-1],[-24,20,1.9],[25,21,-1.9],[-14,-33,.5],[18,-34,-.5],[-38,-6,1.5],[38,-10,-1.5]]){tent(b,x,z,ry,4.4,3.8,R()<.5?m.red:m.blue);obstacle(x,z,2.55);}
+  for(const [x,z,ry] of[[-27,3,1.4],[27,1,-1.4],[-25,-15,1],[26,-18,-1],[-24,20,1.9],[25,21,-1.9],[-14,-33,.5],[18,-34,-.5],[-38,-6,1.5],[38,-10,-1.5]]){if(worldQuality!=='high')tent(b,x,z,ry,4.4,3.8,R()<.5?m.red:m.blue);obstacle(x,z,2.55);}
   watchtower(b,22,-22);obstacle(22,-22,2.2);
   for(const [x,z] of[[-9.6,14],[8.6,13],[-11,-5],[9.6,-8]]){jars(b,x,z,x<0?4:3);obstacle(x+.7,z,1.1)}
   for(const [x,z,ry] of[[-12.5,7.5,.4],[12,6,-.6],[11.5,-13,.2],[-19,5,1]]){crates(b,x,z,ry);obstacle(x+.4,z,1.1)}
@@ -450,6 +450,13 @@ function loadBiblicalSet(root,id){
   };
   const primary=worldQuality==='high'&&detailedSets[id]?detailedSets[id]:(biblicalSets[id]||[]);
   const specs=[...primary,...(secondarySets[id]||[])];
+  // Chapter 1: replace the complete outer camp with imported set pieces.
+  // A wide mesa provides a continuous distant desert backdrop, outside the walkable area.
+  if(id===1&&worldQuality==='high'){
+    for(const [x,z,r] of [[-27,3,1.4],[27,1,-1.4],[-25,-15,1],[26,-18,-1],[-24,20,1.9],[25,21,-1.9],[-14,-33,.5],[18,-34,-.5],[-38,-6,1.5],[38,-10,-1.5]])
+      specs.push(['assets/architecture/mint/bedouin-tent.glb',x,z,3.1,r]);
+    specs.push(['assets/nature/mint/red-desert-mesa.glb',0,-67,0,0,115]);
+  }
   // Real, textured CC0 terrain meshes, rather than generated rock silhouettes.
   // Keep the central mission lane open. These are terrain sections, not a
   // complete authored level; the existing mission layout remains authoritative.
@@ -482,13 +489,14 @@ function loadBiblicalSet(root,id){
   const group=new THREE.Group();group.name='Imported biblical set dressing';group.userData.gfx=true;group.userData.loadedPaths=[];root.add(group);
   root.userData.biblicalModelGroup=group;
   const promise=Promise.all(specs.map(async spec=>{
-    const [path,x,z,height,rotation]=spec;
+    const [path,x,z,height,rotation,width]=spec;
     try{
       const model=await cachedBiblicalModel(path,root,generation);
       if(!model||generation!==root.userData.biblicalGeneration)return null;
       const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new V3());
       if(size.y<.001)return null;
-      model.name=path.split('/').pop().replace(/\.glb$/i,'');model.scale.setScalar(height/size.y);model.rotation.y=rotation;model.position.set(x,0,z);
+      model.name=path.split('/').pop().replace(/\.glb$/i,'');model.scale.setScalar(width?width/Math.max(size.x,size.z):height/size.y);model.rotation.y=rotation;
+      if(width)model.userData.noCollide=true;model.position.set(x,0,z);
       model.updateMatrixWorld(true);
       const floor=new THREE.Box3().setFromObject(model);
       const center=floor.getCenter(new V3());
@@ -504,6 +512,8 @@ function loadBiblicalSet(root,id){
       const camp=[[-15,12,1.25],[15,11,-1.25],[-17,-1,1.5],[17,-3,-1.5],[-13,-16,.85],[13,-17,-.85]];
       const fallback=Batch(),m=materials();let needed=false;
       camp.forEach(([x,z,r],i)=>{if(!models[i]){tent(fallback,x,z,r,5,4.2,i%2?m.blue:m.red);needed=true;}});
+      const outer=[[-27,3,1.4],[27,1,-1.4],[-25,-15,1],[26,-18,-1],[-24,20,1.9],[25,21,-1.9],[-14,-33,.5],[18,-34,-.5],[-38,-6,1.5],[38,-10,-1.5]];
+      outer.forEach(([x,z,r],i)=>{if(!models[primary.length+(secondarySets[id]||[]).length+i]){tent(fallback,x,z,r,4.4,3.8,i%2?m.blue:m.red);needed=true;}});
       if(needed)fallback.flush(root);
     }
     group.userData.loadedCount=models.filter(Boolean).length;
