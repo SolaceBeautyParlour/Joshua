@@ -29,3 +29,6 @@ This is a staging branch only. No changes to the live game or main branch.
 4. Optimize and visually inspect selected vegetation, architecture and terrain; place with collision-safe footprints and fallback.
 5. Test all chapters, save/load, mobile memory and real-device frame rate.
 6. Only then merge and deploy. No deployment performed.
+
+## Staging preview
+- Preview build trigger commit created on `asset-prep-20261229` only. Production `main` and the live GitHub Pages site are untouched.
