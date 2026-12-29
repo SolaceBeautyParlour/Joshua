@@ -278,7 +278,10 @@ export function backdrop(root,id){S=500+id;
 }
 
 /* ---------- common dressing: edges of every outdoor set ---------- */
-export function ground(mesh){const t=textures();mesh.material=enrich(new THREE.MeshStandardMaterial({map:t.sand,color:0xfff4e6}),'sand',55);mesh.receiveShadow=true}
+export function ground(mesh){const t=textures();mesh.material=enrich(new THREE.MeshStandardMaterial({map:t.sand,color:0xfff4e6}),'sand',38);
+  // Match the sand's broad ripple normal to the colour tile; shared texture, no extra draw call.
+  if(worldQuality==='high'){mesh.material.normalMap=t.sandN;mesh.material.normalScale.set(.48,.48);}
+  mesh.receiveShadow=true}
 export function sandMaps(){const t=textures();return t}
 function litter(b,id,inner){const g=shapes(),m=materials();
   for(let i=0;i<520;i++){const x=rr(-34,34),z=rr(-44,36),s=rr(.025,.09)*(R()<.05?2.2:1);b.add(g.pebble,m.rockPale,x,s*.3,z,s,s*.65,s*.9,R()*6)}
@@ -320,6 +323,19 @@ export function rephidimCamp(root,obstacle){S=1717;const b=Batch(),m=materials()
     }
   }
   litter(b,1,9);b.flush(root);
+  // One low-frequency colour layer breaks up the tiled sand without adding terrain meshes.
+  // It sits just above the flat gameplay floor; it is visual-only, never a collision surface.
+  if(worldQuality==='high'){
+    const wash=tex(512,512,(ctx,n)=>pixels(ctx,n,n,(i,j)=>{
+      const u=i/n,v=j/n,edge=Math.min(1,i/36,j/36,(n-1-i)/36,(n-1-j)/36);
+      const k=fbm(u*5+13,v*5+7,4),k2=fbm(u*12+4,v*12+2,3);
+      const a=Math.min(65,Math.max(0,(k*.75+k2*.25-.38)*160))*edge;
+      return [116,78,47,a];
+    }));
+    wash.wrapS=wash.wrapT=THREE.ClampToEdgeWrapping;
+    const veil=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshBasicMaterial({map:wash,transparent:true,opacity:.75,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+    veil.rotation.x=-Math.PI/2;veil.position.set(0,-.031,0);veil.userData.gfx=true;veil.userData.noCollide=true;root.add(veil);
+  }
   // trodden path
   const path=new THREE.Mesh(new THREE.PlaneGeometry(9,62,1,1),new THREE.MeshStandardMaterial({color:0x9a6c44,alphaMap:pathAlpha(),transparent:true,opacity:.34,depthWrite:false,roughness:1}));
   path.rotation.x=-Math.PI/2;path.position.set(0,-.02,2);path.receiveShadow=true;path.userData.gfx=true;root.add(path);
