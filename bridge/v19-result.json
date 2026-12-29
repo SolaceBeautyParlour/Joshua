@@ -1,0 +1,17 @@
+{
+  "task_id": "v19-generate",
+  "result": {
+    "ok": true,
+    "objectives": [
+      "arrival",
+      "water",
+      "altar"
+    ],
+    "glb_bytes": 2009560,
+    "preview_exists": true,
+    "blend_exists": true,
+    "blender_version": "5.3",
+    "previews": "bridge/previews_v19"
+  },
+  "completed_at_utc": "2026-12-29T23:39:35Z"
+}
