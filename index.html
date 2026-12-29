@@ -786,7 +786,7 @@ function spawn(x,z,isBoss){
   const importedActive=enemies.filter(o=>o.h.imported&&!o.dead).length;
   const h=(!isBoss&&importedActive<importedLimit?createJoshuaEnemy((campaign.id+enemies.length)%2?'ranger':'peasant'):null)||human(options);
   h.fight=true;
-  h.g.position.set(x,0,z);scene.add(h.g);
+  if(gameMode==='campaign'&&campaign.id===1){const q=nav.open(x,z,isBoss?1.2:.65);x=q.x;z=q.z;}h.g.position.set(x,0,z);scene.add(h.g);
   const tell=new THREE.Mesh(new THREE.RingGeometry(.8,1,32),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.8,side:THREE.DoubleSide}));
   tell.rotation.x=-Math.PI/2;tell.visible=false;scene.add(tell);
   const role=isBoss?'commander':gameMode==='campaign'?['vanguard','flanker','spearman'][(campaign.id+enemies.length)%3]:'practice';
@@ -2219,6 +2219,7 @@ function sceneTick(dt){
  }
  if(rephScene()){
    const stage=campaign.stage;
+   if(stage===5&&chapterCast.length>=3){const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};const q=smooth((k-.15)/.5);const m=chapterCast[0].g.position;for(let i=1;i<3;i++){const p=chapterCast[i].g.position,side=i===1?-1:1;p.x=m.x+side*(1.6-.65*q);p.z=m.z+.12*q;} }
    if(stage===2){if(rephWater)rephWater.visible=k>.48;view(10-3*k,2.8,-15,6,1,-21);
       if(k>.48&&k<.52){burst(6,.6,-20,0x82c9e4,3,2);}}
    else if(stage===4||stage===5){view(11-4*k,5,-18,0,2,-25);}
