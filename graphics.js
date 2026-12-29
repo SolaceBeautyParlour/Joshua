@@ -295,9 +295,9 @@ export function rephidimCamp(root,obstacle){S=1717;const b=Batch(),m=materials()
   obstacle(0,-29,5.5);
   for(const [x,z,ry,trim] of[[-15,12,1.25,m.red],[15,11,-1.25,m.red],[-17,-1,1.5,m.blue],[17,-3,-1.5,m.red],[-13,-16,.85,m.red],[13,-17,-.85,m.blue]]){if(worldQuality!=='high')tent(b,x,z,ry,5,4.2,trim);obstacle(x,z,2.9)}
   for(const [x,z,ry] of[[-27,3,1.4],[27,1,-1.4],[-25,-15,1],[26,-18,-1],[-24,20,1.9],[25,21,-1.9],[-14,-33,.5],[18,-34,-.5],[-38,-6,1.5],[38,-10,-1.5]]){if(worldQuality!=='high')tent(b,x,z,ry,4.4,3.8,R()<.5?m.red:m.blue);obstacle(x,z,2.55);}
-  watchtower(b,22,-22);obstacle(22,-22,2.2);
-  for(const [x,z] of[[-9.6,14],[8.6,13],[-11,-5],[9.6,-8]]){jars(b,x,z,x<0?4:3);obstacle(x+.7,z,1.1)}
-  for(const [x,z,ry] of[[-12.5,7.5,.4],[12,6,-.6],[11.5,-13,.2],[-19,5,1]]){crates(b,x,z,ry);obstacle(x+.4,z,1.1)}
+  if(worldQuality!=='high')watchtower(b,22,-22);obstacle(22,-22,2.2);
+  for(const [x,z] of[[-9.6,14],[8.6,13],[-11,-5],[9.6,-8]]){if(worldQuality!=='high')jars(b,x,z,x<0?4:3);obstacle(x+.7,z,1.1)}
+  for(const [x,z,ry] of[[-12.5,7.5,.4],[12,6,-.6],[11.5,-13,.2],[-19,5,1]]){if(worldQuality!=='high')crates(b,x,z,ry);obstacle(x+.4,z,1.1)}
   for(const [x,z] of[[-8,5],[8,-12],[-7,-20],[9.5,19]]){brazier(b,root,x,z);obstacle(x,z,.7)}
   for(const [x,z,h] of[[-11,18,6.5],[11.5,2,5.4],[-20,-9,7],[20,8,6.8],[-9,-24,5.6],[11,-27,6.2],[-22,16,6],[23,-9,5.5],[-19,28,7],[18,27,6.3],[-30,-24,7.5],[31,-28,7],[-34,10,6],[34,12,7.2]]){palm(b,x,z,h);obstacle(x,z,.48);}
   for(const [x,z] of[[-4.5,-19],[10.5,-21]])banner(b,root,x,z,4.6);banner(b,root,11.8,15,4.8,-.5);banner(b,root,-13,1.5,4.4,.5);
@@ -456,6 +456,15 @@ function loadBiblicalSet(root,id){
     for(const [x,z,r] of [[-27,3,1.4],[27,1,-1.4],[-25,-15,1],[26,-18,-1],[-24,20,1.9],[25,21,-1.9],[-14,-33,.5],[18,-34,-.5],[-38,-6,1.5],[38,-10,-1.5]])
       specs.push(['assets/architecture/mint/bedouin-tent.glb',x,z,3.1,r]);
     specs.push(['assets/nature/mint/red-desert-mesa.glb',0,-67,0,0,115]);
+    // Complete the camp's large props with imported meshes, retaining the
+    // original obstacle footprints and a procedural fallback on load failure.
+    const campProps=[
+      ['assets/architecture/biblical/watchtower.glb',22,-22,5.4,0],
+      ...[[-9.6,14],[8.6,13],[-11,-5],[9.6,-8]].map(([x,z],i)=>['assets/props/ancient-domestic/clay-jar.glb',x,z,1.15,i*.8]),
+      ...[[-12.5,7.5,.4],[12,6,-.6],[11.5,-13,.2],[-19,5,1]].map(([x,z,r])=>['assets/props/ancient-domestic/sack.glb',x,z,1.1,r])
+    ];
+    for(const spec of campProps){spec.campProp=true;specs.push(spec);}
+
   }
   // Real, textured CC0 terrain meshes, rather than generated rock silhouettes.
   // Keep the central mission lane open. These are terrain sections, not a
@@ -514,6 +523,17 @@ function loadBiblicalSet(root,id){
       camp.forEach(([x,z,r],i)=>{if(!models[i]){tent(fallback,x,z,r,5,4.2,i%2?m.blue:m.red);needed=true;}});
       const outer=[[-27,3,1.4],[27,1,-1.4],[-25,-15,1],[26,-18,-1],[-24,20,1.9],[25,21,-1.9],[-14,-33,.5],[18,-34,-.5],[-38,-6,1.5],[38,-10,-1.5]];
       outer.forEach(([x,z,r],i)=>{if(!models[primary.length+(secondarySets[id]||[]).length+i]){tent(fallback,x,z,r,4.4,3.8,i%2?m.blue:m.red);needed=true;}});
+      if(needed)fallback.flush(root);
+    }
+    if(id===1&&worldQuality==='high'){
+      const fallback=Batch(),m=materials();let needed=false;
+      specs.forEach((spec,i)=>{if(!spec.campProp||models[i])return;
+        const [path,x,z,,r]=spec;
+        if(path.includes('watchtower'))watchtower(fallback,x,z);
+        else if(path.includes('clay-jar'))jars(fallback,x,z,x<0?4:3);
+        else crates(fallback,x,z,r);
+        needed=true;
+      });
       if(needed)fallback.flush(root);
     }
     group.userData.loadedCount=models.filter(Boolean).length;
