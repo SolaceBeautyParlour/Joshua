@@ -654,6 +654,17 @@ export function dress(root,id){rebuildLandscape(root,id);staticRoots.add(root);S
   if(profile.camp){for(const [x,z] of[[-21,6],[21,-8]]){brazier(b,root,x,z);banner(b,root,x*1.1,z-3,4.6,x<0?.5:-.5)}}
   if(profile.watchtower)watchtower(b,29,-32);
   if(id!==1)litter(b,id,16);
+  // Small, instanced gravel clusters give the camp floor scale without
+  // hundreds of individual draw calls. Keep the mission lane unobstructed.
+  if(id===1){
+    const g=shapes(),m=materials();
+    for(let i=0;i<(worldQuality==='low'?80:260);i++){
+      const x=rr(-31,31),z=rr(-34,28);
+      if(Math.abs(x)<4)continue;
+      const size=rr(.035,.11);
+      b.add(g.pebble,m.rockPale,x,size*.28,z,size,size*.55,size*.85,R()*TAU);
+    }
+  }
   b.flush(root);
   atmosphere(root,id);
   loadBiblicalSet(root,id);
