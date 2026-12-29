@@ -1,0 +1,18 @@
+import {createRephidim,blenderToGltf,gltfToBlender} from './chapter_runtime_v16.mjs';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const spec=JSON.parse(readFileSync(new URL('./previews_v15/chapter.json',import.meta.url)));
+const g=createRephidim(spec);
+assert.equal(g.canWalk(10,5),false);
+assert.equal(g.canWalk(99,0),false);
+assert.equal(g.update(0,9),null);
+assert.equal(g.update(0,-4).next,'water');
+const save=g.snapshot();
+assert.equal(g.update(-7,5).next,'altar');
+assert.equal(g.update(0,9).type,'chapter_complete');
+assert.equal(g.update(0,9),null);
+g.restore(save);assert.equal(g.current().id,'water');
+assert.throws(()=>g.restore({...save,visited:['altar']}));
+g.reset();assert.equal(g.current().id,'arrival');
+assert.deepEqual(gltfToBlender(blenderToGltf([1,2,3])),[1,2,3]);
+console.log('V16 chapter controller tests passed');
