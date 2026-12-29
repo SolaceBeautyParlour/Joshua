@@ -138,6 +138,13 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
  <button class="b hide" id="big"></button>
 </div>
 <div id="dmg"></div><div id="flash"></div>
+<canvas id="rephMap" width="160" height="160" aria-label="Rephidim tactical map"></canvas>
+<style>
+#rephMap{display:none;position:fixed;z-index:4;right:calc(8px + env(safe-area-inset-right));top:calc(57px + env(safe-area-inset-top));width:76px;height:76px;border:2px solid #d7b36b;border-radius:50%;background:#141b28;pointer-events:none;box-shadow:0 2px 8px #0009}
+body.reph-map #rephMap{display:block}
+body.reph-map #boss{top:calc(140px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:min(160px,35vw)}
+@media(max-height:420px){#rephMap{width:60px;height:60px;top:calc(48px + env(safe-area-inset-top))}body.reph-map #boss{top:calc(113px + env(safe-area-inset-top))}}
+</style>
 <style>
 #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,#05070f10,#0a1028cc 42%,#05070fe8);overflow:auto;padding:16px;touch-action:pan-y}
 #panel{margin:auto;width:min(520px,100%);text-align:center}
@@ -2493,12 +2500,29 @@ function portrait(){
   $('port').getContext('2d').drawImage(renderer.domElement,0,0,132,132);renderer.setClearColor(0x000000,1);resize();
 }
 function draw(){document.body.classList.toggle("filmStory",!!sceneShot);if(typeof jordan!=='undefined'&&jordan?.caustics){jordan.caustics(performance.now()*.001);jordan.reflection.visible=cfg.quality==='high'&&!cfg.battery&&cfg.waterReflections;}if(weatherPass){weatherPass.uniforms.clock.value=performance.now()*.001;weatherPass.uniforms.aspect.value=innerWidth/Math.max(1,innerHeight);weatherPass.uniforms.strength.value=cfg.cinematicRain?1:0;}composer?composer.render():renderer.render(scene,cam)}
+// Low-frequency tactical overlay; no additional 3D scene or render pass.
+const rephMap=$('rephMap'),mapCtx=rephMap.getContext('2d');let mapNext=0;
+function drawRephMap(now){
+  const show=gameMode==='campaign'&&campaign.id===1&&phase==='battle'&&!paused&&!seq&&!sceneShot;
+  document.body.classList.toggle('reph-map',show);
+  if(!show||now<mapNext)return;mapNext=now+160;
+  const c=mapCtx,mid=80,scale=1.03;
+  c.clearRect(0,0,160,160);c.save();c.beginPath();c.arc(mid,mid,77,0,Math.PI*2);c.clip();
+  c.fillStyle='#252a30';c.fillRect(0,0,160,160);
+  const xy=(x,z)=>[mid+x*scale,mid+z*scale];
+  c.strokeStyle='#a88d5d55';c.lineWidth=1;c.beginPath();c.moveTo(80,0);c.lineTo(80,160);c.moveTo(0,80);c.lineTo(160,80);c.stroke();
+  for(const o of chapterObstacles){const [x,y]=xy(o.x,o.z);c.fillStyle='#876d51';c.beginPath();c.arc(x,y,Math.max(1.5,o.r*scale),0,Math.PI*2);c.fill();}
+  for(const e of enemies){if(e.dead)continue;const p=e.h.g.position,[x,y]=xy(p.x,p.z);c.fillStyle='#ff6251';c.beginPath();c.arc(x,y,e.boss?3.5:2.5,0,Math.PI*2);c.fill();}
+  if(beacon.visible){const [x,y]=xy(beacon.position.x,beacon.position.z);c.fillStyle='#ffdc68';c.fillRect(x-2.5,y-2.5,5,5);}
+  const [x,y]=xy(P.pos.x,P.pos.z);c.save();c.translate(x,y);c.rotate(Math.PI-P.face);c.fillStyle='#fff0a6';c.strokeStyle='#30220e';c.lineWidth=1.5;c.beginPath();c.moveTo(0,-6);c.lineTo(4,4);c.lineTo(-4,4);c.closePath();c.fill();c.stroke();c.restore();
+  c.fillStyle='#f6d58a';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('N',80,15);c.restore();
+}
 function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden){prev=now;fN=0;fT=0;return;}
   let raw=(now-prev)/1000;if(raw<=0)return;if(cfg.battery&&raw<1/31)return;prev=now;
   if(raw>.25){raw=1/60;fN=0;fT=0;}
-  const frameStarted=performance.now();step(Math.min(raw,.05));draw();cpuFrameMs=performance.now()-frameStarted;
+  const frameStarted=performance.now();step(Math.min(raw,.05));draw();drawRephMap(now);cpuFrameMs=performance.now()-frameStarted;
   fN++;fT+=raw;
   if(fT>=1.5){const fps=fN/fT;measuredFps=fps;fN=0;fT=0;
     if(cfg.dynres){const target=cfg.battery?29:mobileDevice?30:55,old=resScale;
