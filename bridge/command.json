@@ -1,6 +1,5 @@
 {
-  "id": "chapter1-terrain-publish-001",
+  "id": "chapter1-terrain-publish-002",
   "action": "publish_terrain",
-  "status": "completed",
-  "completed_at_utc": "2026-12-29T17:17:19Z"
+  "status": "queued"
 }
