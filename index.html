@@ -2303,9 +2303,24 @@ function sceneTick(dt){
      else if(beat===1)view(m.x-4,2.4,m.z+4-1.5*u,m.x,1.8,m.z);
      else view(m.x+9-2*u,5,m.z+8,m.x,1.4,m.z);
    }
-   else if(stage===7){view(-9,3,-12,-4,1,-18);}
-   else if(stage===0){view(18-8*k,8,20-7*k,0,1,0);}
-   else {view(5-2*k,3,-15,0,1.6,-21);}
+   else if(stage===7){
+     // Prayer: wide establishing frame, then a closer reaction and return to the camp.
+     if(k<.34)view(-11+3*k,4,-10,-4,1.4,-18);
+     else if(k<.68)view(-7,2.2,-15,-4,1.7,-18);
+     else view(-12-3*k,4.5,-9,-2,1.4,-17);
+   }
+   else if(stage===0){
+     // Slow establishing crane, followed by a ground-level view into the camp.
+     if(k<.5)view(18-12*k,8-4*k,20-12*k,0,1,0);
+     else view(10-5*k,2.5,11-5*k,0,1.4,-5);
+   }
+   else {
+     // Alternate the speaker and listener instead of one static wide shot.
+     const m=chapterCast[0]?.g.position||{x:0,z:-21};
+     if(k<.32)view(m.x+5-2*k,3.2,m.z+6,m.x,1.5,m.z);
+     else if(k<.68)view(m.x-3,2.2,m.z+3,m.x,1.65,m.z);
+     else view(m.x+6,4,m.z+7,m.x,1.4,m.z);
+   }
    for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i],beat=(k*3+i*.23)%1,speaking=i===0&&stage>=3&&stage<=5;const gesture=stage===5?(i===0?'raise':'support'):stage===4?(i===0?'raise':i===1?'look':'pray'):stage===1?(i===0?'talk':'argue'):stage===2?(i===0?'point':'look'):stage===7?(i===0?'pray':'look'):speaking&&beat>.22&&beat<.78?'raise':i>0?'look':'talk';animate(h,dt,0,{name:gesture,t:beat},false,time+i*.7);}
    // Joshua reacts to the scene instead of standing frozen during the story.
    // Keep his gameplay position and heading intact for the return to control.
