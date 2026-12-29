@@ -625,7 +625,16 @@ function updateAmbientNPCs(dt){
   if(period===0||n.animationAccumulator>=period){
    const animationDt=n.animationAccumulator;n.animationAccumulator=0;
    const storyBeat=rephScene()&&sceneShot?((sceneShot.t*.22+n.phase/6.283)%1):0;
-   const reaction=storyBeat>.52&&storyBeat<.86?{name:campaign.stage===2?'point':campaign.stage===7?'pray':(n.phase>3?'talk':'look'),t:storyBeat}:null;animate(n.h,animationDt,walking?.34:0,reaction,false,time+n.phase);ambientAnimationLod.updated++;
+   let reaction=storyBeat>.52&&storyBeat<.86?{name:campaign.stage===2?'point':campaign.stage===7?'pray':(n.phase>3?'talk':'look'),t:storyBeat}:null;
+   // Give the Rephidim villagers individual, intermittent activities between story beats.
+   // Keep their feet on the navigation-safe mark and never override walking.
+   if(rephScene()&&!walking&&!sceneShot&&phase==='battle'&&!enemies.some(e=>!e.dead)&&d>=4.2){
+     const cycle=(time*.085+n.phase*.31)%1;
+     if(cycle<.28)reaction={name:'talk',t:time+n.phase};
+     else if(cycle<.49)reaction={name:'look',t:time+n.phase};
+     else if(cycle<.62)reaction={name:'work',t:time+n.phase};
+   }
+   animate(n.h,animationDt,walking?.34:0,reaction,false,time+n.phase);ambientAnimationLod.updated++;
   }else ambientAnimationLod.skipped++;
  }
 }
