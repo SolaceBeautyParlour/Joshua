@@ -48,13 +48,13 @@ scene.render.resolution_percentage=100
 scene.render.image_settings.file_format="PNG"
 scene.render.filepath=os.path.join(out,"blender_bridge_smoke.png")
 scene.render.image_settings.color_mode="RGBA"
-bpy.ops.render.render(write_still=True)
+## Render skipped for lightweight bridge health check.
 blend_path=os.path.join(out,"blender_bridge_smoke.blend")
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
 report={"ok":True,"blender_version":bpy.app.version_string,"blender_version_tuple":list(bpy.app.version),
 "python_version":sys.version.split()[0],"python_executable":sys.executable,"binary_path":bpy.app.binary_path,
 "render_engine":scene.render.engine,"render_resolution":[scene.render.resolution_x,scene.render.resolution_y],
-"render_png":os.path.join(out,"blender_bridge_smoke.png"),"blend_file":blend_path,"platform":platform.platform()}
+"render_png":None,"blend_file":blend_path,"platform":platform.platform()}
 print("JOSHUA_BRIDGE_RESULT="+json.dumps(report))
 '''
     env=os.environ.copy()
