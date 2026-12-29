@@ -430,7 +430,25 @@ function loadBiblicalSet(root,id){
     4:[['assets/researched-village/courtyard-house.glb',-35,-30,4.8,Math.PI*.15],['assets/researched-village/mudbrick-house.glb',34,-30,4.6,0]],
     9:[['assets/researched-village/courtyard-house.glb',-35,-30,4.7,0],['assets/researched-village/mudbrick-granary.glb',34,-29,4.3,Math.PI*.5]]
   };
-  const primary=worldQuality==='high'&&researchedVillageSets[id]?researchedVillageSets[id]:(biblicalSets[id]||[]);
+  // Higher-detail set pieces are staged in the preview branch only. Keep the
+  // original chapter layouts and combat lane; low quality retains the light set.
+  const detailedSets={
+    1:[['assets/architecture/mint/bedouin-tent.glb',-35,-29,3.4,0],['assets/architecture/mint/stone-round-tower.glb',34,-32,7,Math.PI*.2]],
+    2:[['assets/researched-village/mudbrick-house.glb',-35,-30,4.5,Math.PI*.2],['assets/landmarks/biblical/village-well.glb',33,-28,2.5,0]],
+    3:[['assets/architecture/mint/bedouin-tent.glb',-34,-30,4.8,0],['assets/researched-village/mudbrick-granary.glb',34,-30,4.2,Math.PI*.5]],
+    4:researchedVillageSets[4],
+    5:biblicalSets[5],
+    6:[['assets/architecture/mint/castle-gatehouse.glb',0,-56,8,0],['assets/architecture/mint/stone-castle-wall.glb',-39,-48,6,Math.PI*.5]],
+    7:[['assets/architecture/mint/stone-round-tower.glb',34,-31,7,Math.PI*.2],['assets/architecture/mint/desert-adobe-house.glb',-35,-29,4.2,0]],
+    8:biblicalSets[8],
+    9:researchedVillageSets[9],
+    10:[['assets/architecture/mint/castle-gatehouse.glb',0,-56,8,0],['assets/architecture/mint/stone-castle-wall.glb',-39,-48,6,Math.PI*.5]],
+    11:[['assets/architecture/mint/castle-gatehouse.glb',0,-56,8,0],['assets/architecture/mint/stone-round-tower.glb',36,-36,7,Math.PI*.2]],
+    12:[['assets/architecture/mint/stone-castle-wall.glb',-39,-48,6,Math.PI*.5],['assets/architecture/mint/stone-round-tower.glb',36,-36,7,Math.PI*.2]],
+    13:[['assets/architecture/mint/bedouin-tent.glb',0,-38,4.8,0],['assets/landmarks/biblical/memorial-stones.glb',16,-30,2.6,0]],
+    14:biblicalSets[14]
+  };
+  const primary=worldQuality==='high'&&detailedSets[id]?detailedSets[id]:(biblicalSets[id]||[]);
   const specs=[...primary,...(secondarySets[id]||[])];
   const generation=root.userData.biblicalGeneration??0;root.userData.biblicalGeneration=generation;
   const group=new THREE.Group();group.name='Imported biblical set dressing';group.userData.gfx=true;group.userData.loadedPaths=[];root.add(group);
