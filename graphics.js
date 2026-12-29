@@ -299,7 +299,7 @@ export function rephidimCamp(root,obstacle){S=1717;const b=Batch(),m=materials()
   for(const [x,z] of[[-9.6,14],[8.6,13],[-11,-5],[9.6,-8]]){if(worldQuality!=='high')jars(b,x,z,x<0?4:3);obstacle(x+.7,z,1.1)}
   for(const [x,z,ry] of[[-12.5,7.5,.4],[12,6,-.6],[11.5,-13,.2],[-19,5,1]]){if(worldQuality!=='high')crates(b,x,z,ry);obstacle(x+.4,z,1.1)}
   for(const [x,z] of[[-8,5],[8,-12],[-7,-20],[9.5,19]]){brazier(b,root,x,z);obstacle(x,z,.7)}
-  for(const [x,z,h] of[[-11,18,6.5],[11.5,2,5.4],[-20,-9,7],[20,8,6.8],[-9,-24,5.6],[11,-27,6.2],[-22,16,6],[23,-9,5.5],[-19,28,7],[18,27,6.3],[-30,-24,7.5],[31,-28,7],[-34,10,6],[34,12,7.2]]){palm(b,x,z,h);obstacle(x,z,.48);}
+  for(const [x,z,h] of[[-11,18,6.5],[11.5,2,5.4],[-20,-9,7],[20,8,6.8],[-9,-24,5.6],[11,-27,6.2],[-22,16,6],[23,-9,5.5],[-19,28,7],[18,27,6.3],[-30,-24,7.5],[31,-28,7],[-34,10,6],[34,12,7.2]]){if(worldQuality!=='high')palm(b,x,z,h);obstacle(x,z,.48);}
   for(const [x,z] of[[-4.5,-19],[10.5,-21]])banner(b,root,x,z,4.6);banner(b,root,11.8,15,4.8,-.5);banner(b,root,-13,1.5,4.4,.5);
   for(let i=0;i<50;i++){const side=i%2?1:-1,x=side*rr(12,36),z=rr(-44,34);if(R()<.55)shrub(b,x,z,rr(.45,.9));else rock(b,x,z,rr(.4,1.5),rr(.3,1),rr(.4,1.3))}
   litter(b,1,9);b.flush(root);
@@ -464,6 +464,9 @@ function loadBiblicalSet(root,id){
       ...[[-12.5,7.5,.4],[12,6,-.6],[11.5,-13,.2],[-19,5,1]].map(([x,z,r])=>['assets/props/ancient-domestic/sack.glb',x,z,1.1,r])
     ];
     for(const spec of campProps){spec.campProp=true;specs.push(spec);}
+    for(const [x,z,h] of [[-11,18,6.5],[11.5,2,5.4],[-20,-9,7],[20,8,6.8],[-9,-24,5.6],[11,-27,6.2],[-22,16,6],[23,-9,5.5],[-19,28,7],[18,27,6.3],[-30,-24,7.5],[31,-28,7],[-34,10,6],[34,12,7.2]]){
+      const spec=['assets/nature/mint/palm-tree.glb',x,z,h,(x+z)*.31];spec.campPalm=true;specs.push(spec);
+    }
 
   }
   // Real, textured CC0 terrain meshes, rather than generated rock silhouettes.
@@ -535,6 +538,9 @@ function loadBiblicalSet(root,id){
         needed=true;
       });
       if(needed)fallback.flush(root);
+      const palms=Batch();let missingPalm=false;
+      specs.forEach((spec,i)=>{if(spec.campPalm&&!models[i]){palm(palms,spec[1],spec[2],spec[3]);missingPalm=true;}});
+      if(missingPalm)palms.flush(root);
     }
     group.userData.loadedCount=models.filter(Boolean).length;
     group.userData.expectedCount=specs.length;
