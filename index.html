@@ -2008,6 +2008,21 @@ function routeTick(dt,m){
   if(n===12){jordanCarryClear();routeClear();advanceMission();return true;}return false;
  }
  const [x,z]=routePoints[routeStep];
+ // Rephidim: the rock and altar are interactive story objectives.
+ // Hold the marked position to complete the action; moving away resets progress.
+ if(rephScene()&&(campaign.stage===2||campaign.stage===7)){
+   const altar=campaign.stage===7, near=Math.hypot(P.pos.x-x,P.pos.z-z)<2.7;
+   if(!near){routeHold=0;return false;}
+   routeHold+=dt;
+   const duration=altar?3:2;
+   obj(altar?'Build the memorial altar · '+Math.max(0,Math.ceil(duration-routeHold))+'s':'Witness the water flow · '+Math.max(0,Math.ceil(duration-routeHold))+'s');
+   if(routeHold>=duration){
+     if(altar){if(rephAltar)rephAltar.visible=true;cap('The Lord Is My Banner',3);}
+     else{if(rephWater)rephWater.visible=true;ring(6,-18.5,0x8edcff,2.1,.9,.12);cap('Water flows from the rock.',3);}
+     routeClear();advanceMission();return true;
+   }
+   return false;
+ }
  if(campaign.id===9)return gibRoute(dt,m,x,z);
  if(campaign.id===8)return ebalRoute(dt,m,x,z);
  if(campaign.id===7&&campaign.stage===7){
