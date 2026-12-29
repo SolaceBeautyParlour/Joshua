@@ -2250,8 +2250,21 @@ function sceneTick(dt){
  if(rephScene()){
    const stage=campaign.stage;
    if(stage===5&&chapterCast.length>=3){const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};const q=smooth((k-.15)/.5);const m=chapterCast[0].g.position;for(let i=1;i<3;i++){const p=chapterCast[i].g.position,side=i===1?-1:1;const nx=m.x+side*(1.6-.65*q),nz=m.z+.12*q;if(!nav.hits(nx,nz,.6)){p.x=nx;p.z=nz;}} }
-   if(stage===2){if(rephWater)rephWater.visible=k>.48;view(10-3*k,2.8,-15,6,1,-21);
-      if(k>.48&&k<.52){burst(6,.6,-20,0x82c9e4,3,2);}}
+   if(stage===2){
+     // Three beats: the staff strikes, water breaks free, then the camp reacts.
+     if(rephWater)rephWater.visible=k>.48;
+     if(k<.32)view(9-2*k,2.6,-15,4,1.4,-22);
+     else if(k<.62)view(8,1.6,-17,6,.8,-19.3);
+     else view(13-5*(k-.62),4.2,-13,3,1.2,-21);
+     if(k>=.48&&!s.waterBurst){s.waterBurst=true;
+       burst(6,.8,-19.3,0x82c9e4,30,4,1.2);
+       ring(6,-18.5,0x8edcff,2.1,.9,.12);
+       noise(.45,1300,.25);
+     }
+     if(k>.48&&k<.82){s.waterSpray=(s.waterSpray||0)+dt;
+       if(s.waterSpray>.18){s.waterSpray=0;burst(6,.65,-19.3,0x82c9e4,3,2,.7);}
+     }
+   }
    else if(stage===4||stage===5){
      const m=chapterCast[0].g.position,beat=Math.min(2,Math.floor(k*3)),u=(k*3)%1;
      if(beat===0)view(m.x+7-2*u,3.2,m.z+6,m.x,1.5,m.z);
