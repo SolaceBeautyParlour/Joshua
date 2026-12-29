@@ -291,8 +291,8 @@ export function rephidimCamp(root,obstacle){S=1717;const b=Batch(),m=materials()
   for(let i=0;i<46;i++){const a=i/46*TAU;if(Math.cos(a)<-.8)continue;const r=rr(58,74),x=Math.sin(a)*r,z=Math.cos(a)*r;
     rock(b,x,z,rr(5,9),rr(2.5,6.5),rr(5,8));rock(b,x*.9+rr(-4,4),z*.9+rr(-4,4),rr(2,3.5),rr(1.2,2.8),rr(2,3.5))}
   // Moses' hill
-  for(const [x,y,z,sx,sy,sz] of[[0,-.6,-30,9,2.6,5.5],[-1,1,-31,6.5,2.2,4.4],[.5,2.4,-32,4,1.8,3],[-8,0,-32,4,3,3],[8,0,-33,4.5,3.4,3]])rock(b,x,z,sx,sy,sz,m.rock,y);
-  obstacle(0,-29,5.5);
+  for(const [x,y,z,sx,sy,sz] of[[0,-.6,-30,9,2.6,5.5],[-1,1,-31,6.5,2.2,4.4],[.5,2.4,-32,4,1.8,3],[-8,0,-32,4,3,3],[8,0,-33,4.5,3.4,3]])rock(b,x,z-10,sx,sy,sz,m.rock,y);
+  obstacle(0,-39,5.5);
   for(const [x,z,ry,trim] of[[-15,12,1.25,m.red],[15,11,-1.25,m.red],[-17,-1,1.5,m.blue],[17,-3,-1.5,m.red],[-13,-16,.85,m.red],[13,-17,-.85,m.blue]]){if(worldQuality!=='high')tent(b,x,z,ry,5,4.2,trim);obstacle(x,z,2.9)}
   for(const [x,z,ry] of[[-27,3,1.4],[27,1,-1.4],[-25,-15,1],[26,-18,-1],[-24,20,1.9],[25,21,-1.9],[-14,-33,.5],[18,-34,-.5],[-38,-6,1.5],[38,-10,-1.5]]){if(worldQuality!=='high')tent(b,x,z,ry,4.4,3.8,R()<.5?m.red:m.blue);obstacle(x,z,2.55);}
   if(worldQuality!=='high')watchtower(b,22,-22);obstacle(22,-22,2.2);
