@@ -1,0 +1,11 @@
+{
+  "task_id": "v5-pipeline-001",
+  "result": {
+    "ok": true,
+    "glb_bytes": 162580,
+    "preview_exists": true,
+    "blend_exists": true,
+    "blender_version": "5.3"
+  },
+  "completed_at_utc": "2026-12-29T19:05:47Z"
+}
