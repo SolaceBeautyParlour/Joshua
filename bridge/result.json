@@ -1,24 +1,8 @@
 {
-  "task_id": "blender-bridge-smoke-003",
-  "completed_at_utc": "2026-12-29T17:08:43Z",
+  "task_id": "chapter1-terrain-prototype-001",
+  "completed_at_utc": "2026-12-29T17:10:04Z",
   "result": {
-    "ok": true,
-    "blender_version": "5.3.1",
-    "blender_version_tuple": [
-      5,
-      3,
-      1
-    ],
-    "python_version": "3.13.13",
-    "python_executable": "C:\\Program Files\\Blender Foundation\\Blender 5.3\\5.3\\python\\bin\\python.exe",
-    "binary_path": "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe",
-    "render_engine": "BLENDER_EEVEE",
-    "render_resolution": [
-      160,
-      90
-    ],
-    "render_png": null,
-    "blend_file": "C:\\Users\\Kwabena Osei-Boateng\\Documents\\JoshuaBlenderBridge\\outputs\\blender_bridge_smoke.blend",
-    "platform": "Windows-10-10.0.19045-SP0"
+    "ok": false,
+    "error": "Action not allowlisted by this bridge version."
   }
 }
