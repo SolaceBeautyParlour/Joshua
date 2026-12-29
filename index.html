@@ -500,7 +500,7 @@ function music(dt){if(phase!=='march'&&phase!=='battle')return;beatT-=dt;if(beat
 
 const jerichoWorld=scene.children.slice(jerichoWorldStart);
 /* ---------- actors ---------- */
-const hero=human({variant:'hero',skin:0xa26b48,tunic:0x1f3a70,armor:0x9a6c2c,greaves:0xa87a34,sash:0x8e1f2b,cape:0x8e1520,hair:0x1c100a,beard:0x1c100a,longHair:true,sword:0xe8e2d4,swordLen:.86,swordW:.028,glow:true});scene.add(hero.g);
+const hero=human({variant:'hero',skin:0xb78360,tunic:0xf1e8d3,armor:0x9c713f,greaves:0xa47b48,sash:0x284c82,cape:0x173c80,hair:0x21160f,beard:0x21160f,longHair:true,longBeard:true,bareheaded:true,sword:0xe8e2d4,swordLen:.86,swordW:.028,glow:true});scene.add(hero.g);
 const caleb=human({variant:'brute',skin:0x8e5a3c,tunic:0x5a3b1e,armor:0x6a5a44,greaves:0x6a5a44,cape:0x2f4a2a,hair:0x3a2a1e,beard:0x5a4a3a,longBeard:true,spear:true,shield:0x8a5a24,scale:1.03});scene.add(caleb.g);
 const rahab=human({variant:'woman',skin:0xac7652,tunic:0x7a2a55,long:true,sash:0xc99a45,cape:0xa02a22,hair:0x140a06,longHair:true});scene.add(rahab.g);
 rahab.g.position.set(rahabPos.x*.86,0,rahabPos.z*.86);rahab.g.rotation.y=RAHAB+Math.PI;
