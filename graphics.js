@@ -280,7 +280,7 @@ export function backdrop(root,id){S=500+id;
 /* ---------- common dressing: edges of every outdoor set ---------- */
 export function ground(mesh){const t=textures();mesh.material=enrich(new THREE.MeshStandardMaterial({map:t.sand,color:0xfff4e6}),'sand',38);
   // Match the sand's broad ripple normal to the colour tile; shared texture, no extra draw call.
-  if(worldQuality==='high'){mesh.material.normalMap=t.sandN;mesh.material.normalScale.set(.48,.48);}
+  if(worldQuality==='high'){mesh.material.normalMap=t.sandN.clone();mesh.material.normalMap.repeat.set(38,38);mesh.material.normalScale.set(.48,.48);}
   mesh.receiveShadow=true}
 export function sandMaps(){const t=textures();return t}
 function litter(b,id,inner){const g=shapes(),m=materials();
