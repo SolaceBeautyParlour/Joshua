@@ -163,6 +163,9 @@ import {loadPrototypes,createPrototype,prototypeStatus} from './prototype-rig.js
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import * as GFX from './graphics.js';
+import {createNav} from './nav.js';
+import {createLife} from './life.js';
+import {createStory} from './story.js';
 import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled,getAssetAudioStatus} from './audio.js';
 window.__riverCaustics=GFX.riverCaustics;window.__riverReflection=GFX.riverReflection;
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
@@ -185,11 +188,10 @@ function loadingStatus(message,percent){
 try{loadingStatus('Starting…',2);await loadHumans(loadingStatus)}
 catch(e){loadingPanel.innerHTML='<h2>Character loading failed</h2><p>'+String(e.message||e).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))+'</p><button class="m" onclick="location.reload()">Retry loading</button><p>Check your connection and retry.</p>';throw e}
 const combatCharacterPromise=loadCombatCharacters();
-const prototypePromise=loadPrototypes();
+// Rigid prototype actors are not used in combat; avoid their download.
 window.__prototypeStatus=prototypeStatus;
 function createJoshuaEnemy(variant){
-  const h=variant==='ranger'?createPrototype('israelite-soldier'):null;
-  if(h){addWeapons(h.model,'handR','handL');return h;}
+  // Use the skinned combat models, not the rigid segmented prototype.
   return createCombatSoldier(variant);
 }
 window.__characterStatus=getCombatCharacterStatus;
@@ -643,6 +645,7 @@ function resetPlayer(x,z,face){P.pos.set(x,0,z);Object.assign(P,{counterT:0,spri
 
 /* ---------- phases ---------- */
 function startOpening(){
+  story?.leave();navKey="";
   applyChapterGrade(6);setChapterEnvironment(6);
   dressJericho();
   restoreJericho();clearRescue();gameMode='story';
@@ -661,6 +664,7 @@ function startOpening(){
 }
 let march={day:1,a:0,t:0,far:0,dist:0};
 function startMarch(day){
+  story?.leave();navKey="";
    setAssetAmbience('desert');
   gameMode='story';
   phase='march';seq=null;paused=false;big();checkpoint('march',day);resetWall(false);clearEnemies();rahab.g.visible=false;procession.visible=true;
@@ -706,6 +710,7 @@ function startCollapse(){
     if(t>10)startBattle()}};
 }
 function startBattle(mode='story'){
+  story?.leave();navKey="";
    setAssetAmbience('desert');
   restoreJericho();clearRescue();gameMode=mode;
   phase='battle';seq=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=true;setSky(.5);
@@ -713,6 +718,7 @@ function startBattle(mode='story'){
   wave=0;waveWait=2.5;hudMode('battle');cap('Go up into the city. Guard just before a blow lands to parry.',5);obj('Break through the gate guard');
 }
 function startTraining(){
+  story?.leave();navKey="";
   restoreJericho();gameMode='training';trainingHits=0;phase='battle';seq=null;fading=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=false;setSky(.5);
   resetPlayer(0,32,Math.PI);caleb.g.position.set(3,0,33);spawn(0,25,false);hudMode('battle');
   obj('Training grounds · Practice combos, abilities and dodges');cap('Practice target does not attack. Pause to return to the menu.',4);
@@ -721,6 +727,7 @@ function startArena(){
   startBattle('arena');obj('Battle arena · Defeat the enemy waves');
 }
 function startBoss(){
+  story?.leave();navKey="";
   restoreJericho();clearRescue();gameMode='story';
   phase='battle';seq=null;paused=false;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=false;setSky(.95);
   if(gameMode==='story')checkpoint('boss');resetPlayer(0,10,Math.PI);caleb.g.position.set(3,0,11);wave=3;hudMode('battle');
@@ -901,6 +908,7 @@ function updateEnemy(e,dt){
 
 }
 function collide(p,r){
+  if(gameMode==='camp'){const d=Math.hypot(p.x,p.z);if(d>40){p.x*=40/d;p.z*=40/d;}nav.move(p,r);return;}
   const push=(x,z,rr)=>{const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);if(d<rr&&d>.001){p.x=x+dx/d*rr;p.z=z+dz/d*rr}};
   for(const h of (gameMode==='campaign'?chapterObstacles:houses))push(h.x,h.z,h.r+r);
   const d=Math.hypot(p.x,p.z);
@@ -1232,6 +1240,19 @@ const chapters=[
 ];
 /* Chapter-specific procedural sets. No GLB or motion assets required. */
 const chapterRoot=new THREE.Group();scene.add(chapterRoot);
+const nav=createNav(),life=createLife(nav,scene,cam);let story=null,navKey='';
+function navRebuild(){
+ const camp=gameMode==='camp';
+ nav.build(camp?[chapterRoot]:[],camp?[]:gameMode==='campaign'?chapterObstacles:houses);
+ navKey=[gameMode,campaign.id,chapterSet].join(':');
+}
+function navCheck(){const k=[gameMode,campaign.id,chapterSet].join(':');if(k!==navKey)navRebuild()}
+function startCamp(){
+ story.leave();aiClear();clearRahab();close();routeClear();clearRescue();director=null;sceneShot=null;missionWait=0;
+ restoreJericho();for(const o of jerichoWorld)o.visible=false;clearChapterSet();chapterRoot.visible=true;
+ gameMode='camp';phase='camp';paused=false;seq=null;fading=null;big();clearEnemies();resetWall(true);procession.visible=false;rahab.g.visible=false;beacon.visible=false;caleb.g.visible=false;
+ obj('The camp at Gilgal');resetPlayer(0,12,Math.PI);hudMode('march');story.enter();
+}
 let chapterObstacles=[],chapterCast=[],campaign={id:1,stage:0,t:0},chapterSet=0;
 const chapterThemes=[
  null,
@@ -2032,6 +2053,7 @@ function showChapterCard(id){
  chapterCardTimer=setTimeout(()=>{chapterCard.style.opacity='0'},2200);
 }
 function startChapter(id,stage=0){
+  story?.leave();navKey="";
  setAssetAmbience(({1:'desert',2:'forest',3:'desert',4:'night',5:'river',7:'desert',8:'desert',9:'camp',10:'desert',11:'desert',12:'desert',13:'camp',14:'camp'})[id]||'desert');
  aiClear();
  clearRahab();
@@ -2316,6 +2338,7 @@ function newGame(){stats={time:0,taken:0,combo:0,kills:0,falls:0};P.cg=0;fading=
 function resume(){const s=save;if(!s)return newGame();stats={...stats,...s.stats};P.cg=0;fading=null;close();
   if(s.phase==='campaign'){startChapter(s.chapter,s.stage);P.cg=Number(s.power)||0;return}if(s.phase==='march')startMarch(s.day);else if(s.phase==='boss')startBoss();else if(s.phase==='battle')startBattle();else newGame()}
 function mainMenu(){
+  story?.leave();navKey="";
  if(chapterCard){clearTimeout(chapterCardTimer);chapterCard.style.opacity='0';}
  aiClear();
   routeClear();clearRescue();restoreJericho();gameMode='story';phase='menu';seq=null;fading=null;clearEnemies();resetWall(false);procession.visible=false;rahab.g.visible=false;beacon.visible=false;big();cap('',.1);obj('');setSky(1);hudMode('none');
@@ -2323,13 +2346,13 @@ function mainMenu(){
   const can=save&&save.phase!=='done';
   const where=can?(save.phase==='campaign'?'Chapter '+save.chapter:save.phase==='march'?'Day '+save.day:save.phase==='boss'?'Captain':'City battle'):'';
   menu('<p>JOSHUA · THE PROMISED LAND</p><h1>The Promised Land</h1><p>Campaign build · Rephidim and Jericho. Double-tap the world for fullscreen. Landscape recommended.</p>',
-    [...(can?[['Continue: '+where,resume]]:[]),['New game',()=>{close();startChapter(1)}],['Chapter select',chapterSelect],['Training grounds',()=>{close();startTraining()}],['Battle arena',()=>{close();startArena()}],['Settings',()=>settings(mainMenu)],['Controls',()=>help(mainMenu)],['Scripture and notes',archive]]);
+    [...(can?[['Continue: '+where,resume]]:[]),['New game',()=>{close();startChapter(1)}],['Chapter select',chapterSelect],['The camp at Gilgal',startCamp],['Journal',()=>story.journal(mainMenu)],['Training grounds',()=>{close();startTraining()}],['Battle arena',()=>{close();startArena()}],['Settings',()=>settings(mainMenu)],['Controls',()=>help(mainMenu)],['Scripture and notes',archive]]);
 }
 function pause(){
   if(['menu','done','dead'].includes(phase))return;
   if(!$('menu').classList.contains('hide')){close();return}
   keys.clear();input.x=input.z=0;
-  menu('<h2>Paused</h2><p>Progress saves at each march day, the city battle and the captain. The rescue restarts from the city battle if interrupted.</p>',[['Resume',close],['Settings',()=>settings(()=>{paused=false;pause()})],['Controls',()=>help(()=>{close();pause()})],['Main menu',mainMenu]]);
+  menu('<h2>Paused</h2><p>Progress saves at each march day, the city battle and the captain. The rescue restarts from the city battle if interrupted.</p>',[['Resume',close],['Journal',()=>story.journal(()=>{paused=false;pause()})],['Settings',()=>settings(()=>{paused=false;pause()})],['Controls',()=>help(()=>{close();pause()})],['Main menu',mainMenu]]);
 }
 $('pauseB').onclick=()=>pause();
 async function toggleFullscreen(){
@@ -2391,15 +2414,18 @@ function step(dt){
   for(const key of Object.keys(enemyAnimationLod))enemyAnimationLod[key]=0;
   time+=dt;
   if(!paused){
+    navCheck();
     updateAmbientNPCs(dt);
     if(slow>0)slow-=dt;hitStop-=dt;const gdt=hitStop>0?dt*.08:slow>0?dt*.3:dt;
     pad(dt);
     if(fading){fading.t+=dt;if(!fading.did&&fading.t>.6){fading.did=true;fading.fn()}if(fading&&fading.t>1.2)fading=null}
     if(sceneShot&&gameMode==='campaign'&&phase==='battle')sceneTick(dt);
     else if(seq)seq.run(dt);
+    else if(phase==='camp'){updatePlayer(gdt);followCam(dt)}
     else if(phase==='march'){updatePlayer(gdt);updateCaleb(gdt);updateMarch(gdt);followCam(dt)}
     else if(phase==='battle'||phase==='dead'||phase==='done'){updatePlayer(gdt);updateCaleb(gdt);if(phase==='battle')updateBattle(gdt);else for(const e of enemies)updateEnemy(e,gdt);followCam(dt)}
     animate(rahab,gdt,0,null,false,time);
+    story.update(gdt,time);
     updateWall(gdt);updateFx(gdt);GFX.animateScenery(time);music(dt);
   }else if(phase==='menu'){const a=.35+Math.sin(time*.15)*.3,wide=cam.aspect>1,p=hero.g.position,dist=wide?3.3:4.6,fx=Math.sin(P.face+a),fz=Math.cos(P.face+a),side=wide?-1.75:0;
     view(p.x+fx*dist-fz*side,1.45,p.z+fz*dist+fx*side,p.x-fz*side,1.1,p.z+fx*side);animate(hero,dt,0,null,false,time);animate(caleb,dt,0,null,false,time);heroTrail.update(dt,false,0)}
@@ -2438,9 +2464,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menu').
 
 // The chapter scripts below are classic scripts: give them live access to what they use.
 Object.defineProperties(window,{preSplice:{configurable:true,get:()=>preSplice},P:{configurable:true,get:()=>P},TAU:{configurable:true,get:()=>TAU},THREE:{configurable:true,get:()=>THREE},advanceMission:{configurable:true,get:()=>advanceMission},animate:{configurable:true,get:()=>animate},box:{configurable:true,get:()=>box},campaign:{configurable:true,get:()=>campaign,set:v=>{campaign=v}},chapterCast:{configurable:true,get:()=>chapterCast,set:v=>{chapterCast=v}},chapterObstacles:{configurable:true,get:()=>chapterObstacles,set:v=>{chapterObstacles=v}},chapterRoot:{configurable:true,get:()=>chapterRoot},clamp:{configurable:true,get:()=>clamp},cyl:{configurable:true,get:()=>cyl},far:{configurable:true,get:()=>far},ground:{configurable:true,get:()=>ground},hero:{configurable:true,get:()=>hero},human:{configurable:true,get:()=>human},mesh:{configurable:true,get:()=>mesh},obj:{configurable:true,get:()=>obj},palms:{configurable:true,get:()=>palms},routeClear:{configurable:true,get:()=>routeClear},routeHold:{configurable:true,get:()=>routeHold,set:v=>{routeHold=v}},routeMark:{configurable:true,get:()=>routeMark},routePoints:{configurable:true,get:()=>routePoints,set:v=>{routePoints=v}},routeStep:{configurable:true,get:()=>routeStep,set:v=>{routeStep=v}},time:{configurable:true,get:()=>time,set:v=>{time=v}},view:{configurable:true,get:()=>view}});
+story=createStory({life,nav,scene,store,menu,cap,input,P,enemies,chapterRoot,
+ mode:()=>gameMode,phase:()=>phase,campaign:()=>campaign,cast:()=>chapterCast,castNames:id=>chapterThemes[id]?.cast||[],
+ cinematic:()=>!!(seq||sceneShot),paused:()=>paused,rebuild:navRebuild,sound:()=>horn(.5),
+ light(top,hor,sunHex,power,amb){skyU.top.value.set(top);skyU.hor.value.set(hor);scene.fog.color.set(hor);scene.fog.near=55;scene.fog.far=260;sun.color.set(sunHex);sun.intensity=power;sunDir.set(24,34,20);hemi.color.set(0xb4d0ff);hemi.groundColor.set(0xb88558);hemi.intensity=amb;}});
+loadingStatus('Preparing combat models…',95);
+await combatCharacterPromise;
 applyCfg();portrait();mainMenu();requestAnimationFrame(frame);
 window.__campaignCoreDialogueCounts={1:rephidimDialogue.length,2:eshDialogue.length,3:moabDialogue.length,4:rahabDialogue.length,7:aiDialogue.length,8:ebalDialogue.length};
-window.__game={renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},get combatStatus(){return {difficulty:enemyDifficulty(),roles:Object.keys(enemyRoles),active:enemies.filter(e=>!e.dead).map(e=>({role:e.role,hp:e.hp,max:e.max,damage:e.damage,reach:e.reach,speed:e.speed,state:e.state,cool:e.cool,boss:e.boss})),bossStyles:Object.keys(bossTech).map(Number)}},getCampaignAudit(){return window.__getCampaignAudit?.()||[]},beginCurrentRoute(){routeBegin(director);return routePoints.length},get routeStatus(){return {count:routePoints.length,step:routeStep}},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},mainMenu,pause,startChapter,spawn,clearEnemies,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
+window.__game={startCamp,story,nav,life,renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},get combatStatus(){return {difficulty:enemyDifficulty(),roles:Object.keys(enemyRoles),active:enemies.filter(e=>!e.dead).map(e=>({role:e.role,hp:e.hp,max:e.max,damage:e.damage,reach:e.reach,speed:e.speed,state:e.state,cool:e.cool,boss:e.boss})),bossStyles:Object.keys(bossTech).map(Number)}},getCampaignAudit(){return window.__getCampaignAudit?.()||[]},beginCurrentRoute(){routeBegin(director);return routePoints.length},get routeStatus(){return {count:routePoints.length,step:routeStep}},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},mainMenu,pause,startChapter,spawn,clearEnemies,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
 window.__audioStatus=getAssetAudioStatus;window.__audioPlay=playAssetSfx;window.__ambientNPCStatus=()=>ambientNPCs.map(n=>({x:n.h.g.position.x,z:n.h.g.position.z}));
 window.__lodStatus=()=>({ambient:{...ambientAnimationLod},enemies:{...enemyAnimationLod},graphics:GFX.getGraphicsRuntimeStatus()});
 </script>

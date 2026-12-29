@@ -412,6 +412,21 @@ const HOLD={
  juggle:P({hp:[0,-.9,.2,0],ch:[-.3,0],hd:[-.4,0],aR:[-.9,.3,-.2],fR:[-.8,.5,0],aL:[.9,.3,-.2],fL:[.8,.5,0],lR:[-.2,-.5,.85],sR:[-.1,-.9,-.3],lL:[.2,-.8,.5],sL:[.1,-.8,-.6]}),
  down:P({hp:[0,0,0,0],hd:[-.2,.4],aR:[-.95,-.3,0],fR:[-.9,0,.4],aL:[.95,-.3,0],fL:[.7,-.6,.3],w:[-1,0,.2]}),
 };
+const osc=(t,f,p=0)=>Math.sin(t*f+p);
+const SIT={lR:[-.16,-.06,1],sR:[-.08,-1,.05],lL:[.16,-.06,1],sL:[.08,-1,.05]};
+const LIFE={
+ sit:t=>P({hp:[0,-.04,0,0],ch:[.04+osc(t,1.3)*.02,osc(t,.37)*.2],hd:[.05+osc(t,.8)*.08,osc(t,.51)*.55],aR:[-.22,-.85,.42],fR:[-.05,-.35,.95],aL:[.22,-.85,.42],fL:[.05,-.35,.95],...SIT}),
+ eat:t=>P({hd:[.1,osc(t,.4)*.3],aR:[-.25,-.7,.55],fR:[.35,.35+Math.max(0,osc(t,2))*.5,.55],aL:[.22,-.85,.42],fL:[0,-.3,1],...SIT}),
+ work:t=>P({hp:[.16,.34,0,0],sp:[.2,0],hd:[.2,osc(t,.6)*.15],aR:[-.25,-.55,.8],fR:[0,-.25+osc(t,6)*.55,1],aL:[.3,-.8,.55],fL:[-.1,-.7,.7],lR:[-.15,-1,-.2],sR:[-.08,-1,-.25],lL:[.15,-.9,.45],sL:[.06,-1,-.1]}),
+ kneel:t=>P({hp:[.45,.25,0,0],hd:[.35+osc(t,.7)*.08,osc(t,.3)*.1],aR:[-.2,-.7,.7],fR:[.15+osc(t,4)*.2,-.6,.8],aL:[.2,-.7,.7],fL:[-.15,-.6+osc(t,4,2)*.2,.8],lR:[-.12,-1,.1],sR:[-.08,-.12,-1],lL:[.14,-.35,.92],sL:[.06,-1,-.05]}),
+ talk:t=>P({ch:[0,osc(t,.9)*.12],hd:[osc(t,2.3)*.09,osc(t,1.1)*.18],aR:[-.38,-.75,.45],fR:[-.1+osc(t,2.6)*.3,.1+osc(t,3.4)*.35,.85],aL:[.34,-.95,.1],fL:[.15,-.6+Math.max(0,osc(t,1.7))*.7,.55]}),
+ argue:t=>P({hp:[.03,.12,0,0],ch:[.08,osc(t,2.1)*.2],hd:[-.08+osc(t,5)*.08,osc(t,3)*.2],aR:[-.55,-.35,.75],fR:[-.1,.45+osc(t,7)*.4,.8],aL:[.55,-.35+osc(t,4)*.3,.7],fL:[.1,.3,.9]}),
+ wave:t=>P({hd:[-.05,0],aR:[-.8,.35,.35],fR:[-.25+osc(t,9)*.5,.95,.2]}),
+ point:t=>P({hd:[0,-.2],aR:[-.35,.12,.93],fR:[-.25,.1+osc(t,3)*.06,.96]}),
+ cheer:t=>P({hp:[-.04*Math.abs(osc(t,7)),-.05,0,0],hd:[-.3,0],aR:[-.45,.85+osc(t,7)*.12,.2],fR:[-.2+osc(t,7)*.25,1,.1],aL:[.45,.85+osc(t,7,2)*.12,.2],fL:[.2+osc(t,7,2)*.25,1,.1]}),
+ pray:t=>P({hd:[.3,0],ch:[.05+osc(t,1)*.03,0],aR:[-.5,.15,.75],fR:[-.3,.85,.45],aL:[.5,.15,.75],fL:[.3,.85,.45]}),
+ look:t=>P({hp:[.02,.02,osc(t,.5)*.12,osc(t,.8)*.02],ch:[0,osc(t,.55)*.22],hd:[-.08+osc(t,.9)*.1,osc(t,.7)*.7]}),
+};
 const VEC=['aR','fR','w','aL','fL','lR','sR','lL','sL'],NUM=['hp','sp','ch','hd'];
 const mix=(a,b,t)=>{const o={};for(const k of NUM)o[k]=a[k].map((v,i)=>v+(b[k][i]-v)*t);for(const k of VEC)o[k]=a[k].map((v,i)=>v+(b[k][i]-v)*t);return o};
 function sample(keys,t){let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++;const [a,pa]=keys[i],[b,pb]=keys[i+1];return mix(pa,pb,smooth((t-a)/(b-a||1)))}
@@ -446,7 +461,8 @@ export function animate(h,dt,speed,act,air,time){
   }
   if(air)pose=HOLD.air;
   if(h.horn)h.horn.visible=!!(act&&act.name==='blow');
-  if(act){const t=Math.min(1,act.t),n=act.name;rate=32;
+  if(act&&LIFE[act.name]){pose=LIFE[act.name](act.t);rate=7}
+  else if(act){const t=Math.min(1,act.t),n=act.name;rate=32;
     if(n==='light')pose=sample(MOVES['light'+act.idx],t);
     else if(MOVES[n])pose=sample(MOVES[n],t);
     else if(n==='wind')pose=mix(STANCE,h.o.spear?thrustBack:MOVES.heavy[1][1],smooth(t*1.6));

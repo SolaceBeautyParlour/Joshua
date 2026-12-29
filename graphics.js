@@ -131,7 +131,7 @@ function materials(){if(M)return M;const t=textures(),std=o=>new THREE.MeshStand
 }
 
 /* ---------- batching: one mesh per material ---------- */
-function Batch(){
+export function Batch(){
  const by=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
  const chunkSize=worldQuality==='high'?64:worldQuality==='medium'?80:112;
  return {
