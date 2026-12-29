@@ -160,6 +160,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {loadHumans,human,animate,weave} from './humans.js';
 import {loadCombatCharacters,createCombatSoldier,animateCombatSoldier,getCombatCharacterStatus,addWeapons} from './character-assets.js';
 import {loadPrototypes,createPrototype,prototypeStatus} from './prototype-rig.js';
+import {dressJerichoHouses,getArchitectureStatus} from './jericho-architecture.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import * as GFX from './graphics.js';
@@ -375,7 +376,7 @@ const rahabPos=new THREE.Vector3(Math.sin(RAHAB)*(WALL-2.6),0,Math.cos(RAHAB)*(W
 {const h=new THREE.Group();h.position.copy(rahabPos);h.rotation.y=RAHAB;scene.add(h);
  mesh(box(5,5.5,3.4),0xd6b98a,h,0,2.75,0);mesh(box(5.4,.4,3.8),0xa4814f,h,0,5.6,0);mesh(box(1.1,2,.1),0x4a2e18,h,0,1,-1.73);
  mesh(box(.14,5,.14),0xd11a2a,h,0,5,4.5);mesh(box(1,.8,.1),0x2a1a10,h,0,7,4.4)}
-const houses=[];
+const houses=[], architecturalSlots=[];
 for(const [x,z,s] of[[-14,8,1.1],[13,11,1],[-17,-7,1.2],[16,-5,1],[-7,-18,1.1],[8,-20,.9],[-9,17,.8],[21,4,.8]]){
   const h=new THREE.Group();h.position.set(x,0,z);h.rotation.y=Math.atan2(-x,-z);scene.add(h);
   mesh(box(4.5*s,3*s,3.6*s),0xd2b283,h,0,1.5*s,0);mesh(box(4.9*s,.3,4*s),0x9c7a4b,h,0,3.05*s,0);
@@ -383,7 +384,9 @@ for(const [x,z,s] of[[-14,8,1.1],[13,11,1],[-17,-7,1.2],[16,-5,1],[-7,-18,1.1],[
   for(let i=-3;i<=3;i++)mesh(cyl(.08,.08,.5,6),0x5a3a20,h,i*.62*s,2.75*s,1.85*s).rotation.x=Math.PI/2;
   for(const wx of[-1.5,1.5]){mesh(box(.6,.55,.08),0x2a1a10,h,wx*s,2*s,1.8*s+.02);mesh(box(.8,.1,.16),0x5a3a20,h,wx*s,2.33*s,1.8*s+.04)}
   mesh(box(1.3,.16,.2),0x5a3a20,h,0,1.8,1.82*s+.02);mesh(box(1,1.7,.1),0x4a2e18,h,0,.85,1.82*s);
-  houses.push({x,z,r:2.7*s})}
+  houses.push({x,z,r:2.7*s});architecturalSlots.push({group:h,scale:s})}
+window.__architectureStatus=getArchitectureStatus;
+dressJerichoHouses(architecturalSlots).catch(e=>console.warn('[architecture]',e));
 houses.push({x:rahabPos.x,z:rahabPos.z,r:2.6});
 {const jar=new THREE.LatheGeometry([[0,0],[.16,0],[.3,.25],[.28,.5],[.12,.68],[.16,.76],[0,.76]].map(p=>new THREE.Vector2(...p)),12);
  for(const h of houses)for(let i=0;i<3;i++){const a=Math.atan2(-h.x,-h.z)+(.55+i*.2)*(i%2?1:-1);mesh(jar,i%2?0xa8603a:0x8a4a2c,scene,h.x+Math.sin(a)*(h.r+.15),0,h.z+Math.cos(a)*(h.r+.15)).scale.setScalar(.8+R()*.5)}}
