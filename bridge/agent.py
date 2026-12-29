@@ -95,6 +95,23 @@ def terrain_prototype(blender_exe, output_dir, timeout, token):
         return {"ok":False,"return_code":proc.returncode,"stdout_tail":(proc.stdout or "")[-1800:],"stderr_tail":(proc.stderr or "")[-1800:]}
     return report
 
+def publish_terrain(output_dir, token):
+    path=output_dir/"chapter1_terrain_prototype.glb"
+    data=path.read_bytes()
+    if len(data)>20*1024*1024: raise RuntimeError("Terrain exceeds 20 MB limit")
+    target="assets/terrain/chapter1_terrain_prototype.glb"
+    url=f"{API}/repos/{OWNER_REPO}/contents/{target}"
+    sha=None
+    try:
+        existing=request_json(url+"?ref=asset-prep-20261229",token)
+        sha=existing.get("sha")
+    except RuntimeError as exc:
+        if "HTTP 404" not in str(exc): raise
+    payload={"message":"Add Chapter 1 terrain prototype","content":base64.b64encode(data).decode("ascii"),"branch":"asset-prep-20261229"}
+    if sha: payload["sha"]=sha
+    request_json(url,token,"PUT",payload)
+    return {"ok":True,"path":target,"bytes":len(data)}
+
 def main():
     parser=argparse.ArgumentParser(description="Joshua Blender Bridge agent")
     parser.add_argument("--blender",required=True,help="Full path to blender.exe")
@@ -126,6 +143,9 @@ def main():
                 elif action=="terrain_prototype":
                     try: result=terrain_prototype(blender_exe,output_dir,args.timeout,token)
                     except subprocess.TimeoutExpired: result={"ok":False,"error":f"Blender timed out after {args.timeout} seconds."}
+                    except Exception as exc: result={"ok":False,"error":repr(exc)}
+                elif action=="publish_terrain":
+                    try: result=publish_terrain(output_dir,token)
                     except Exception as exc: result={"ok":False,"error":repr(exc)}
                 else: result={"ok":False,"error":"Action not allowlisted by this bridge version."}
                 completed=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
