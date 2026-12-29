@@ -175,7 +175,7 @@ const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 /* ---------- settings and save ---------- */
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 const mobileDevice=matchMedia('(pointer: coarse)').matches;
-const cfg=Object.assign({quality:mobileDevice?'medium':'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true,cinematicRain:false,bloom:false,waterReflections:false},store.get('joshua.cfg'));
+const cfg=Object.assign({quality:'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true,cinematicRain:false,bloom:false,waterReflections:false},store.get('joshua.cfg'));
 let save=store.get('joshua.save');
 if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
@@ -208,7 +208,7 @@ const sun=new THREE.DirectionalLight(0xffe2b0,2); sun.position.set(25,45,20); sc
 sun.shadow.mapSize.set(mobileDevice?512:1024,mobileDevice?512:1024); Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,far:130}); sun.shadow.bias=-.0003; sun.shadow.normalBias=.035; sun.shadow.camera.updateProjectionMatrix();
 let resScale=1,lastShadow=null;
 function resize(){
-  const q=(mobileDevice?{low:0.7,medium:0.86,high:1.0}:{low:0.82,medium:1.0,high:1.2})[cfg.quality];
+  const q=(mobileDevice?{low:0.85,medium:1.15,high:1.5}:{low:1.0,medium:1.25,high:1.5})[cfg.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,q)*(cfg.dynres?resScale:1));
   const w=Math.max(1,document.documentElement.clientWidth||innerWidth),h=Math.max(1,document.documentElement.clientHeight||window.innerHeight);
   renderer.setSize(w,h,false);
@@ -2409,7 +2409,7 @@ function archive(){menu(`<h2>Scripture and notes</h2><p>Chapter 1: Exodus 17:1â€
 
 /* ---------- loop ---------- */
 let prev=performance.now(),acc=0,fN=0,fT=0,measuredFps=0,cpuFrameMs=0,adaptiveLow=0,adaptiveHigh=0;
-window.__performanceStatus=()=>({mobile:mobileDevice,quality:cfg.quality,battery:cfg.battery,dynamicResolution:cfg.dynres,renderScale:resScale,pixelRatio:renderer.getPixelRatio(),fps:measuredFps,targetFps:cfg.battery?29:(mobileDevice?50:55),cpuFrameMs,waterReflections:!!cfg.waterReflections,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,shadowSize:sun.shadow.mapSize.x,postProcessing:!!composer});
+window.__performanceStatus=()=>({mobile:mobileDevice,quality:cfg.quality,battery:cfg.battery,dynamicResolution:cfg.dynres,renderScale:resScale,pixelRatio:renderer.getPixelRatio(),fps:measuredFps,targetFps:cfg.battery?29:(mobileDevice?30:55),cpuFrameMs,waterReflections:!!cfg.waterReflections,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,shadowSize:sun.shadow.mapSize.x,postProcessing:!!composer});
 function step(dt){
   for(const key of Object.keys(enemyAnimationLod))enemyAnimationLod[key]=0;
   time+=dt;
@@ -2452,11 +2452,11 @@ function frame(now){
   const frameStarted=performance.now();step(Math.min(raw,.05));draw();cpuFrameMs=performance.now()-frameStarted;
   fN++;fT+=raw;
   if(fT>=1.5){const fps=fN/fT;measuredFps=fps;fN=0;fT=0;
-    if(cfg.dynres){const target=cfg.battery?29:mobileDevice?50:55,old=resScale;
+    if(cfg.dynres){const target=cfg.battery?29:mobileDevice?30:55,old=resScale;
       if(fps<target-4){adaptiveLow++;adaptiveHigh=0;}
-      else if(fps>target+5){adaptiveHigh++;adaptiveLow=0;}
+      else if(fps>target+3){adaptiveHigh++;adaptiveLow=0;}
       else{adaptiveLow=Math.max(0,adaptiveLow-1);adaptiveHigh=Math.max(0,adaptiveHigh-1);}
-      if(adaptiveLow>=1){resScale=Math.max(.58,resScale-.06);adaptiveLow=0;}
+      if(adaptiveLow>=1){resScale=Math.max(.85,resScale-.025);adaptiveLow=0;}
       else if(adaptiveHigh>=3){resScale=Math.min(1,resScale+.025);adaptiveHigh=0;}
       if(old!==resScale)resize()}}
 }
