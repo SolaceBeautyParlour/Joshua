@@ -2298,8 +2298,14 @@ function sceneTick(dt){
    else if(stage===0){view(18-8*k,8,20-7*k,0,1,0);}
    else {view(5-2*k,3,-15,0,1.6,-21);}
    for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i],beat=(k*3+i*.23)%1,speaking=i===0&&stage>=3&&stage<=5;const gesture=stage===5?(i===0?'raise':'support'):stage===4?(i===0?'raise':i===1?'look':'pray'):stage===1?(i===0?'talk':'argue'):stage===2?(i===0?'point':'look'):stage===7?(i===0?'pray':'look'):speaking&&beat>.22&&beat<.78?'raise':i>0?'look':'talk';animate(h,dt,0,{name:gesture,t:beat},false,time+i*.7);}
-   animate(hero,dt,0,null,false,time);
-   if(k>=1){sceneShot=null;hudMode('battle');activateMission();}return true;
+   // Joshua reacts to the scene instead of standing frozen during the story.
+   // Keep his gameplay position and heading intact for the return to control.
+   const heroFocus=stage===2?{x:6,z:-21}:chapterCast[0]?.g.position||P.pos;
+   const targetYaw=Math.atan2(heroFocus.x-P.pos.x,heroFocus.z-P.pos.z);
+   hero.g.rotation.y+=angDiff(targetYaw,hero.g.rotation.y)*(1-Math.exp(-dt*2.4));
+   const reaction=stage===2?(k>.48?'look':'point'):stage===7?'pray':stage===4||stage===5?'support':stage===1?'look':null;
+   animate(hero,dt,0,reaction?{name:reaction,t:k}:null,false,time);
+   if(k>=1){hero.g.rotation.y=P.face;sceneShot=null;hudMode('battle');activateMission();}return true;
  }
 
  if(campaign.id===9){
