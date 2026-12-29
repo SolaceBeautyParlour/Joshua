@@ -450,6 +450,21 @@ function loadBiblicalSet(root,id){
   };
   const primary=worldQuality==='high'&&detailedSets[id]?detailedSets[id]:(biblicalSets[id]||[]);
   const specs=[...primary,...(secondarySets[id]||[])];
+  // Populate the playable landscape, not just the distant backdrop.
+  const forest=[2,5,9,12,13,14].includes(id);
+  const tree=forest?(id===5?'assets/nature/mint/palm-tree.glb':id===14?'assets/nature/mint/old-oak-tree.glb':'assets/nature/mint/olive-tree.glb'):'assets/nature/mint/limestone-boulder.glb';
+  const house='assets/researched-village/mudbrick-house.glb';
+  const stone='assets/nature/mint/limestone-boulder.glb';
+  for(const side of [-1,1])for(let j=0;j<5;j++){
+   const x=side*(17+(j%2)*4),z=17-j*9;
+   specs.push([tree,x,z,forest?4.8:2.7,j*.7]);
+  }
+  if([3,4,6,7,9,10,11,13,14].includes(id)){
+   for(const side of [-1,1])for(let j=0;j<3;j++)
+    specs.push([house,side*(28+j%2*3),12-j*15,4.7,side*Math.PI/2]);
+  }
+  for(const side of [-1,1])for(let j=0;j<3;j++)
+   specs.push([stone,side*12,15-j*15,1.4,j]);
   const generation=root.userData.biblicalGeneration??0;root.userData.biblicalGeneration=generation;
   const group=new THREE.Group();group.name='Imported biblical set dressing';group.userData.gfx=true;group.userData.loadedPaths=[];root.add(group);
   root.userData.biblicalModelGroup=group;
@@ -548,7 +563,31 @@ function atmosphere(root,id){
  const motes=new THREE.Points(geometry,material);motes.userData.gfx=true;root.add(motes);
  movers.push({owner:root,root:motes,fn:t=>{motes.position.x=Math.sin(t*.18)*.6;motes.position.z=Math.cos(t*.13)*.35;}});
 }
-export function dress(root,id){staticRoots.add(root);S=4000+id*31;const b=Batch(),m=materials(),profile=WORLD_PROFILES[id]||WORLD_PROFILES[1];root.userData.worldId=id;
+// Preview world rebuild: retain mission objects and floor, replace old landscape
+// silhouettes with a new terrain shell and a populated, solid scenery layout.
+function rebuildLandscape(root,id){
+ const profile=WORLD_PROFILES[id]||WORLD_PROFILES[1];
+ const old=[];
+ root.traverse(o=>{
+  if(!o.isMesh||o.isSkinnedMesh||o.userData.actor||o.userData.noCollide||!o.geometry)return;
+  const g=o.geometry,p=g.parameters||{};
+  if(g.type==='DodecahedronGeometry' && Math.max(o.scale.x,o.scale.z)*(p.radius||1)>5)old.push(o);
+ });
+ old.forEach(o=>o.visible=false);
+ const b=Batch(),m=materials();
+ S=8000+id*97;
+ // New layered cliffs frame the playable area, with a distinct valley opening.
+ for(const side of [-1,1]){
+  for(let z=-58;z<=38;z+=8){
+   const x=side*(49+rr(0,5));
+   rock(b,x,z,rr(7,11),rr(7,13),rr(7,10),m.rock);
+   rock(b,x-side*5,z+rr(-3,3),rr(3,5),rr(2,5),rr(4,7),m.rockPale);
+  }
+ }
+ // Far scenery is decorative; the near scenery is loaded as individual solid models.
+ b.flush(root);
+}
+export function dress(root,id){rebuildLandscape(root,id);staticRoots.add(root);S=4000+id*31;const b=Batch(),m=materials(),profile=WORLD_PROFILES[id]||WORLD_PROFILES[1];root.userData.worldId=id;
   const old=[];root.updateMatrixWorld(true);
   root.traverse(o=>{if(!o.isMesh||o.userData.gfx||o.isInstancedMesh||o.isSkinnedMesh)return;const g=o.geometry,p=g.parameters||{};
     if((g.type==='DodecahedronGeometry'||g.type==='ConeGeometry')&&Math.max(o.scale.x*(p.radius||1),o.scale.z*(p.radius||1))>6){old.push(o);const v=o.getWorldPosition(new V3()),d=Math.hypot(v.x,v.z);
