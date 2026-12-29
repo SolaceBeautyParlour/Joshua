@@ -1,0 +1,10 @@
+{
+  "task_id": "blender-bridge-smoke-001",
+  "completed_at_utc": "2026-12-29T16:51:12Z",
+  "result": {
+    "ok": false,
+    "return_code": 0,
+    "stdout_tail": "Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)\n\nBlender quit\n",
+    "stderr_tail": "Traceback (most recent call last):\n  File \"<string>\", line 6, in <module>\nTypeError: bpy_struct: item.attr = val: enum \"BLENDER_EEVEE_NEXT\" not found in ('BLENDER_EEVEE', 'BLENDER_WORKBENCH', 'CYCLES')\n"
+  }
+}
