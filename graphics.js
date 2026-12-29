@@ -289,7 +289,7 @@ function litter(b,id,inner){const g=shapes(),m=materials();
 export function rephidimCamp(root,obstacle){S=1717;const b=Batch(),m=materials();
   // sandstone escarpment, far enough back to show the mountains behind
   for(let i=0;i<46;i++){const a=i/46*TAU;if(Math.cos(a)<-.8)continue;const r=rr(58,74),x=Math.sin(a)*r,z=Math.cos(a)*r;
-    rock(b,x,z,rr(5,9),rr(2.5,6.5),rr(5,8));rock(b,x*.9+rr(-4,4),z*.9+rr(-4,4),rr(2,3.5),rr(1.2,2.8),rr(2,3.5))}
+    if(worldQuality==='high'){rock(b,x,z,rr(4,7),rr(1.1,2.4),rr(4,6));}else{rock(b,x,z,rr(5,9),rr(2.5,6.5),rr(5,8));rock(b,x*.9+rr(-4,4),z*.9+rr(-4,4),rr(2,3.5),rr(1.2,2.8),rr(2,3.5))}}
   // Moses' hill
   for(const [x,y,z,sx,sy,sz] of[[0,-.6,-30,9,2.6,5.5],[-1,1,-31,6.5,2.2,4.4],[.5,2.4,-32,4,1.8,3],[-8,0,-32,4,3,3],[8,0,-33,4.5,3.4,3]])rock(b,x,z-10,sx,sy,sz,m.rock,y);
   obstacle(0,-39,5.5);
@@ -302,6 +302,23 @@ export function rephidimCamp(root,obstacle){S=1717;const b=Batch(),m=materials()
   for(const [x,z,h] of[[-11,18,6.5],[11.5,2,5.4],[-20,-9,7],[20,8,6.8],[-9,-24,5.6],[11,-27,6.2],[-22,16,6],[23,-9,5.5],[-19,28,7],[18,27,6.3],[-30,-24,7.5],[31,-28,7],[-34,10,6],[34,12,7.2]]){if(worldQuality!=='high')palm(b,x,z,h);obstacle(x,z,.48);}
   for(const [x,z] of[[-4.5,-19],[10.5,-21]])banner(b,root,x,z,4.6);banner(b,root,11.8,15,4.8,-.5);banner(b,root,-13,1.5,4.4,.5);
   for(let i=0;i<50;i++){const side=i%2?1:-1,x=side*rr(12,36),z=rr(-44,34);if(R()<.55)shrub(b,x,z,rr(.45,.9));else rock(b,x,z,rr(.4,1.5),rr(.3,1),rr(.4,1.3))}
+  // Camp life: woven ground coverings and small supplies beside tent entrances.
+  // Batch with the static scenery; keep the central route and NPC marks clear.
+  if(worldQuality==='high'){
+    const g=shapes();
+    const mats=[m.red,m.blue,m.canvasDark];
+    for(const [x,z,ry] of [[-11.8,10,0],[11.8,9,0],[-13,-3,0],[13,-5,0],[-9,-18,0],[9,-19,0]]){
+      // A thin woven mat with a contrasting border, lying flat on the sand.
+      b.add(g.box,m.woodDark,x,.025,z,2.05,.035,1.25,ry);
+      b.add(g.box,mats[Math.abs(Math.round(x))%3],x,.048,z,1.88,.025,1.1,ry);
+      for(const side of [-1,1])b.add(g.box,m.canvas,x+side*.77,.065,z,.09,.015,1.08,ry);
+    }
+    // Small vessels and bundled provisions near the outer tents, off the main lane.
+    for(const [x,z] of [[-23,5],[23,4],[-21,-13],[22,-16],[-20,22],[21,23]]){
+      jars(b,x,z,2);
+      obstacle(x+.35,z,.95);
+    }
+  }
   litter(b,1,9);b.flush(root);
   // trodden path
   const path=new THREE.Mesh(new THREE.PlaneGeometry(9,62,1,1),new THREE.MeshStandardMaterial({color:0x9a6c44,alphaMap:pathAlpha(),transparent:true,opacity:.34,depthWrite:false,roughness:1}));
