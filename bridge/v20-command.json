@@ -1,0 +1,5 @@
+{
+  "id": "v20-generate",
+  "action": "generate_pipeline",
+  "status": "queued"
+}
