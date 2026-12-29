@@ -400,6 +400,9 @@ function cachedBiblicalModel(path,root,generation){
     entry={roots:new Set(),scene:null,promise:null};
     entry.promise=biblicalLoader.loadAsync('./'+path).then(g=>{
       entry.scene=g.scene;
+      // Batch each unique static asset once, before cloning its instances.
+      // Shared geometry and materials stay owned by the cache until chapter release.
+      if(entry.roots.size)batchLandmark(entry.scene);
       if(entry.roots.size===0){disposeAssetScene(entry.scene);entry.scene=null;if(biblicalCache.get(path)===entry)biblicalCache.delete(path);return null;}
       return entry.scene;
     }).catch(error=>{if(biblicalCache.get(path)===entry)biblicalCache.delete(path);throw error;});
@@ -515,7 +518,7 @@ function loadBiblicalSet(root,id){
       model.position.x+=x-center.x;model.position.z+=z-center.z;
       model.position.y-=floor.min.y;
       model.traverse(o=>{if(o.isMesh){o.castShadow=worldQuality==='high';o.receiveShadow=true;o.frustumCulled=true;o.userData.staticWorldMesh=true}});
-      batchLandmark(model);group.add(model);return model;
+      group.add(model);return model;
     }catch(error){console.warn('[assets] Could not load biblical model:',path,error);return null}
   })).then(models=>{
     if(generation!==root.userData.biblicalGeneration){group.removeFromParent();return 0;}
