@@ -157,9 +157,22 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {loadHumans,human,animate,weave} from './humans.js';
+import {loadHumans,human,animate as animateProcedural,weave} from './humans.js';
 import {loadCombatCharacters,createCombatSoldier,animateCombatSoldier,getCombatCharacterStatus,addWeapons} from './character-assets.js';
 import {loadPrototypes,createPrototype,prototypeStatus} from './prototype-rig.js';
+import {animateCombatSoldier} from './character-assets.js';
+// Staged named-cast models are preloaded before chapter creation. If a model
+// fails to load, the existing procedural actor remains available.
+const prototypeReady=loadPrototypes();
+function castActor(name,options){
+  const key=({Moses:'moses',Caleb:'caleb',Rahab:'rahab',Priest:'priest',Elder:'villager'})[name];
+  const h=key&&createPrototype(key);
+  return h||human(options);
+}
+function animate(h,dt,speed,act,air,t){
+  if(h.prototypeActor)animateCombatSoldier(h,dt,speed,act,air);
+  else animateProcedural(h,dt,speed,act,air,t);
+}
 import {dressJerichoHouses,getArchitectureStatus} from './jericho-architecture.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
@@ -1652,7 +1665,7 @@ function buildChapterSet(id){
  if(id===14){for(let i=0;i<8;i++)lamp(-17+i*5,-23);}
  // Named cast use the existing procedural human rig, not static models.
  const palette={Moses:0xb6a88a,Aaron:0xe3d6b5,Hur:0x876c4e,Caleb:0x795132,Rahab:0x823e63,Scout:0x786a4e,Priest:0xe5dcc8,Elder:0x746650,Gibeonite:0x78604c};
- t.cast.forEach((name,i)=>{const h=human({variant:name==='Rahab'?'woman':'elder',lod:true,skin:0x9d6b49,tunic:palette[name]||light,long:true,sash:t.accent,hair:name==='Moses'||name==='Elder'?0xc1b5a4:0x302016,beard:name==='Rahab'?null:0x675447,longBeard:name==='Moses',spear:name==='Scout'});h.g.position.set(-4+i*4,0,10);h.g.rotation.y=Math.PI;root.add(h.g);chapterCast.push(h);});
+ t.cast.forEach((name,i)=>{const h=castActor(name,{variant:name==='Rahab'?'woman':'elder',lod:true,skin:0x9d6b49,tunic:palette[name]||light,long:true,sash:t.accent,hair:name==='Moses'||name==='Elder'?0xc1b5a4:0x302016,beard:name==='Rahab'?null:0x675447,longBeard:name==='Moses',spear:name==='Scout'});h.g.position.set(-4+i*4,0,10);h.g.rotation.y=Math.PI;root.add(h.g);chapterCast.push(h);});
 }
 function unlockChapter(n){const old=Number(store.get('joshua.unlock'))||1;store.set('joshua.unlock',Math.max(old,n));}
 function campaignSave(){save={version:4,phase:'campaign',chapter:campaign.id,stage:campaign.stage,stats:{...stats},power:Math.round(P.cg),savedAt:new Date().toISOString()};store.set('joshua.save',save)}
@@ -2472,7 +2485,7 @@ story=createStory({life,nav,scene,store,menu,cap,input,P,enemies,chapterRoot,
  cinematic:()=>!!(seq||sceneShot),paused:()=>paused,rebuild:navRebuild,sound:()=>horn(.5),
  light(top,hor,sunHex,power,amb){skyU.top.value.set(top);skyU.hor.value.set(hor);scene.fog.color.set(hor);scene.fog.near=55;scene.fog.far=260;sun.color.set(sunHex);sun.intensity=power;sunDir.set(24,34,20);hemi.color.set(0xb4d0ff);hemi.groundColor.set(0xb88558);hemi.intensity=amb;}});
 loadingStatus('Preparing combat models…',95);
-await combatCharacterPromise;
+await Promise.all([combatCharacterPromise,prototypeReady]);
 applyCfg();portrait();mainMenu();requestAnimationFrame(frame);
 window.__campaignCoreDialogueCounts={1:rephidimDialogue.length,2:eshDialogue.length,3:moabDialogue.length,4:rahabDialogue.length,7:aiDialogue.length,8:ebalDialogue.length};
 window.__game={startCamp,story,nav,life,renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},get combatStatus(){return {difficulty:enemyDifficulty(),roles:Object.keys(enemyRoles),active:enemies.filter(e=>!e.dead).map(e=>({role:e.role,hp:e.hp,max:e.max,damage:e.damage,reach:e.reach,speed:e.speed,state:e.state,cool:e.cool,boss:e.boss})),bossStyles:Object.keys(bossTech).map(Number)}},getCampaignAudit(){return window.__getCampaignAudit?.()||[]},beginCurrentRoute(){routeBegin(director);return routePoints.length},get routeStatus(){return {count:routePoints.length,step:routeStep}},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},mainMenu,pause,startChapter,spawn,clearEnemies,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
