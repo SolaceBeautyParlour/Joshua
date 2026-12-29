@@ -1,0 +1,168 @@
+"""Joshua V8: Rephidim cinematic set. Procedural prototype, no external assets."""
+import bpy, math, random, os
+from pathlib import Path
+from mathutils import Vector
+out=Path(os.environ["JOSHUA_BRIDGE_OUTPUT"]); out.mkdir(parents=True,exist_ok=True)
+bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
+rng=random.Random(71)
+def material(n,c,rough=.8):
+ m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True
+ p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*c,1); p.inputs["Roughness"].default_value=rough
+ return m
+sand=material("Sand",(.52,.32,.16)); rock=material("Ochre rock",(.32,.15,.075)); pale=material("Limestone",(.58,.39,.22)); wood=material("Cedar",(.19,.08,.035)); cloth=material("Linen",(.73,.61,.43)); red=material("Woven red",(.32,.055,.025)); water=material("Water",(.07,.29,.32),.18)
+def finish(o,n,m):
+ o.name=n; o.data.materials.append(m); return o
+def cube(n,loc,dim,m):
+ bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.scale=dim; return finish(o,n,m)
+def rockobj(n,loc,sc,m):
+ bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=1,location=loc); o=bpy.context.object; o.scale=sc; o.rotation_euler[2]=rng.uniform(-.6,.6); return finish(o,n,m)
+cube("GROUND",(0,0,-.18),(65,65,.35),sand)
+for i in range(20):
+ x=-28+i*3; rockobj("RIDGE_%02d"%i,(x,21,2.4),(4,4,rng.uniform(4,7)),rock)
+for side in (-1,1):
+ for i in range(9):
+  rockobj("SIDE_%d_%d"%(side,i),(side*23,-13+i*3.5,1),(3,3,rng.uniform(2,4)),pale)
+for i in range(24):
+ x=rng.uniform(-19,19); y=rng.uniform(-13,16)
+ if abs(x)>5: rockobj("SCATTER_%02d"%i,(x,y,.1),(.5,.5,rng.uniform(.2,.5)),pale)
+cube("POOL",(-7,5,.025),(5,3,.04),water)
+for i in range(12):
+ a=2*math.pi*i/12; rockobj("POOL_EDGE",(-7+2.7*math.cos(a),5+1.7*math.sin(a),.12),(.55,.45,.3),rock)
+for x in (8,12):
+ for y in (3,7): cube("TENT_POLE",(x,y,1.1),(.12,.12,2.2),wood)
+me=bpy.data.meshes.new("Tent cloth"); me.from_pydata([(7.6,2.6,2.1),(12.4,2.6,2.1),(10,2.6,3.2),(7.6,7.4,2.1),(12.4,7.4,2.1),(10,7.4,3.2)],[],[(0,3,5,2),(2,5,4,1)]); me.update()
+o=bpy.data.objects.new("TENT_ROOF",me); bpy.context.collection.objects.link(o); o.data.materials.append(cloth)
+for i in range(4): cube("ALTAR_STEP",(0,11,.12+i*.23),(3-i*.35,2.4-i*.25,.24),pale)
+# Camp furnishings, off the central path
+for i in range(5):
+ x=7+i*.5; y=1.8
+ rockobj("POT",(x,y,.22),(.19,.19,.25),rock)
+cube("WOVEN_MAT",(10,5,.035),(2.4,2.5,.04),red)
+# Procedural surface detail
+for mat,scale,strength in [(sand,5,.16),(rock,3,.23),(pale,4,.18),(wood,7,.12),(cloth,18,.08),(red,18,.08)]:
+ nodes=mat.node_tree.nodes; links=mat.node_tree.links
+ bs=nodes.get("Principled BSDF")
+ noise=nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value=scale
+ noise.inputs["Detail"].default_value=3
+ bump=nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=strength
+ bump.inputs["Distance"].default_value=.12
+ links.new(noise.outputs["Fac"],bump.inputs["Height"]); links.new(bump.outputs["Normal"],bs.inputs["Normal"])
+for i in range(12):
+ x=-25+i*4.5
+ rockobj("STRATUM_%02d"%i,(x,17,2.0),(3.2,1.2,.45),pale)
+for i in range(18):
+ x=rng.uniform(-4,4); y=rng.uniform(-12,8)
+ rockobj("TRAIL_STONE_%02d"%i,(x,y,.035),(.16,.12,.08),pale)
+scene=bpy.context.scene
+scene.render.engine="CYCLES"; scene.cycles.samples=16; scene.cycles.use_denoising=True
+scene.render.resolution_x=960; scene.render.resolution_y=540; scene.render.resolution_percentage=100
+scene.render.fps=24; scene.frame_start=1; scene.frame_end=120
+bpy.ops.object.light_add(type="SUN",location=(-12,-10,18)); sun=bpy.context.object
+sun.rotation_euler=(.52,-.44,-.61); sun.data.energy=3; sun.data.color=(1,.78,.52); sun.data.angle=.12
+bpy.ops.object.camera_add(); cam=bpy.context.object; scene.camera=cam; cam.data.lens=38
+for frame,loc,target in [(1,(15,-24,12),(0,5,1)),(60,(12,-21,10),(0,6,1)),(120,(9,-18,8),(0,7,1))]:
+ cam.location=loc; cam.rotation_euler=(Vector(target)-cam.location).to_track_quat("-Z","Y").to_euler()
+ cam.keyframe_insert(data_path="location",frame=frame); cam.keyframe_insert(data_path="rotation_euler",frame=frame)
+
+# V11: deterministic scene production extensions; no external assets required.
+# Shot cameras and markers are retained in the editable scene.
+for name,frame,loc,target,lens in [
+ ("SHOT_01_ESTABLISH",1,(15,-24,12),(0,5,1),38),
+ ("SHOT_02_POOL",41,(-12,-7,4),(-7,5,.3),45),
+ ("SHOT_03_ALTAR",81,(4,2,3),(0,11,1),50)]:
+ bpy.ops.object.camera_add(location=loc)
+ c=bpy.context.object; c.name=name; c.data.lens=lens
+ c.rotation_euler=(Vector(target)-c.location).to_track_quat("-Z","Y").to_euler()
+ marker=scene.timeline_markers.new(name,frame=frame); marker.camera=c
+scene.camera=bpy.data.objects["SHOT_01_ESTABLISH"]
+# Soft atmospheric fill; scene remains lightweight.
+bpy.ops.object.light_add(type="AREA",location=(0,-8,12))
+fill=bpy.context.object; fill.name="CINEMA_FILL"; fill.data.energy=1800; fill.data.shape="DISK"; fill.data.size=12
+fill.rotation_euler=(Vector((0,5,0))-fill.location).to_track_quat("-Z","Y").to_euler()
+# Reusable scene metadata for game integration (Blender custom properties).
+for name,loc,kind in [("SPAWN_PLAYER",(0,-10,0),"spawn"),("TRIGGER_WATER",(-7,5,0),"interaction"),("TRIGGER_ALTAR",(0,9,0),"interaction")]:
+ bpy.ops.object.empty_add(type="PLAIN_AXES",location=loc)
+ obj=bpy.context.object; obj.name=name; obj["joshua_kind"]=kind
+# Mobile asset export excludes cameras, lights and markers; master retains them.
+scene["joshua_pipeline"]="11"; scene["joshua_chapter"]="Rephidim"
+scene.frame_set(1)
+
+
+
+# V11: terrain and set dressing, grouped for editing; deterministic and lightweight.
+# Keep original gameplay corridor and trigger coordinates unchanged.
+import math
+def group(name):
+ c=bpy.data.collections.new(name); scene.collection.children.link(c); return c
+terrain=group("V11 - Terrain details")
+props=group("V11 - Camp details")
+def move_to(o,c):
+ for col in list(o.users_collection): col.objects.unlink(o)
+ c.objects.link(o)
+def mesh_patch(name,verts,faces,mat,col):
+ me=bpy.data.meshes.new(name); me.from_pydata(verts,[],faces); me.update()
+ o=bpy.data.objects.new(name,me); col.objects.link(o); o.data.materials.append(mat); return o
+# Low relief ground outside the central playable corridor.
+for side in (-1,1):
+ for j in range(6):
+  cx=side*(12+j%2*3); cy=-12+j*4.5
+  verts=[]; faces=[]; n=7
+  for y in range(n):
+   for x in range(n):
+    u=x/(n-1); v=y/(n-1)
+    h=.018+.32*math.sin(math.pi*u)*math.sin(math.pi*v)*(0.8+0.2*rng.random())
+    verts.append((cx+(u-.5)*5,cy+(v-.5)*4,h))
+  for y in range(n-1):
+   for x in range(n-1):
+    a=y*n+x; faces.append((a,a+1,a+n+1,a+n))
+  o=mesh_patch("DUNE_%d_%d"%(side,j),verts,faces,sand,terrain)
+  for f in o.data.polygons: f.use_smooth=True
+# Campfire ring, wood and pottery are visual dressing, not gameplay collision.
+for i in range(10):
+ a=2*math.pi*i/10
+ o=rockobj("FIRE_RING_%02d"%i,(6+0.75*math.cos(a),-1+0.75*math.sin(a),.12),(.22,.18,.14),pale); move_to(o,props)
+for i in range(3):
+ o=cube("FIREWOOD_%02d"%i,(6,-1,.13+i*.07),(.95,.12,.12),wood); o.rotation_euler[2]=i*1.05; move_to(o,props)
+# Tent ropes and stakes.
+def rod(name,a,b,r,mat,col):
+ a,b=Vector(a),Vector(b); d=b-a
+ bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=r,depth=d.length,location=(a+b)/2)
+ o=bpy.context.object; o.name=name; o.rotation_euler=d.to_track_quat("Z","Y").to_euler(); o.data.materials.append(mat); move_to(o,col)
+for x in (7.6,12.4):
+ for y in (2.6,7.4):
+  xx=x+(-.8 if x<10 else .8); yy=y+(-.7 if y<5 else .7)
+  rod("TENT_GUY", (x,y,2.1),(xx,yy,.08),.018,cloth,props)
+  rod("TENT_STAKE",(xx,yy,0),(xx,yy,.25),.045,wood,props)
+# Lighting and material variation; no external textures.
+for mat,lo,hi in [(sand,(.32,.19,.09,1),(.64,.43,.23,1)),(rock,(.19,.08,.04,1),(.43,.23,.12,1)),(pale,(.38,.25,.14,1),(.68,.49,.29,1))]:
+ nodes=mat.node_tree.nodes; links=mat.node_tree.links
+ bs=nodes.get("Principled BSDF")
+ noise=nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value=3.2; noise.inputs["Detail"].default_value=3
+ ramp=nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color=lo; ramp.color_ramp.elements[1].color=hi
+ links.new(noise.outputs["Fac"],ramp.inputs[0]); links.new(ramp.outputs["Color"],bs.inputs["Base Color"])
+# Review budget: CPU-friendly preview samples; editable master retains full resolution.
+scene.cycles.samples=8
+scene.render.threads_mode="FIXED"; scene.render.threads=4
+scene["joshua_pipeline"]="11"
+
+# V11: shot previews and camera cut timeline, lightweight scene diagnostics.
+# Render separate stills for review, not a full movie.
+for marker in scene.timeline_markers:
+ if marker.camera:
+  scene.frame_set(marker.frame)
+  scene.camera=marker.camera
+  scene.render.resolution_percentage=60
+  scene.render.filepath=str(out/(marker.name+".png"))
+  bpy.ops.render.render(write_still=True)
+scene.render.resolution_percentage=100
+scene.frame_set(1)
+scene.camera=bpy.data.objects["SHOT_01_ESTABLISH"]
+scene.render.filepath=str(out/"rephidim_v11.png")
+
+bpy.ops.wm.save_as_mainfile(filepath=str(out/"rephidim_v11.blend"))
+bpy.ops.object.select_all(action="DESELECT")
+for o in scene.objects:
+ if o.type=="MESH": o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=str(out/"rephidim_v11.glb"),export_format="GLB",use_selection=True)
+scene.render.filepath=str(out/"rephidim_v11.png"); bpy.ops.render.render(write_still=True)
+print("JOSHUA_V11_OK")
