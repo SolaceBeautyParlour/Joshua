@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
     paths:
+      - 'nav.js'
+      - 'life.js'
+      - 'story.js'
+      - 'lines.js'
+      - 'art.js'
       - 'index.html'
       - 'humans.js'
       - 'character-assets.js'
