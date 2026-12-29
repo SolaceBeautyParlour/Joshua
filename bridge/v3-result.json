@@ -1,0 +1,9 @@
+{
+  "task_id": "terrain-publish-v3-001",
+  "completed_at_utc": "2026-12-29T18:48:28Z",
+  "result": {
+    "ok": true,
+    "path": "assets/terrain/chapter1_terrain_prototype.glb",
+    "bytes": 99468
+  }
+}
