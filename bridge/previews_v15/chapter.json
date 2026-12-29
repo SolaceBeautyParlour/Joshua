@@ -1,0 +1,100 @@
+{
+  "version": 15,
+  "chapter": "rephidim",
+  "coordinates": "blender_z_up",
+  "spawn": [
+    0,
+    -10,
+    0
+  ],
+  "walk_bounds": [
+    -12,
+    12,
+    -12,
+    14
+  ],
+  "objectives": [
+    {
+      "id": "arrival",
+      "position": [
+        0,
+        -4,
+        0
+      ],
+      "radius": 1.5,
+      "next": "water",
+      "text": "Follow the camp path."
+    },
+    {
+      "id": "water",
+      "position": [
+        -7,
+        5,
+        0
+      ],
+      "radius": 2,
+      "next": "altar",
+      "text": "Investigate the water."
+    },
+    {
+      "id": "altar",
+      "position": [
+        0,
+        9,
+        0
+      ],
+      "radius": 2,
+      "next": null,
+      "text": "Reach the altar."
+    }
+  ],
+  "shots": [
+    {
+      "id": "arrival",
+      "start": 1,
+      "end": 40,
+      "camera": "SHOT_01_ESTABLISH"
+    },
+    {
+      "id": "water",
+      "start": 41,
+      "end": 80,
+      "camera": "SHOT_02_POOL"
+    },
+    {
+      "id": "altar",
+      "start": 81,
+      "end": 120,
+      "camera": "SHOT_03_ALTAR"
+    }
+  ],
+  "colliders": [
+    {
+      "id": "tent",
+      "center": [
+        10,
+        5,
+        1
+      ],
+      "size": [
+        4.8,
+        4.8,
+        2
+      ]
+    },
+    {
+      "id": "altar",
+      "center": [
+        0,
+        11,
+        0.5
+      ],
+      "size": [
+        3,
+        2.4,
+        1
+      ]
+    }
+  ],
+  "fps_target": 30
+}
