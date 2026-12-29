@@ -149,6 +149,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
 #panel select,#panel input{accent-color:var(--gold)}
 </style>
 <div id="menu"><div id="panel"><p>Loading characters…</p></div></div>
+<script>setTimeout(function(){var p=document.getElementById("panel");if(p&&p.textContent.trim()==="Loading characters…"){p.innerHTML="<h2>Game could not start</h2><p>Check your internet connection and retry. The 3D engine may not have loaded.</p><button class=\"m\" onclick=\"location.reload()\">Retry</button>";}},15000);</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>{const a=document.getElementById('hpNum'),b=document.getElementById('hpNum2'),f=()=>b.textContent=a.textContent;new MutationObserver(f).observe(a,{childList:true,characterData:true,subtree:true});f()}</script>
 <script type="module">
@@ -2485,7 +2486,8 @@ story=createStory({life,nav,scene,store,menu,cap,input,P,enemies,chapterRoot,
  cinematic:()=>!!(seq||sceneShot),paused:()=>paused,rebuild:navRebuild,sound:()=>horn(.5),
  light(top,hor,sunHex,power,amb){skyU.top.value.set(top);skyU.hor.value.set(hor);scene.fog.color.set(hor);scene.fog.near=55;scene.fog.far=260;sun.color.set(sunHex);sun.intensity=power;sunDir.set(24,34,20);hemi.color.set(0xb4d0ff);hemi.groundColor.set(0xb88558);hemi.intensity=amb;}});
 loadingStatus('Preparing combat models…',95);
-await Promise.all([combatCharacterPromise,prototypeReady]);
+// Never block the menu on optional network assets. Procedural actors remain available.
+await Promise.race([Promise.allSettled([combatCharacterPromise,prototypeReady]),new Promise(resolve=>setTimeout(resolve,6000))]);
 applyCfg();portrait();mainMenu();requestAnimationFrame(frame);
 window.__campaignCoreDialogueCounts={1:rephidimDialogue.length,2:eshDialogue.length,3:moabDialogue.length,4:rahabDialogue.length,7:aiDialogue.length,8:ebalDialogue.length};
 window.__game={startCamp,story,nav,life,renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},get combatStatus(){return {difficulty:enemyDifficulty(),roles:Object.keys(enemyRoles),active:enemies.filter(e=>!e.dead).map(e=>({role:e.role,hp:e.hp,max:e.max,damage:e.damage,reach:e.reach,speed:e.speed,state:e.state,cool:e.cool,boss:e.boss})),bossStyles:Object.keys(bossTech).map(Number)}},getCampaignAudit(){return window.__getCampaignAudit?.()||[]},beginCurrentRoute(){routeBegin(director);return routePoints.length},get routeStatus(){return {count:routePoints.length,step:routeStep}},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},mainMenu,pause,startChapter,spawn,clearEnemies,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
