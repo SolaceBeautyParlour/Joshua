@@ -2076,7 +2076,7 @@ function startChapter(id,stage=0){
  aiClear();
  clearRahab();
  close();routeClear();director=null;sceneShot=null;missionWait=0;if(id===6){close();startOpening();return}if(!chapterThemes[id])return mainMenu();
- buildChapterSet(id);GFX.dress(chapterRoot,id);applyChapterGrade(id);setChapterEnvironment(id);campaign={id,stage:Math.max(0,Math.min((missions[id]||[]).length-1,Number(stage)||0)),t:0};
+ buildChapterSet(id);GFX.dress(chapterRoot,id);const pendingSet=chapterRoot.userData.biblicalModelsPromise;if(pendingSet)pendingSet.then(()=>{navKey='';}).catch(()=>{});applyChapterGrade(id);setChapterEnvironment(id);campaign={id,stage:Math.max(0,Math.min((missions[id]||[]).length-1,Number(stage)||0)),t:0};
  showChapterCard(id);gameMode='campaign';caleb.g.visible=id!==1;phase='battle';seq=null;fading=null;paused=false;big();clearEnemies();procession.visible=false;rahab.g.visible=false;setSky(chapterThemes[id].sky);
  stats={time:0,taken:0,combo:0,kills:0,falls:0};P.cg=0;resetPlayer(0,25,Math.PI);caleb.g.position.set(3,0,25);hudMode('battle');
  beginMission(true);
