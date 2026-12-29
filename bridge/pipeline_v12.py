@@ -201,7 +201,7 @@ scene.render.filepath=str(out/"rephidim_v12.png")
 bpy.ops.wm.save_as_mainfile(filepath=str(out/"rephidim_v12.blend"))
 bpy.ops.object.select_all(action="DESELECT")
 for o in scene.objects:
- if o.type=="MESH": o.select_set(True)
+ if o.type=="MESH" and o.get("joshua_kind")!="collision": o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(out/"rephidim_v12.glb"),export_format="GLB",use_selection=True)
 scene.render.filepath=str(out/"rephidim_v12.png"); bpy.ops.render.render(write_still=True)
 print("JOSHUA_V12_OK")
