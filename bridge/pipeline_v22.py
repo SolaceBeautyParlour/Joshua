@@ -20,8 +20,8 @@ scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/"rephidim_v22.blend"))
 bpy.ops.object.select_all(action="DESELECT")
 for o in scene.objects:
- if o.type in {"MESH","EMPTY"} and o.get("joshua_kind")!="collision": o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/"rephidim_v22.glb"),export_format="GLB",use_selection=True,export_animations=True,export_frame_range=True)
+ if o.type in {"MESH","EMPTY","CAMERA"} and o.get("joshua_kind")!="collision": o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=str(out/"rephidim_v22.glb"),export_format="GLB",use_selection=True,export_animations=True,export_frame_range=True,export_cameras=True)
 shots=json.loads((out/"manifest_v21.json").read_text())["shots"]
 frames=out/"frames"; frames.mkdir(exist_ok=True)
 # Render every frame, not just a still per shot. Resume existing valid PNGs.
