@@ -2208,7 +2208,7 @@ function sceneStart(title,line){
  sceneShot={t:0,title,line,origin:P.pos.clone(),cast:chapterCast[0]||null,stage:campaign.stage,dir:d,dialogueIndex:-1};
  hudMode('none');cap(title+' — '+line,5);missionWait=0;
  if(cfg.sound){playAssetSfx('checkpoint',.24,.85);tone(110,1.5,'sine',.045,-12);}
- big('Skip story',()=>{sceneShot=null;cap('Story scene skipped.',1.5);hudMode('battle');activateMission()});
+ big('Skip story',()=>{hero.g.rotation.y=P.face;sceneShot=null;cap('Story scene skipped.',1.5);hudMode('battle');activateMission()});
 }
 function sceneTick(dt){
  const s=sceneShot;if(!s)return false;s.t+=dt;
