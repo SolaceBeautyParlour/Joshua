@@ -6,7 +6,7 @@ BRANCH="blender-bridge-setup"
 DEST="asset-prep-20261229"
 COMMAND="bridge/v5-command.json"
 RESULT="bridge/v5-result.json"
-GEN="bridge/joshua_pipeline_v5.py"
+GEN="bridge/pipeline_v5.py"
 PIN="49242cb2a0ba4cd8c145245b1d3bf021d20d2a7b"
 API="https://api.github.com/repos/"+REPO+"/contents/"
 def req(path,token,ref=None,payload=None):
@@ -45,7 +45,7 @@ def run(action,exe,out,token):
             (out/name).unlink(missing_ok=True)
         env=os.environ.copy(); env["JOSHUA_BRIDGE_OUTPUT"]=str(out)
         p=subprocess.run([str(exe),"--background","--factory-startup","--python-exit-code","1","--python",str(script)],capture_output=True,text=True,timeout=600,env=env)
-        if p.returncode or "JOSHUA_ASSET_RESULT=" not in p.stdout: raise RuntimeError((p.stderr+"\n"+p.stdout)[-2200:])
+        if p.returncode or "JOSHUA_PIPELINE_OK" not in p.stdout: raise RuntimeError((p.stderr+"\n"+p.stdout)[-2200:])
         result=validate(out); result["blender_version"]="5.3"; return result
     if action=="validate_pipeline": return validate(out)
     if action=="publish_pipeline":
