@@ -60,3 +60,5 @@ animations, audio, VFX and training combat. It runs headless Chromium at a
 been completed in a full uninterrupted playthrough, and it is not a physical
 Android device test. Test on the Samsung Galaxy A17 for real FPS, touch feel,
 thermal behaviour and battery use.
+
+Living World synchronization applied via the patch installer. Browser verification pending.
