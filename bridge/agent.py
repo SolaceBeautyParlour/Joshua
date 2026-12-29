@@ -80,7 +80,7 @@ def terrain_prototype(blender_exe, output_dir, timeout, token):
     url=f"{API}/repos/{OWNER_REPO}/contents/{ASSET_PATH}?ref={urllib.parse.quote(BRANCH)}"
     item=request_json(url,token)
     source=base64.b64decode(item["content"])
-    digest=hashlib.sha1(b"blob "+str(len(source)).encode()+b"\\0"+source).hexdigest()
+    digest=hashlib.sha1(b"blob "+str(len(source)).encode()+bytes([0])+source).hexdigest()
     if digest != ASSET_BLOB_SHA: raise RuntimeError("Generator integrity check failed.")
     output_dir.mkdir(parents=True,exist_ok=True)
     script_path=output_dir/"chapter1_terrain_prototype.py"
