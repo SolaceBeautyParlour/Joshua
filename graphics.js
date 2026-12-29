@@ -293,7 +293,7 @@ export function rephidimCamp(root,obstacle){S=1717;const b=Batch(),m=materials()
   // Moses' hill
   for(const [x,y,z,sx,sy,sz] of[[0,-.6,-30,9,2.6,5.5],[-1,1,-31,6.5,2.2,4.4],[.5,2.4,-32,4,1.8,3],[-8,0,-32,4,3,3],[8,0,-33,4.5,3.4,3]])rock(b,x,z,sx,sy,sz,m.rock,y);
   obstacle(0,-29,5.5);
-  for(const [x,z,ry,trim] of[[-15,12,1.25,m.red],[15,11,-1.25,m.red],[-17,-1,1.5,m.blue],[17,-3,-1.5,m.red],[-13,-16,.85,m.red],[13,-17,-.85,m.blue]]){tent(b,x,z,ry,5,4.2,trim);obstacle(x,z,2.9)}
+  for(const [x,z,ry,trim] of[[-15,12,1.25,m.red],[15,11,-1.25,m.red],[-17,-1,1.5,m.blue],[17,-3,-1.5,m.red],[-13,-16,.85,m.red],[13,-17,-.85,m.blue]]){if(worldQuality!=='high')tent(b,x,z,ry,5,4.2,trim);obstacle(x,z,2.9)}
   for(const [x,z,ry] of[[-27,3,1.4],[27,1,-1.4],[-25,-15,1],[26,-18,-1],[-24,20,1.9],[25,21,-1.9],[-14,-33,.5],[18,-34,-.5],[-38,-6,1.5],[38,-10,-1.5]])tent(b,x,z,ry,4.4,3.8,R()<.5?m.red:m.blue);
   watchtower(b,22,-22);obstacle(22,-22,2.2);
   for(const [x,z] of[[-9.6,14],[8.6,13],[-11,-5],[9.6,-8]]){jars(b,x,z,x<0?4:3);obstacle(x+.7,z,1.1)}
@@ -433,7 +433,7 @@ function loadBiblicalSet(root,id){
   // Higher-detail set pieces are staged in the preview branch only. Keep the
   // original chapter layouts and combat lane; low quality retains the light set.
   const detailedSets={
-    1:[['assets/architecture/mint/bedouin-tent.glb',-35,-29,3.4,0],['assets/architecture/mint/stone-round-tower.glb',34,-32,7,Math.PI*.2]],
+    1:[[-15,12,1.25],[15,11,-1.25],[-17,-1,1.5],[17,-3,-1.5],[-13,-16,.85],[13,-17,-.85]].map(([x,z,r])=>['assets/architecture/mint/bedouin-tent.glb',x,z,3.4,r]),
     2:[['assets/researched-village/mudbrick-house.glb',-35,-30,4.5,Math.PI*.2],['assets/landmarks/biblical/village-well.glb',33,-28,2.5,0]],
     3:[['assets/architecture/mint/bedouin-tent.glb',-34,-30,4.8,0],['assets/researched-village/mudbrick-granary.glb',34,-30,4.2,Math.PI*.5]],
     4:researchedVillageSets[4],
@@ -468,7 +468,7 @@ function loadBiblicalSet(root,id){
   const tree=forest?(id===5?'assets/nature/mint/palm-tree.glb':id===14?'assets/nature/mint/old-oak-tree.glb':'assets/nature/mint/olive-tree.glb'):'assets/nature/mint/limestone-boulder.glb';
   const house='assets/researched-village/mudbrick-house.glb';
   const stone='assets/nature/mint/limestone-boulder.glb';
-  for(const side of [-1,1])for(let j=0;j<5;j++){
+  if(id!==1)for(const side of [-1,1])for(let j=0;j<5;j++){
    const x=side*(17+(j%2)*4),z=17-j*9;
    specs.push([tree,x,z,forest?4.8:2.7,j*.7]);
   }
@@ -476,7 +476,7 @@ function loadBiblicalSet(root,id){
    for(const side of [-1,1])for(let j=0;j<3;j++)
     specs.push([house,side*(28+j%2*3),12-j*15,4.7,side*Math.PI/2]);
   }
-  for(const side of [-1,1])for(let j=0;j<3;j++)
+  if(id!==1)for(const side of [-1,1])for(let j=0;j<3;j++)
    specs.push([stone,side*12,15-j*15,1.4,j]);
   const generation=root.userData.biblicalGeneration??0;root.userData.biblicalGeneration=generation;
   const group=new THREE.Group();group.name='Imported biblical set dressing';group.userData.gfx=true;group.userData.loadedPaths=[];root.add(group);
