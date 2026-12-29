@@ -9,7 +9,7 @@
 :root{--gold:#e2b45a;--ink:#f6ead0;--blue:#14203f;--red:#8e1f2b;--bs:1;--bo:.85}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#0b1020;color:var(--ink);font-family:Georgia,'Times New Roman',serif;touch-action:none}
-canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display:block}
+body > canvas:not(#rephMap){position:fixed;inset:0;width:100%!important;height:100%!important;display:block}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -52,7 +52,7 @@ body.filmStory #big{bottom:2%!important;padding:5px 18px;font-size:14px}
 .hudlabel{font:11px Arial,sans-serif;color:#fff;display:flex;justify-content:space-between;margin-top:4px}
 #boss .bar{height:13px} #boss .bar i,#hp i,#st i,#cg i{transition:width .15s}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-@supports(height:100dvh){html,body,#hud,#vig,#flash,#dmg,#menu,canvas{height:100dvh!important}}
+@supports(height:100dvh){html,body,#hud,#vig,#flash,#dmg,#menu,body > canvas:not(#rephMap){height:100dvh!important}}
 #pauseB{z-index:2}
 #fullB{z-index:2;position:absolute;right:calc(68px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));pointer-events:auto;width:36px;height:36px;font-size:21px;opacity:.8}
 #top{width:min(205px,32vw)} #boss{width:min(205px,32vw)}
@@ -140,7 +140,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:no
 <div id="dmg"></div><div id="flash"></div>
 <canvas id="rephMap" width="160" height="160" aria-label="Rephidim tactical map"></canvas>
 <style>
-#rephMap{display:none;position:fixed;z-index:4;right:calc(8px + env(safe-area-inset-right));top:calc(57px + env(safe-area-inset-top));width:76px;height:76px;border:2px solid #d7b36b;border-radius:50%;background:#141b28;pointer-events:none;box-shadow:0 2px 8px #0009}
+#rephMap{display:none;position:fixed;inset:auto;box-sizing:border-box;aspect-ratio:1;max-width:76px;max-height:76px;z-index:4;right:calc(8px + env(safe-area-inset-right));top:calc(57px + env(safe-area-inset-top));width:76px;height:76px;border:2px solid #d7b36b;border-radius:50%;background:#141b28;pointer-events:none;box-shadow:0 2px 8px #0009}
 body.reph-map #rephMap{display:block}
 body.reph-map #boss{top:calc(140px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:min(160px,35vw)}
 @media(max-height:420px){#rephMap{width:60px;height:60px;top:calc(48px + env(safe-area-inset-top))}body.reph-map #boss{top:calc(113px + env(safe-area-inset-top))}}
