@@ -508,7 +508,7 @@ function loadBiblicalSet(root,id){
       const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new V3());
       if(size.y<.001)return null;
       model.name=path.split('/').pop().replace(/\.glb$/i,'');model.scale.setScalar(width?width/Math.max(size.x,size.z):height/size.y);model.rotation.y=rotation;
-      if(width)model.userData.noCollide=true;model.position.set(x,0,z);
+      if(id===1&&(path.includes('red-desert-mesa')||path.includes('03-rocks-terrain')||path.includes('desert-sand-dunes-landscape')))model.userData.terrainBarrier=true;else if(width)model.userData.noCollide=true;model.position.set(x,0,z);
       model.updateMatrixWorld(true);
       const floor=new THREE.Box3().setFromObject(model);
       const center=floor.getCenter(new V3());
