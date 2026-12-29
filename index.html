@@ -1388,13 +1388,14 @@ function buildRephidim(){
      dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);
    });
    im.instanceMatrix.needsUpdate=true;im.receiveShadow=true;im.castShadow=false;
-   im.userData.chapterDecoration=true;root.add(im);return im;
+   im.userData.chapterDecoration=true;im.userData.ownedGeometry=true;root.add(im);return im;
  };
  const cliffs=[],ledges=[],scree=[];
  for(const side of [-1,1]){
    for(let i=0;i<13;i++){
      const z=24-i*4.5,x=side*(32+rand()*5),h=4+rand()*6;
      cliffs.push([x,h*.43,z,5+rand()*2,h,5,rand()*6]);
+     obstacle(x,z,5);
      ledges.push([x-side*2,h*.36,z,4,.35+rand()*.4,4,rand()*6]);
      for(let j=0;j<3;j++){
        const xx=side*(24+rand()*5),zz=z+(rand()-.5)*3;
