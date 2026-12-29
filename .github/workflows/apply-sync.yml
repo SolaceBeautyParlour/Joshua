@@ -1,6 +1,9 @@
 name: Apply synchronized update
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/apply-sync.yml'
 permissions:
   contents: write
 jobs:
