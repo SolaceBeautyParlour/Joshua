@@ -1,0 +1,23 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Joshua — Rephidim final candidate</title>
+<style>body{margin:0;background:#151515;color:white;font:16px system-ui}canvas{display:block}#hud{position:fixed;top:10px;left:10px;background:#171717cc;padding:12px;max-width:80%}button{padding:12px;margin:3px;touch-action:none}#pad{position:fixed;bottom:12px;left:10px}#film{position:fixed;right:10px;bottom:10px}</style>
+<div id="hud">Loading scene…</div><div id="pad"><button data-k="w">↑</button><br><button data-k="a">←</button><button data-k="s">↓</button><button data-k="d">→</button></div><button id="film">Play cinematic</button>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createRephidim,blenderToGltf} from './chapter_runtime_v16.mjs';
+const hud=document.querySelector('#hud'), spec=await (await fetch('./chapter.json')).json(), game=createRephidim(spec);
+const scene=new T.Scene();scene.background=new T.Color(0xd5c2a0);const camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.1,250);
+const r=new T.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);r.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.appendChild(r.domElement);
+scene.add(new T.HemisphereLight(0xffe9cf,0x796044,2));const sun=new T.DirectionalLight(0xffe3ad,2);sun.position.set(10,20,8);scene.add(sun);
+let x=spec.spawn[0],y=spec.spawn[1],keys=new Set(),ready=false,mixer,film=false,clock=new T.Clock(),elapsed=0;
+const show=()=>{hud.textContent=game.current()?.text||'Chapter complete';};
+new GLTFLoader().load('./rephidim_v22.glb',g=>{scene.add(g.scene);if(g.animations.length){mixer=new T.AnimationMixer(g.scene);g.animations.forEach(a=>mixer.clipAction(a).play());}ready=true;show();},undefined,e=>{hud.textContent='Scene failed to load: '+e.message;});
+addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.k)};b.onpointerup=b.onpointercancel=()=>keys.delete(b.dataset.k)});
+document.querySelector('#film').onclick=()=>{film=!film;elapsed=0;document.querySelector('#film').textContent=film?'Return to play':'Play cinematic';if(!film)show();};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();r.setSize(innerWidth,innerHeight)});
+function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.05);if(!ready)return;if(mixer)mixer.update(dt);
+if(film){elapsed+=dt;let f=Math.floor(elapsed*30)+1;let shot=spec.shots.find(s=>f>=s.start&&f<=s.end);if(!shot){film=false;document.querySelector('#film').textContent='Play cinematic';show();}else{let c=scene.getObjectByName(shot.camera);if(c){c.updateWorldMatrix(true,false);c.getWorldPosition(camera.position);c.getWorldQuaternion(camera.quaternion);}hud.textContent='Cinematic • '+shot.id;}}
+if(!film){let dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0);let n=Math.hypot(dx,dy)||1;let nx=x+dx/n*4*dt,ny=y+dy/n*4*dt;if(game.canWalk(nx,y))x=nx;if(game.canWalk(x,ny))y=ny;if(game.update(x,y))show();camera.position.set(x,2.1,-y);camera.lookAt(x,1.6,-y-1);}
+r.render(scene,camera);}loop();
+</script>
