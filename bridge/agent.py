@@ -41,7 +41,7 @@ import bpy, sys, os, json, platform
 out=os.environ["JOSHUA_BRIDGE_OUTPUT"]
 bpy.ops.wm.read_factory_settings(use_empty=False)
 scene=bpy.context.scene
-scene.render.engine="BLENDER_EEVEE_NEXT"
+scene.render.engine="BLENDER_EEVEE"
 scene.render.resolution_x=160
 scene.render.resolution_y=90
 scene.render.resolution_percentage=100
