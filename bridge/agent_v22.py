@@ -28,7 +28,7 @@ def main():
  if not src.is_file():raise RuntimeError("Missing V19 master: "+str(src))
  for name,pin in PINS.items():
   data,_=read("bridge/"+name,t)
-  if hashlib.sha1(b"blob "+str(len(data)).encode()+b"\\0"+data).hexdigest()!=pin:raise RuntimeError("Integrity mismatch "+name)
+  if hashlib.sha1(b"blob "+str(len(data)).encode()+bytes([0])+data).hexdigest()!=pin:raise RuntimeError("Integrity mismatch "+name)
   (out/name).write_bytes(data)
  env=os.environ.copy();env["JOSHUA_BRIDGE_OUTPUT"]=str(out)
  current=src
