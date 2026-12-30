@@ -1,0 +1,16 @@
+{
+  "version": 26,
+  "scene": "Moses strikes the rock",
+  "fps": 24,
+  "frames": 120,
+  "rendered_frames": 120,
+  "full_sequence": true,
+  "impact_frame": 36,
+  "water_start": 36,
+  "crowd": 6,
+  "seconds_refinement": 515.44,
+  "main_modified": false,
+  "limitations": [
+    "Procedural water and crowd animation; no fluid simulation or facial acting."
+  ]
+}
