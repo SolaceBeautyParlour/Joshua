@@ -1,0 +1,34 @@
+{
+  "version": 23,
+  "status": "requires_visual_review",
+  "mesh_count": 11,
+  "armature_count": 1,
+  "retargeted_bones": 52,
+  "source_height": 2.8100736141204834,
+  "scale": 0.6405526143354706,
+  "yaw_degrees": 0.0,
+  "previews": [
+    {
+      "shot": "arrival",
+      "frame": 20,
+      "file": "preview_arrival.png",
+      "seconds": 34.99
+    },
+    {
+      "shot": "water",
+      "frame": 60,
+      "file": "preview_water.png",
+      "seconds": 23.31
+    },
+    {
+      "shot": "altar",
+      "frame": 100,
+      "file": "preview_altar.png",
+      "seconds": 30.08
+    }
+  ],
+  "main_modified": false,
+  "limitations": [
+    "Character placement and animation require visual review. Gameplay integration is pending."
+  ]
+}
