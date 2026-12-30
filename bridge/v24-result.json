@@ -1,0 +1,19 @@
+{
+  "version": 24,
+  "status": "requires_motion_review",
+  "fps": 24,
+  "frames": 96,
+  "rendered_frames": 96,
+  "full_sequence": true,
+  "shots": [
+    "arrival",
+    "water",
+    "altar"
+  ],
+  "seconds": 328.49,
+  "ground_samples": 96,
+  "main_modified": false,
+  "limitations": [
+    "Procedural performance and retargeted walk; facial performance and cloth simulation remain unfinished."
+  ]
+}
