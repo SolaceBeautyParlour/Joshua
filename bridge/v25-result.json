@@ -1,0 +1,17 @@
+{
+  "version": 25,
+  "status": "requires_motion_review",
+  "fps": 24,
+  "frames": 96,
+  "rendered_frames": 96,
+  "full_sequence": true,
+  "contact_intervals": 24,
+  "contact_samples": 144,
+  "clamped_chains": 10,
+  "mean_xy_correction": 0.01736990387395824,
+  "seconds": 482.46,
+  "main_modified": false,
+  "limitations": [
+    "Procedural IK and gestures require visual review. Facial acting and cloth simulation remain unfinished."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "method": "Consecutive V24 low-foot samples within each shot; ankle XY displacement per frame, applied to both versions",
+  "samples": 138,
+  "v24": {
+    "mean_m_per_frame": 0.02789766678987816,
+    "p95_m_per_frame": 0.12795473790187278
+  },
+  "v25": {
+    "mean_m_per_frame": 0.023066216125242664,
+    "p95_m_per_frame": 0.11069316941040037
+  }
+}
