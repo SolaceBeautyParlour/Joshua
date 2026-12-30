@@ -1,0 +1,17 @@
+{
+  "version": 27,
+  "fps": 24,
+  "frames": 96,
+  "rendered_frames": 96,
+  "full_sequence": true,
+  "contact_intervals": 24,
+  "clamped_chains": 5,
+  "mean_lock_adjustment": 0.00974366838500464,
+  "mean_contact_step_before": 0.021659667446490394,
+  "mean_contact_step_after": 0.019239112054371656,
+  "seconds_render": 770.34,
+  "main_modified": false,
+  "limitations": [
+    "Procedural motion refinement. Facial acting and cloth simulation remain unfinished."
+  ]
+}
