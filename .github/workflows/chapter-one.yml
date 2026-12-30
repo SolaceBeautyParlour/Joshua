@@ -1,0 +1,34 @@
+name: Chapter One progression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, blender-bridge-setup]
+    paths:
+      - 'index.html'
+      - 'humans.js'
+      - 'rephidim-director.mjs'
+      - 'tests/chapter-one-browser.mjs'
+      - 'tests/rephidim-director.test.mjs'
+      - '.github/workflows/chapter-one.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'humans.js'
+      - 'rephidim-director.mjs'
+      - 'tests/**'
+      - '.github/workflows/chapter-one.yml'
+permissions:
+  contents: read
+jobs:
+  chapter-one:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock playwright three@0.160.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/rephidim-director.test.mjs
+      - run: node tests/chapter-one-browser.mjs

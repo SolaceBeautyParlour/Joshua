@@ -188,6 +188,7 @@ import * as GFX from './graphics.js';
 import {createNav} from './nav.js';
 import {createLife} from './life.js';
 import {createStory} from './story.js';
+import {supportHeight, dwellStep} from './rephidim-director.mjs';
 import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled,getAssetAudioStatus} from './audio.js';
 window.__riverCaustics=GFX.riverCaustics;window.__riverReflection=GFX.riverReflection;
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
@@ -199,7 +200,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return 
 const mobileDevice=matchMedia('(pointer: coarse)').matches;
 const cfg=Object.assign({quality:'high',battery:false,dynres:true,size:1,opacity:.85,sens:1,sound:true,assist:true,doubleTapRelease:true,cinematicRain:false,bloom:false,waterReflections:false},store.get('joshua.cfg'));
 let save=store.get('joshua.save');
-if(save&&!['march','battle','boss','done'].includes(save.phase))save=null;
+if(save&&(!['march','battle','boss','done','campaign'].includes(save.phase)||(save.phase==='campaign'&&(!Number.isInteger(save.chapter)||save.chapter<1||save.chapter>14||!Number.isInteger(save.stage)||save.stage<0))))save=null;
 function checkpoint(phase,day=1){save={phase,day,stats:{...stats}};save.savedAt=new Date().toISOString();if(!store.set('joshua.save',save))console.warn('Local save unavailable')}
 
 const loadingPanel=document.getElementById('panel');
@@ -1379,8 +1380,18 @@ function buildRephidim(){
  const rockFace=add(new THREE.DodecahedronGeometry(2.4,1),rock,6,1.1,-21);rockFace.scale.set(1.2,1,1);
  obstacle(6,-21,2.2);
  rephWater=new THREE.Group();root.add(rephWater);rephWater.visible=false;
- const pool=mesh(new THREE.CircleGeometry(2.1,32),0x508eaa,rephWater,6,.08,-17.8);pool.rotation.x=-Math.PI/2;
- mesh(cyl(.22,.35,1.3,10),0x76bbce,rephWater,6,.7,-19.3);
+ const pool=mesh(new THREE.CircleGeometry(2.1,48),0x508eaa,rephWater,6,.075,-17.8);pool.rotation.x=-Math.PI/2;
+ pool.material=new THREE.MeshStandardMaterial({color:0x568f9e,roughness:.24,metalness:.08,transparent:true,opacity:.9,side:THREE.DoubleSide});
+ const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(6,1.35,-19.3),new THREE.Vector3(6.08,1.02,-18.9),new THREE.Vector3(6.07,.4,-18.3),new THREE.Vector3(6,.09,-17.8)]);
+ const stream=mesh(new THREE.TubeGeometry(curve,24,.12,7,false),0x86c7d7,rephWater,0,0,0);
+ stream.material=new THREE.MeshStandardMaterial({color:0x9bd5df,roughness:.19,transparent:true,opacity:.76,depthWrite:false});
+ const glints=[],ripples=[];
+ for(let i=0;i<14;i++){const g=mesh(new THREE.SphereGeometry(.035,6,4),0xb9e4e7,rephWater,0,0,0);glints.push(g);}
+ for(let i=0;i<3;i++){const r=mesh(new THREE.RingGeometry(.96,1,40),0x91c6cb,rephWater,6,.095,-17.8);r.rotation.x=-Math.PI/2;r.material=new THREE.MeshBasicMaterial({color:0xb3dadd,transparent:true,depthWrite:false,side:THREE.DoubleSide});ripples.push(r);}
+ rephSpringFx={curve,glints,ripples,stream,pool,reveal:1};
+ rephWitnesses=[];
+ const witnessStarts=[[9,-14],[11,-16],[2,-13],[-1,-15]],witnessEnds=[[8,-16.6],[8.7,-18],[3.6,-16.4],[4.3,-18.4]];
+ witnessStarts.forEach(([x,z],i)=>{const h=human({variant:i%2?'woman':'elder',lod:true,skin:0x996b4b,tunic:[0xa17c55,0xc4aa79,0x847052,0x8a5a3c][i],long:true,hair:0x514438});root.add(h.g);h.g.visible=false;rephWitnesses.push({h,start:[x,z],end:witnessEnds[i]});});
  rephAltar=new THREE.Group();root.add(rephAltar);rephAltar.visible=false;
  for(let i=0;i<3;i++)for(let j=0;j<4-i;j++){mesh(box(.75,.42,.65),pale,rephAltar,-5+j*.7+i*.3,.21+i*.42,-18);}
  // Moses, Aaron and Hur stand together on the approach to the hill.
@@ -1815,7 +1826,7 @@ function routeClear(){routeStep=0;routePoints=[];routeHold=0;if(routeFx){scene.r
 function routeBegin(m){
  routeClear();const plan=chapterPlans[campaign.id];
  const base=plan.route,offset=campaign.stage%base.length;
- if(campaign.id===13||campaign.id===14){routePoints=window.__chapterRouteSets?.[campaign.id]?.[campaign.stage]?.map(p=>p.slice())||[];}else if(campaign.id===9){routePoints=window.__chapterRouteSets?.[9]?.[campaign.stage]?.map(p=>p.slice())||[];}else if(campaign.id===8){routePoints=ebalPaths[campaign.stage];}else if(campaign.id===7){routePoints=aiPaths[campaign.stage];}else if(campaign.id===5){const paths=[[[0,18]],[[0,15]],[[0,10]],[[0,5],[0,0],[0,-8]],[[0,-14],[0,-19]],[[-4,-5],[-2,-5],[0,-5],[2,-5],[4,-5],[4,-2],[2,-2],[0,-2],[-2,-2],[-4,-2],[-4,1],[-2,1]],[[0,-15],[7,-22]],[[0,-15]],[[7,-22],[11,-22]]];routePoints=paths[campaign.stage];}else if(campaign.id===4){const paths=[[[0,15]],[[0,10],[0,4]],[[0,3],[-3,-5],[-7,-12]],[[-7,-16]],[[-7,-16]],[[-5.5,-12]],[[-11,-7],[-17,0],[-12,13]],[[0,18]]];routePoints=paths[campaign.stage]||[[0,18]];}else if(campaign.id===3){const paths=[[[0,-10]],[[0,-15]],[[0,-15]],[[0,-18]],[[0,-20],[-22,-5]],[[0,-10]],[[0,-15]],[[0,5],[0,15]],[[0,-10]]];routePoints=paths[campaign.stage]||[[0,-10]];}else if(campaign.id===2){const paths=[[[0,17]],[[0,7],[0,-4],[0,-17]],[[0,-17],[4,-23]],[[4,-23],[0,-17]],[[0,-12],[0,-19]],[[0,-16],[0,-3],[0,13]],[[0,15]],[[0,15]],[[0,15],[0,4]]];routePoints=paths[campaign.stage]||[[0,15]];}else if(campaign.id===1){const paths=[[[0,18],[0,8],[0,-5]],[[0,-13]],[[3,-16],[6,-18]],[[0,-19]],[],[],[[0,-19]],[[-3,-16]]];routePoints=paths[campaign.stage]||[[0,-15]];}else{
+ if(campaign.id===1&&m[3]==='hill-support'){routePoints=[[0,-22]];}else if(campaign.id===13||campaign.id===14){routePoints=window.__chapterRouteSets?.[campaign.id]?.[campaign.stage]?.map(p=>p.slice())||[];}else if(campaign.id===9){routePoints=window.__chapterRouteSets?.[9]?.[campaign.stage]?.map(p=>p.slice())||[];}else if(campaign.id===8){routePoints=ebalPaths[campaign.stage];}else if(campaign.id===7){routePoints=aiPaths[campaign.stage];}else if(campaign.id===5){const paths=[[[0,18]],[[0,15]],[[0,10]],[[0,5],[0,0],[0,-8]],[[0,-14],[0,-19]],[[-4,-5],[-2,-5],[0,-5],[2,-5],[4,-5],[4,-2],[2,-2],[0,-2],[-2,-2],[-4,-2],[-4,1],[-2,1]],[[0,-15],[7,-22]],[[0,-15]],[[7,-22],[11,-22]]];routePoints=paths[campaign.stage];}else if(campaign.id===4){const paths=[[[0,15]],[[0,10],[0,4]],[[0,3],[-3,-5],[-7,-12]],[[-7,-16]],[[-7,-16]],[[-5.5,-12]],[[-11,-7],[-17,0],[-12,13]],[[0,18]]];routePoints=paths[campaign.stage]||[[0,18]];}else if(campaign.id===3){const paths=[[[0,-10]],[[0,-15]],[[0,-15]],[[0,-18]],[[0,-20],[-22,-5]],[[0,-10]],[[0,-15]],[[0,5],[0,15]],[[0,-10]]];routePoints=paths[campaign.stage]||[[0,-10]];}else if(campaign.id===2){const paths=[[[0,17]],[[0,7],[0,-4],[0,-17]],[[0,-17],[4,-23]],[[4,-23],[0,-17]],[[0,-12],[0,-19]],[[0,-16],[0,-3],[0,13]],[[0,15]],[[0,15]],[[0,15],[0,4]]];routePoints=paths[campaign.stage]||[[0,15]];}else if(campaign.id===1){const paths=[[[0,18],[0,8],[0,-5]],[[0,-13]],[[3,-16],[6,-18]],[[0,-19]],[],[],[[0,-19]],[[-3,-16]]];routePoints=paths[campaign.stage]||[[0,-15]];}else{
  // Dialogue is an approach plus a second observation point; travel has three stops.
  const count=m[0]==='talk'?2:3;
  for(let i=0;i<count;i++)routePoints.push(base[(offset+i)%base.length]);}
@@ -1956,6 +1967,8 @@ function routeTick(dt,m){
  if(campaign.id===2&&campaign.stage===5&&eshCarry){const p=P.pos;const h=chapterCast[2];if(h){h.g.position.set(p.x+2,0,p.z);h.g.rotation.y=P.face;animate(h,dt,.55,null,false,time);}}
 
  if(!routePoints.length)return false;
+ if(rephScene()&&rephRallyPending){const near=Math.hypot(P.pos.x,P.pos.z+22)<2.7;routeHold=dwellStep(routeHold,dt,near,2);obj('Coordinate the support on the hill · '+Math.min(2,Math.floor(routeHold))+'/2s');if(routeHold>=2){rephRallyPending=false;routeClear();advanceMission();return true;}return false;}
+ if(rephScene()&&campaign.stage===2){const [x,z]=routePoints[routeStep];routeHold=dwellStep(routeHold,dt,Math.hypot(P.pos.x-x,P.pos.z-z)<2.7,.45);if(routeHold>=.45){routeHold=0;routeStep++;if(routeStep>=routePoints.length){routeClear();beacon.visible=false;P.pos.set(3,0,-15.5);P.y=0;P.vy=0;P.face=Math.atan2(3,-3.8);hero.g.position.copy(P.pos);hero.g.rotation.y=P.face;sceneStart('Water from the rock','Moses strikes the rock before the elders.');sceneShot.finishRoute=true;return true;}routeMark(m);}return false;}
  if(campaign.id===5&&campaign.stage===5){const [x,z]=routePoints[routeStep];if(Math.hypot(P.pos.x-x,P.pos.z-z)<2.7){routeHold+=dt;if(routeHold>=1.2){routeHold=0;routeStep++;jordanStoneCount=routeStep;if(jordan&&jordan.stones.children[routeStep-1])jordan.stones.children[routeStep-1].visible=false;if(!jordanCarry){jordanCarry=new THREE.Group();hero.g.add(jordanCarry);jordanCarry.position.set(0,1.15,.3);mesh(new THREE.DodecahedronGeometry(.35,0),0x927b58,jordanCarry,0,0,0);}cap('Stone '+routeStep+'/12 collected for the memorial.',2);if(routeStep>=routePoints.length){routeClear();advanceMission();return true;}routeMark(m);}}else routeHold=0;return false;}
  if(campaign.id===5&&campaign.stage===6&&jordan&&routeStep===1){
   const near=Math.hypot(P.pos.x-7,P.pos.z+22)<2.7;
@@ -2204,20 +2217,24 @@ const moabDialogue=[
  [['Joshua','Prepare provisions. In three days you will cross the Jordan.'],['Narrator','The officers carry the command through the camp.']],
  [['Narrator','The tribes east of the Jordan promise to help their brothers.'],['Joshua','The Lord your God is with you.']]
 ];
-let rephWater=null,rephAltar=null,rephStaff=null,rephSeat=null,rephWave=0,rephSupport=0,rephSupportLast=-1;
+let rephWater=null,rephAltar=null,rephStaff=null,rephSeat=null,rephWave=0,rephSupport=0,rephSupportLast=-1,rephRallyPending=false,rephSpringFx=null,rephWitnesses=[];
 function rephScene(){return gameMode==='campaign'&&campaign.id===1;}
 function sceneStart(title,line){
  if(rephScene()){const b=rephidimScenes[campaign.stage];if(b){title=b[0]+' · '+title;line=b[1];}
  if(rephWater)rephWater.visible=campaign.stage>=3;
  if(rephAltar)rephAltar.visible=campaign.stage>=7;
  if(rephSeat)rephSeat.visible=campaign.stage===5;
+ if(rephSpringFx){rephSpringFx.reveal=1;rephSpringFx.stream.geometry.setDrawRange(0,Infinity);rephSpringFx.pool.visible=true;}
+ if(rephAltar)rephAltar.children.forEach(o=>o.visible=true);
+ if(rephStaff){rephStaff.rotation.set(0,0,0);}
+ for(const w of rephWitnesses){w.h.g.visible=campaign.stage===3;if(w.h.g.visible){w.h.g.position.set(w.end[0],0,w.end[1]);w.h.g.rotation.y=Math.atan2(6-w.end[0],-19-w.end[1]);}}
  }
 
  const d=sceneDirection[campaign.id]||[0,-15,9,3,''];
  sceneShot={t:0,title,line,origin:P.pos.clone(),cast:chapterCast[0]||null,stage:campaign.stage,dir:d,dialogueIndex:-1};
  hudMode('none');cap(title+' — '+line,5);missionWait=0;
  if(cfg.sound){playAssetSfx('checkpoint',.24,.85);tone(110,1.5,'sine',.045,-12);}
- big('Skip story',()=>{hero.g.rotation.y=P.face;sceneShot=null;cap('Story scene skipped.',1.5);hudMode('battle');activateMission()});
+ big('Skip story',()=>{const finish=sceneShot?.finishRoute;hero.g.rotation.y=P.face;sceneShot=null;cap('Story scene skipped.',1.5);hudMode('battle');if(finish)advanceMission();else activateMission()});
 }
 function sceneTick(dt){
  const s=sceneShot;if(!s)return false;s.t+=dt;
@@ -2282,12 +2299,16 @@ function sceneTick(dt){
  if(rephScene()){
    const stage=campaign.stage;
    if(stage===5&&chapterCast.length>=3){const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};const q=smooth((k-.15)/.5);const m=chapterCast[0].g.position;for(let i=1;i<3;i++){const p=chapterCast[i].g.position,side=i===1?-1:1;const nx=m.x+side*(1.6-.65*q),nz=m.z+.12*q;if(!nav.hits(nx,nz,.6)){p.x=nx;p.z=nz;}} }
+   if(stage===7&&rephAltar)rephAltar.children.forEach((o,i)=>o.visible=i<Math.ceil(k*rephAltar.children.length));
    if(stage===2){
+     const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+     for(let i=0;i<rephWitnesses.length;i++){const w=rephWitnesses[i],q=smooth((k-.62-i*.025)/.32);w.h.g.visible=k>.62+i*.025;w.h.g.position.set(w.start[0]+(w.end[0]-w.start[0])*q,0,w.start[1]+(w.end[1]-w.start[1])*q);w.h.g.rotation.y=Math.atan2(w.end[0]-w.start[0],w.end[1]-w.start[1]);animate(w.h,dt,q>0&&q<1?.5:0,null,false,time+i);}
      // Three beats: the staff strikes, water breaks free, then the camp reacts.
      if(rephWater)rephWater.visible=k>.48;
+     if(rephSpringFx){const q=clamp((k-.48)/.18,0,1);rephSpringFx.reveal=q;rephSpringFx.stream.geometry.setDrawRange(0,Math.floor(24*q)*7*6);rephSpringFx.pool.visible=q>=1;}
      if(k<.32)view(9-2*k,2.6,-15,4,1.4,-22);
      else if(k<.62)view(8,1.6,-17,6,.8,-19.3);
-     else view(13-5*(k-.62),4.2,-13,3,1.2,-21);
+     else view(9-2*(k-.62),3.2,-12,4.8,1.05,-19.4);
      if(k>=.48&&!s.waterBurst){s.waterBurst=true;
        burst(6,.8,-19.3,0x82c9e4,30,4,1.2);
        ring(6,-18.5,0x8edcff,2.1,.9,.12);
@@ -2321,7 +2342,8 @@ function sceneTick(dt){
      else if(k<.68)view(m.x-3,2.2,m.z+3,m.x,1.65,m.z);
      else view(m.x+6,4,m.z+7,m.x,1.4,m.z);
    }
-   for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i],beat=(k*3+i*.23)%1,speaking=i===0&&stage>=3&&stage<=5;const gesture=stage===5?(i===0?'raise':'support'):stage===4?(i===0?'raise':i===1?'look':'pray'):stage===1?(i===0?'talk':'argue'):stage===2?(i===0?'point':'look'):stage===7?(i===0?'pray':'look'):speaking&&beat>.22&&beat<.78?'raise':i>0?'look':'talk';animate(h,dt,0,{name:gesture,t:beat},false,time+i*.7);}
+   for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i],beat=(k*3+i*.23)%1,speaking=i===0&&stage>=3&&stage<=5;const gesture=stage===2&&i===0?(k<.47?'raise':'point'):stage===5?(i===0?'uplift':'support'):stage===4?(i===0?'uplift':i===1?'look':'pray'):stage===1?(i===0?'talk':'argue'):stage===2?(i===0?'point':'look'):stage===7?(i===0?'pray':'look'):speaking&&beat>.22&&beat<.78?'raise':i>0?'look':'talk';animate(h,dt,0,{name:gesture,t:gesture==='uplift'?1:beat},false,time+i*.7);}
+   if(stage===2&&rephStaff&&chapterCast[0]?.B?.handR){const m=chapterCast[0];m.g.rotation.y=Math.atan2(6-m.g.position.x,-19.3-m.g.position.z);m.g.updateMatrixWorld(true);const hand=m.B.handR.getWorldPosition(new THREE.Vector3()),t=clamp((k-.27)/.21,0,1),dir=new THREE.Vector3(-.35,.92,0).lerp(new THREE.Vector3(1,-.22,0),t).normalize();rephStaff.position.copy(chapterRoot.worldToLocal(hand.clone().addScaledVector(dir,.95)));rephStaff.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);}
    // Joshua reacts to the scene instead of standing frozen during the story.
    // Keep his gameplay position and heading intact for the return to control.
    const heroFocus=stage===2?{x:6,z:-21}:chapterCast[0]?.g.position||P.pos;
@@ -2329,7 +2351,7 @@ function sceneTick(dt){
    hero.g.rotation.y+=angDiff(targetYaw,hero.g.rotation.y)*(1-Math.exp(-dt*2.4));
    const reaction=stage===2?(k>.48?'look':'point'):stage===7?'pray':stage===4||stage===5?'support':stage===1?'look':null;
    animate(hero,dt,0,reaction?{name:reaction,t:k}:null,false,time);
-   if(k>=1){hero.g.rotation.y=P.face;sceneShot=null;hudMode('battle');activateMission();}return true;
+   if(k>=1){const finish=s.finishRoute;hero.g.rotation.y=P.face;sceneShot=null;hudMode('battle');if(finish)advanceMission();else activateMission();}return true;
  }
 
  if(campaign.id===9){
@@ -2379,6 +2401,7 @@ function beginMission(intro=false){
  if(rephScene()&&rephStaff&&chapterCast[0]){const p=chapterCast[0].g.position;rephStaff.position.set(p.x+.65,1.35,p.z);}
  if(rephScene()&&chapterCast.length>=3){const battle=campaign.stage===4||campaign.stage===5;
  chapterCast[0].g.position.set(0,0,-25);chapterCast[1].g.position.set(battle?-1.6:0,0,-25);chapterCast[2].g.position.set(battle?1.6:3,0,-25);
+ chapterCast.forEach(h=>h.g.rotation.y=0);
  if(!battle)chapterCast[1].g.position.x=-3;
  if(campaign.stage===2){chapterCast[0].g.position.set(4,0,-19);chapterCast[1].g.position.set(2,0,-18);chapterCast[2].g.position.set(0,0,-18);}
  if(campaign.stage===7){chapterCast[0].g.position.set(-3,0,-19);chapterCast[1].g.position.set(-5,0,-19);chapterCast[2].g.position.set(-1,0,-19);}
@@ -2388,7 +2411,7 @@ function beginMission(intro=false){
  if(campaign.id===8)ebalStage(campaign.stage);
  if(campaign.id===9)gibStage(campaign.stage);
  if(campaign.id===2&&campaign.stage===5)eshCarryStart();
- campaignSave();sceneStart(m[1],m[2]);
+ campaignSave();if(rephScene()&&campaign.stage===2){activateMission();cap('Follow Moses to the rock at Horeb.',3);return;}sceneStart(m[1],m[2]);
 }
 function activateMission(){
  const m=director;if(!m)return;
@@ -2400,13 +2423,15 @@ function activateMission(){
   if(campaign.stage===6){P.pos.set(-11,0,-7);P.y=0;P.vy=0;P.act=null;rahabHideTime=0;rahabHideStage=0;}
  }
 
+ if(rephScene()&&campaign.stage===7&&rephAltar)rephAltar.children.forEach(o=>o.visible=true);
  if(m[0]==='talk'||m[0]==='walk'||m[0]==='water'){if(campaign.id===2&&campaign.stage===2)eshStartPatrol();if(campaign.id===4&&campaign.stage===2)rahabPatrolStart();routeBegin(m);return;}
  beacon.visible=false;obj(m[1]+' · '+(rephScene()&&campaign.stage===4?'Wave 1/3':'Defeat the enemies'));
- if(rephScene()&&campaign.stage===4){rephWave=0;rephSupport=0;rephSupportLast=-1;}
+ if(rephScene()){rephRallyPending=false;if(campaign.stage===4||campaign.stage===5){rephWave=0;rephSupport=0;rephSupportLast=-1;}}
+ if(rephScene()&&(campaign.stage===4||campaign.stage===5)){resetPlayer(0,3,Math.PI);if(campaign.stage===4)rephSpawnWave(0);else{spawn(-7,-6,false);spawn(7,-6,false);}}else{
  const n=m[0]==='boss'?2:3+campaign.id%3;
- for(let i=0;i<n;i++){const a=i*TAU/n;spawn(Math.sin(a)*8,Math.cos(a)*7,false);}
+ for(let i=0;i<n;i++){const a=i*TAU/n;spawn(Math.sin(a)*8,Math.cos(a)*7,false);}}
  if(m[0]==='boss'){
-  const style=bossStyles[campaign.id]||bossStyles[7];boss=spawn(0,-8,true);boss.title=style[0];boss.style=campaign.id;P.lock=boss;
+  const style=bossStyles[campaign.id]||bossStyles[7];boss=spawn(0,rephScene()?-12:-8,true);boss.title=style[0];boss.style=campaign.id;P.lock=boss;
   const b=boss,plan=chapterPlans[campaign.id],p=b.h.g.position;hudMode('none');horn(1.4);
   cap(style[0]+' · Commander encounter',3.5);
   seq={t:0,run(dt){this.t+=dt;const t=this.t;animate(b.h,dt,0,{name:t<1.6?'guard':'raise',t:0},false,time);
@@ -2426,20 +2451,26 @@ function advanceMission(){
  campaign.stage++;beginMission();
 }
 function finishChapter(){aiClear();const id=campaign.id,c=chapters[id-1];unlockChapter(id+1);save=id<14?{version:4,phase:'campaign',chapter:id+1,stage:0,stats:{...stats}}:{version:4,phase:'done',chapter:id};store.set('joshua.save',save);phase='done';hudMode('none');obj('');menu('<h2>Chapter '+id+' complete</h2><p>'+c[6]+'</p><p>'+c[1]+'</p>',[[id<14?'Next chapter':'Chapter select',()=>id<14?startChapter(id+1):chapterSelect()],['Chapter select',chapterSelect],['Main menu',mainMenu]]);}
+function rephSpawnWave(wave){
+ const spots=[[-8,-5],[8,-5],[-5,-13],[5,-13],[0,-15],[-9,1],[9,1]].sort((a,b)=>Math.hypot(b[0]-P.pos.x,b[1]-P.pos.z)-Math.hypot(a[0]-P.pos.x,a[1]-P.pos.z));
+ for(const [x,z] of spots.slice(0,4+wave))spawn(x,z,false);
+}
 function updateCampaign(dt){
  stats.time+=dt;
+ if(rephScene()&&rephRallyPending){routeTick(dt,['talk','Support on the hill']);return;}
  if(campaign.id===7)aiTick(dt);
  if(campaign.id===5&&jordan&&!sceneShot)jordanLive(dt);
  if(rephScene()&&campaign.stage===4&&director&&director[0]==='fight'&&!sceneShot){
-   rephSupport+=dt;const cycle=rephSupport%18, raised=cycle<11||rephWave===2;
+   rephSupport+=dt;const height=supportHeight(rephSupport),raised=height>=.5;
    if(raised!==rephSupportLast){rephSupportLast=raised;cap(raised?'Moses raises his hands — Israel is strengthened.':'Moses grows weary — Amalek presses forward.',3);}
-   if(raised){P.st=Math.min(100,P.st+dt*2);P.cg=Math.min(100,P.cg+dt*.6);}
+   P.st=Math.min(100,P.st+dt*2*height);P.cg=Math.min(100,P.cg+dt*.6*height);
  }
  for(const e of [...enemies])updateEnemy(e,dt);if(P.hp<=0)return;
- for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i];animate(h,dt,0,rephScene()&&campaign.stage>=4&&campaign.stage<=5&&i<3?{name:(i===0&&campaign.stage===4&&rephSupport%18>=11&&rephWave<2)?'guard':'raise',t:1}:null,false,time);}
+ for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i];animate(h,dt,0,rephScene()&&campaign.stage>=4&&campaign.stage<=5&&i<3?(i===0?{name:'uplift',t:campaign.stage===5?1:supportHeight(rephSupport)}:{name:'support',t:time}):null,false,time);}
  if(director&&(director[0]==='walk'||director[0]==='talk'||director[0]==='water')&&beacon.visible){if(routeTick(dt,director))return;}
  if(director&&(director[0]==='fight'||director[0]==='boss')&&!enemies.some(e=>!e.dead)){
-  if(rephScene()&&campaign.stage===4&&rephWave<2){rephWave++;clearEnemies();for(let i=0;i<3+rephWave;i++){const a=i*TAU/(3+rephWave);spawn(P.pos.x+Math.sin(a)*10,P.pos.z+Math.cos(a)*10,false);}obj('Battle of Rephidim · Wave '+(rephWave+1)+'/3');cap('Amalekite reinforcements · Wave '+(rephWave+1)+'/3',3);return;}
+  if(rephScene()&&campaign.stage===4&&rephWave<2){rephWave++;clearEnemies();rephSpawnWave(rephWave);obj('Battle of Rephidim · Wave '+(rephWave+1)+'/3');cap('Amalekite reinforcements · Wave '+(rephWave+1)+'/3',3);return;}
+  if(rephScene()&&campaign.stage===5){rephRallyPending=true;clearEnemies();routeBegin(['talk','Support on the hill','Coordinate with Aaron and Hur.','hill-support']);cap('Moses is weary. Return to the hill to coordinate support.',4);return;}
   if(campaign.id===7&&campaign.stage===7){cap('Ai is taken. The defenders are defeated.',3);}
   advanceMission();return;
  }
@@ -2458,7 +2489,7 @@ function menu(html,buttons){
 function close(){$('menu').classList.add('hide');paused=false}
 function newGame(){stats={time:0,taken:0,combo:0,kills:0,falls:0};P.cg=0;fading=null;close();startOpening()}
 function resume(){const s=save;if(!s)return newGame();stats={...stats,...s.stats};P.cg=0;fading=null;close();
-  if(s.phase==='campaign'){startChapter(s.chapter,s.stage);P.cg=Number(s.power)||0;return}if(s.phase==='march')startMarch(s.day);else if(s.phase==='boss')startBoss();else if(s.phase==='battle')startBattle();else newGame()}
+  if(s.phase==='campaign'){startChapter(s.chapter,s.stage);stats={...stats,...s.stats};P.cg=clamp(Number(s.power)||0,0,100);campaignSave();return}if(s.phase==='march')startMarch(s.day);else if(s.phase==='boss')startBoss();else if(s.phase==='battle')startBattle();else newGame()}
 function mainMenu(){
   story?.leave();navKey="";
  if(chapterCard){clearTimeout(chapterCardTimer);chapterCard.style.opacity='0';}
@@ -2548,6 +2579,7 @@ function step(dt){
     else if(phase==='battle'||phase==='dead'||phase==='done'){updatePlayer(gdt);updateCaleb(gdt);if(phase==='battle')updateBattle(gdt);else for(const e of enemies)updateEnemy(e,gdt);followCam(dt)}
     animate(rahab,gdt,0,null,false,time);
     story.update(gdt,time);
+    if(rephScene()&&rephSpringFx&&rephWater?.visible){const fx=rephSpringFx;fx.glints.forEach((g,i)=>{const u=(time*.65+i/fx.glints.length)%1;g.visible=u<fx.reveal;g.position.copy(fx.curve.getPointAt(u));g.position.x+=Math.sin(i*4+time*3)*.07;});fx.ripples.forEach((r,i)=>{const u=(time*.42+i/3)%1;r.visible=fx.reveal>=1;r.scale.setScalar(.15+u*1.55);r.material.opacity=(1-u)*.65;});}
     updateWall(gdt);updateFx(gdt);GFX.animateScenery(time);music(dt);
   }else if(phase==='menu'){const a=.35+Math.sin(time*.15)*.3,wide=cam.aspect>1,p=hero.g.position,dist=wide?3.3:4.6,fx=Math.sin(P.face+a),fz=Math.cos(P.face+a),side=wide?-1.75:0;
     view(p.x+fx*dist-fz*side,1.45,p.z+fz*dist+fx*side,p.x-fz*side,1.1,p.z+fx*side);animate(hero,dt,0,null,false,time);animate(caleb,dt,0,null,false,time);heroTrail.update(dt,false,0)}
@@ -2612,7 +2644,7 @@ loadingStatus('Preparing combat models…',95);
 await Promise.race([Promise.allSettled([combatCharacterPromise,prototypeReady]),new Promise(resolve=>setTimeout(resolve,6000))]);
 applyCfg();portrait();mainMenu();requestAnimationFrame(frame);
 window.__campaignCoreDialogueCounts={1:rephidimDialogue.length,2:eshDialogue.length,3:moabDialogue.length,4:rahabDialogue.length,7:aiDialogue.length,8:ebalDialogue.length};
-window.__game={startCamp,story,nav,life,renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},get combatStatus(){return {difficulty:enemyDifficulty(),roles:Object.keys(enemyRoles),active:enemies.filter(e=>!e.dead).map(e=>({role:e.role,hp:e.hp,max:e.max,damage:e.damage,reach:e.reach,speed:e.speed,state:e.state,cool:e.cool,boss:e.boss})),bossStyles:Object.keys(bossTech).map(Number)}},getCampaignAudit(){return window.__getCampaignAudit?.()||[]},beginCurrentRoute(){routeBegin(director);return routePoints.length},get routeStatus(){return {count:routePoints.length,step:routeStep}},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},mainMenu,pause,startChapter,spawn,clearEnemies,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
+window.__game={startCamp,story,nav,life,renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},get combatStatus(){return {difficulty:enemyDifficulty(),roles:Object.keys(enemyRoles),active:enemies.filter(e=>!e.dead).map(e=>({role:e.role,hp:e.hp,max:e.max,damage:e.damage,reach:e.reach,speed:e.speed,state:e.state,cool:e.cool,boss:e.boss})),bossStyles:Object.keys(bossTech).map(Number)}},getCampaignAudit(){return window.__getCampaignAudit?.()||[]},beginCurrentRoute(){routeBegin(director);return routePoints.length},get routeStatus(){return {count:routePoints.length,step:routeStep}},get rephidimStatus(){return {water:!!rephWater?.visible,wave:rephWave,rally:rephRallyPending}},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},mainMenu,pause,startChapter,spawn,clearEnemies,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
 window.__audioStatus=getAssetAudioStatus;window.__audioPlay=playAssetSfx;window.__ambientNPCStatus=()=>ambientNPCs.map(n=>({x:n.h.g.position.x,z:n.h.g.position.z}));
 window.__lodStatus=()=>({ambient:{...ambientAnimationLod},enemies:{...enemyAnimationLod},graphics:GFX.getGraphicsRuntimeStatus()});
 </script>
