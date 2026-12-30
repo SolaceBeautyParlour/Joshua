@@ -1,0 +1,74 @@
+{
+  "width": 960,
+  "height": 540,
+  "fps": 12,
+  "playbackFps": 24,
+  "frames": 1078,
+  "duration": 89.83333333333333,
+  "segments": [
+    {
+      "stage": 0,
+      "title": "Exodus 17:1 · Arrival at Rephidim",
+      "startFrame": 0,
+      "frames": 119,
+      "duration": 9.916666666666666,
+      "sceneDuration": 10
+    },
+    {
+      "stage": 1,
+      "title": "Exodus 17:2–4 · The people thirst",
+      "startFrame": 119,
+      "frames": 161,
+      "duration": 13.416666666666666,
+      "sceneDuration": 13.5
+    },
+    {
+      "stage": 2,
+      "title": "Exodus 17:5–7 · Water from the rock",
+      "startFrame": 280,
+      "frames": 161,
+      "duration": 13.416666666666666,
+      "sceneDuration": 13.5
+    },
+    {
+      "stage": 3,
+      "title": "Exodus 17:8–10 · Amalek approaches",
+      "startFrame": 441,
+      "frames": 161,
+      "duration": 13.416666666666666,
+      "sceneDuration": 13.5
+    },
+    {
+      "stage": 4,
+      "title": "Exodus 17:10–12 · Battle of Rephidim",
+      "startFrame": 602,
+      "frames": 119,
+      "duration": 9.916666666666666,
+      "sceneDuration": 10
+    },
+    {
+      "stage": 5,
+      "title": "Exodus 17:11–13 · The final resistance",
+      "startFrame": 721,
+      "frames": 119,
+      "duration": 9.916666666666666,
+      "sceneDuration": 10
+    },
+    {
+      "stage": 6,
+      "title": "Exodus 17:13–14 · Return to Moses",
+      "startFrame": 840,
+      "frames": 119,
+      "duration": 9.916666666666666,
+      "sceneDuration": 10
+    },
+    {
+      "stage": 7,
+      "title": "Exodus 17:15–16 · The Lord is my banner",
+      "startFrame": 959,
+      "frames": 119,
+      "duration": 9.916666666666666,
+      "sceneDuration": 10
+    }
+  ]
+}

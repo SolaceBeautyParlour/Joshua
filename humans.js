@@ -1,5 +1,6 @@
 /* Characters: MakeHuman base mesh and skin weights (CC0), dressed and animated in code. */
 import * as THREE from 'three';
+import {plantFeet,strikeTiming} from './rephidim-performance.mjs';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const V3=THREE.Vector3, Q=THREE.Quaternion, C=THREE.Color;
 let DATA,BIN;
@@ -424,6 +425,8 @@ const HOLD={
 const osc=(t,f,p=0)=>Math.sin(t*f+p);
 const SIT={lR:[-.16,-.06,1],sR:[-.08,-1,.05],lL:[.16,-.06,1],sL:[.08,-1,.05]};
 const LIFE={
+ rephStrike:t=>{const {wind,hit}=strikeTiming(t);const ready=P({hp:[.03,0,0,0],hd:[.04,0],aR:[-.3,-.4,.86],fR:[-.1,.05,1],aL:[.4,-.7,.5],fL:[.15,-.5,.86]},IDLE);const raised=P({hp:[.02,-.08,0,0],ch:[-.16,-.12],hd:[-.2,0],aR:[-.3,.88,.35],fR:[-.1,.98,.15],aL:[.4,-.3,.85],fL:[.1,.2,.95]},ready);const impact=P({hp:[.12,.18,0,0],ch:[.2,.1],hd:[.08,0],aR:[-.18,.13,.98],fR:[-.05,-.2,.98],aL:[.5,-.65,.55],fL:[.2,-.5,.84]},ready);const p=mix(mix(ready,raised,wind),impact,hit),mirror=v=>[-v[0],v[1],v[2]];return {...p,aL:mirror(p.aR),fL:mirror(p.fR),aR:mirror(p.aL),fR:mirror(p.fL)}},
+ rephSeated:t=>{const sit=LIFE.sit(t),up=LIFE.uplift(1);return P({hp:sit.hp,lL:sit.lL,sL:sit.sL,lR:sit.lR,sR:sit.sR},up)},
  uplift:t=>P({hp:[.03,-.04,0,0],ch:[-.12*t,0],hd:[-.15*t,0],aR:[-.45+.12*t,-.55+1.48*t,.65-.30*t],fR:[-.1,-.30+1.30*t,.95-.85*t],aL:[.45-.12*t,-.55+1.48*t,.65-.30*t],fL:[.1,-.30+1.30*t,.95-.85*t]}),
  support:t=>P({hp:[.12,0,0,0],ch:[-.08,0],hd:[-.2,0],aR:[-.45,.55,.65],fR:[-.1,.85,.45],aL:[.45,.55,.65],fL:[.1,.85,.45]}),
  sit:t=>P({hp:[0,-.04,0,0],ch:[.04+osc(t,1.3)*.02,osc(t,.37)*.2],hd:[.05+osc(t,.8)*.08,osc(t,.51)*.55],aR:[-.22,-.85,.42],fR:[-.05,-.35,.95],aL:[.22,-.85,.42],fL:[.05,-.35,.95],...SIT}),
@@ -518,4 +521,5 @@ export function animate(h,dt,speed,act,air,time){
     for(let i=0;i<p.count;i++){const x=h.capeX[i],yy=p.getY(i),dd=-yy/L;
       p.setZ(i,-dd*(.04+h.flow*.55)*dd*.5-dd*h.flow*.35-Math.sin(time*(4+h.flow*5)+dd*7+x*9)*dd*(.022+h.flow*.07)-(Math.sin(x*34)*.04+Math.sin(x*71+dd*3)*.012)*Math.min(1,dd*2.2)+x*x*.5*(1-dd))}
     p.needsUpdate=true;h.cape.geometry.computeVertexNormals()}
+  plantFeet(h,speed,act,air);
 }

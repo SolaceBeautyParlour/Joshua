@@ -57,6 +57,9 @@ async function route(){
 }
 try {
   console.log('Loading game');await page.goto(url,{waitUntil:'commit',timeout:30000});await ready();console.log('Game ready');
+  await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Watch Chapter One film').click());
+  assert.equal(await page.locator('#chapterOneFilm video').getAttribute('src'),'assets/cinematics/chapter-one/chapter-one.mp4');
+  await page.keyboard.press('Escape');assert.equal(await page.locator('#chapterOneFilm').count(),0);
   await page.evaluate(()=>window.__game.startChapter(1));
   assert.equal((await status()).campaign.stage,0);
   await skip();assert.equal((await route()).stage,1);

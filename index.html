@@ -189,6 +189,9 @@ import {createNav} from './nav.js';
 import {createLife} from './life.js';
 import {createStory} from './story.js';
 import {supportHeight, dwellStep} from './rephidim-director.mjs';
+import {rephCamera} from './rephidim-cinema.mjs';
+import {createRephWater,updateRephWater} from './rephidim-water.mjs';
+import {poseRockStaff,supportMoses,poseRaisedMoses,poseHeldStaff} from './rephidim-performance.mjs';
 import {initAssetAudio,playAssetSfx,setAssetAmbience,setAssetAudioEnabled,getAssetAudioStatus} from './audio.js';
 window.__riverCaustics=GFX.riverCaustics;window.__riverReflection=GFX.riverReflection;
 const $=id=>document.getElementById(id), R=Math.random, TAU=Math.PI*2;
@@ -1380,15 +1383,7 @@ function buildRephidim(){
  const rockFace=add(new THREE.DodecahedronGeometry(2.4,1),rock,6,1.1,-21);rockFace.scale.set(1.2,1,1);
  obstacle(6,-21,2.2);
  rephWater=new THREE.Group();root.add(rephWater);rephWater.visible=false;
- const pool=mesh(new THREE.CircleGeometry(2.1,48),0x508eaa,rephWater,6,.075,-17.8);pool.rotation.x=-Math.PI/2;
- pool.material=new THREE.MeshStandardMaterial({color:0x568f9e,roughness:.24,metalness:.08,transparent:true,opacity:.9,side:THREE.DoubleSide});
- const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(6,1.35,-19.3),new THREE.Vector3(6.08,1.02,-18.9),new THREE.Vector3(6.07,.4,-18.3),new THREE.Vector3(6,.09,-17.8)]);
- const stream=mesh(new THREE.TubeGeometry(curve,24,.12,7,false),0x86c7d7,rephWater,0,0,0);
- stream.material=new THREE.MeshStandardMaterial({color:0x9bd5df,roughness:.19,transparent:true,opacity:.76,depthWrite:false});
- const glints=[],ripples=[];
- for(let i=0;i<14;i++){const g=mesh(new THREE.SphereGeometry(.035,6,4),0xb9e4e7,rephWater,0,0,0);glints.push(g);}
- for(let i=0;i<3;i++){const r=mesh(new THREE.RingGeometry(.96,1,40),0x91c6cb,rephWater,6,.095,-17.8);r.rotation.x=-Math.PI/2;r.material=new THREE.MeshBasicMaterial({color:0xb3dadd,transparent:true,depthWrite:false,side:THREE.DoubleSide});ripples.push(r);}
- rephSpringFx={curve,glints,ripples,stream,pool,reveal:1};
+ rephSpringFx=createRephWater(THREE,rephWater);
  rephWitnesses=[];
  const witnessStarts=[[9,-14],[11,-16],[2,-13],[-1,-15]],witnessEnds=[[8,-16.6],[8.7,-18],[3.6,-16.4],[4.3,-18.4]];
  witnessStarts.forEach(([x,z],i)=>{const h=human({variant:i%2?'woman':'elder',lod:true,skin:0x996b4b,tunic:[0xa17c55,0xc4aa79,0x847052,0x8a5a3c][i],long:true,hair:0x514438});root.add(h.g);h.g.visible=false;rephWitnesses.push({h,start:[x,z],end:witnessEnds[i]});});
@@ -1397,6 +1392,8 @@ function buildRephidim(){
  // Moses, Aaron and Hur stand together on the approach to the hill.
  const names=['Moses','Aaron','Hur'], tunics=[0xb6a88a,0xe3d6b5,0x876c4e];
  names.forEach((name,i)=>{const h=human({variant:'elder',lod:true,skin:0x9d6b49,tunic:tunics[i],long:true,sash:red,hair:0xc1b5a4,beard:0x675447,longBeard:i===0});h.g.position.set(-3+i*3,0,-24); h.g.rotation.y=0;h.g.userData.actor=true;root.add(h.g);chapterCast.push(h);});
+ rephFilmExtras=[];
+ for(let i=0;i<8;i++){const h=human({variant:'soldier',lod:true,skin:0x996b4b,tunic:i<4?0xb59a68:0x876249,long:true,hair:0x514438});root.add(h.g);h.g.visible=false;rephFilmExtras.push(h);}
  // The staff is a separate prop beside Moses, not a magical weapon.
  rephStaff=add(cyl(.055,.065,2.7,8),timber,-3,1.35,-23.8);
  rephSeat=add(new THREE.DodecahedronGeometry(.7,0),rock,0,.35,-24);rephSeat.visible=false;
@@ -2217,17 +2214,20 @@ const moabDialogue=[
  [['Joshua','Prepare provisions. In three days you will cross the Jordan.'],['Narrator','The officers carry the command through the camp.']],
  [['Narrator','The tribes east of the Jordan promise to help their brothers.'],['Joshua','The Lord your God is with you.']]
 ];
-let rephWater=null,rephAltar=null,rephStaff=null,rephSeat=null,rephWave=0,rephSupport=0,rephSupportLast=-1,rephRallyPending=false,rephSpringFx=null,rephWitnesses=[];
+let rephWater=null,rephAltar=null,rephStaff=null,rephSeat=null,rephWave=0,rephSupport=0,rephSupportLast=-1,rephRallyPending=false,rephSpringFx=null,rephWitnesses=[],rephFilmExtras=[];
 function rephScene(){return gameMode==='campaign'&&campaign.id===1;}
 function sceneStart(title,line){
  if(rephScene()){const b=rephidimScenes[campaign.stage];if(b){title=b[0]+' · '+title;line=b[1];}
  if(rephWater)rephWater.visible=campaign.stage>=3;
  if(rephAltar)rephAltar.visible=campaign.stage>=7;
- if(rephSeat)rephSeat.visible=campaign.stage===5;
+ if(rephSeat){rephSeat.visible=campaign.stage===5;rephSeat.position.set(0,.30,-25.25);}
  if(rephSpringFx){rephSpringFx.reveal=1;rephSpringFx.stream.geometry.setDrawRange(0,Infinity);rephSpringFx.pool.visible=true;}
  if(rephAltar)rephAltar.children.forEach(o=>o.visible=true);
  if(rephStaff){rephStaff.rotation.set(0,0,0);}
- for(const w of rephWitnesses){w.h.g.visible=campaign.stage===3;if(w.h.g.visible){w.h.g.position.set(w.end[0],0,w.end[1]);w.h.g.rotation.y=Math.atan2(6-w.end[0],-19-w.end[1]);}}
+ for(const w of rephWitnesses){w.h.performanceFeet=true;w.h.g.visible=campaign.stage<=3;if(w.h.g.visible&&campaign.stage===3){w.h.g.position.set(w.end[0],0,w.end[1]);w.h.g.rotation.y=Math.atan2(6-w.end[0],-19-w.end[1]);}}
+ for(const h of rephFilmExtras)h.g.visible=false;
+ if(campaign.stage>=3){const x=campaign.stage===7?-6:campaign.stage===4||campaign.stage===5?-4:-2,z=campaign.stage===7?-16:campaign.stage===4||campaign.stage===5?-25.7:-22;P.pos.set(x,0,z);P.y=0;P.vy=0;hero.g.position.set(x,0,z);P.face=Math.atan2((campaign.stage===7?-3:0)-x,(campaign.stage===7?-19:-25)-z);hero.g.rotation.y=P.face;}
+ if(campaign.stage<=1){const z=campaign.stage===0?0:-6;chapterCast.forEach((h,i)=>{h.g.position.set((i-1)*2,0,z);h.g.rotation.y=campaign.stage===0?Math.PI:0;});}
  }
 
  const d=sceneDirection[campaign.id]||[0,-15,9,3,''];
@@ -2242,10 +2242,10 @@ function sceneTick(dt){
  if(cfg.sound&&ac){const beat=Math.floor(s.t/3);if(beat>0&&beat!==s.scoreBeat){s.scoreBeat=beat;const notes=[146.83,164.81,196,220],n=notes[(campaign.id+beat)%notes.length];tone(n,2.1,'triangle',.035);tone(n/2,2.4,'sine',.045);}}
  const plan=chapterPlans[campaign.id], [x,z,wide,high]=s.dir;
  const beats=campaign.id===13?window.__chapterDialogueSets?.[13]?.[campaign.stage]:campaign.id===14?window.__chapterDialogueSets?.[14]?.[campaign.stage]:campaign.id===10?window.__chapterDialogueSets?.[10]?.[campaign.stage]:campaign.id===11?window.__chapterDialogueSets?.[11]?.[campaign.stage]:campaign.id===12?window.__chapterDialogueSets?.[12]?.[campaign.stage]:campaign.id===9?window.__chapterDialogueSets?.[9]?.[campaign.stage]:campaign.id===8?ebalDialogue[campaign.stage]:campaign.id===7?aiDialogue[campaign.stage]:campaign.id===5?window.__chapterDialogueSets?.[5]?.[campaign.stage]:rephScene()?rephidimDialogue[campaign.stage]:campaign.id===2?eshDialogue[campaign.stage]:campaign.id===3?moabDialogue[campaign.stage]:campaign.id===4?rahabDialogue[campaign.stage]:null;
- const duration=beats?Math.max(10,beats.length*4.5):6.4;
+ const duration=beats?Math.max(10,beats.length*4.5):6.4;s.duration=duration;
  const k=Math.min(1,s.t/duration),p=s.cast?s.cast.g.position:P.pos;
  const film=$('filmTitle');if(film){film.textContent=s.title;film.style.opacity=String(Math.max(0,Math.min(1,s.t/.35,(2.1-s.t)/.5)));}
- if(beats){const idx=Math.min(beats.length-1,Math.floor(k*beats.length));if(idx!==s.dialogueIndex){s.dialogueIndex=idx;cap(s.title+' — '+beats[idx][0]+': '+beats[idx][1],duration/beats.length+.15);}}
+ if(beats){const idx=Math.min(beats.length-1,Math.floor(k*beats.length));if(idx!==s.dialogueIndex){s.dialogueIndex=idx;s.cue=beats[idx];cap(s.title+' — '+beats[idx][0]+': '+beats[idx][1],duration/beats.length+.15);}}
  const shot=plan.shots[Math.min(2,Math.floor(k*3))], local=(k*3)%1;
  if(campaign.id===7&&(campaign.stage===7||campaign.stage===8)){
    const z=campaign.stage===7?-22:-20;
@@ -2297,63 +2297,60 @@ function sceneTick(dt){
    if(k>=1){sceneShot=null;hudMode('battle');activateMission();}return true;
  }
  if(rephScene()){
-   const stage=campaign.stage;
-   if(stage===5&&chapterCast.length>=3){const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};const q=smooth((k-.15)/.5);const m=chapterCast[0].g.position;for(let i=1;i<3;i++){const p=chapterCast[i].g.position,side=i===1?-1:1;const nx=m.x+side*(1.6-.65*q),nz=m.z+.12*q;if(!nav.hits(nx,nz,.6)){p.x=nx;p.z=nz;}} }
-   if(stage===7&&rephAltar)rephAltar.children.forEach((o,i)=>o.visible=i<Math.ceil(k*rephAltar.children.length));
+   const stage=campaign.stage,sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+   view(...rephCamera(stage,k));
    if(stage===2){
-     const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
-     for(let i=0;i<rephWitnesses.length;i++){const w=rephWitnesses[i],q=smooth((k-.62-i*.025)/.32);w.h.g.visible=k>.62+i*.025;w.h.g.position.set(w.start[0]+(w.end[0]-w.start[0])*q,0,w.start[1]+(w.end[1]-w.start[1])*q);w.h.g.rotation.y=Math.atan2(w.end[0]-w.start[0],w.end[1]-w.start[1]);animate(w.h,dt,q>0&&q<1?.5:0,null,false,time+i);}
-     // Three beats: the staff strikes, water breaks free, then the camp reacts.
      if(rephWater)rephWater.visible=k>.48;
      if(rephSpringFx){const q=clamp((k-.48)/.18,0,1);rephSpringFx.reveal=q;rephSpringFx.stream.geometry.setDrawRange(0,Math.floor(24*q)*7*6);rephSpringFx.pool.visible=q>=1;}
-     if(k<.32)view(9-2*k,2.6,-15,4,1.4,-22);
-     else if(k<.62)view(8,1.6,-17,6,.8,-19.3);
-     else view(9-2*(k-.62),3.2,-12,4.8,1.05,-19.4);
-     if(k>=.48&&!s.waterBurst){s.waterBurst=true;
-       burst(6,.8,-19.3,0x82c9e4,30,4,1.2);
-       ring(6,-18.5,0x8edcff,2.1,.9,.12);
-       noise(.45,1300,.25);
-     }
-     if(k>.48&&k<.82){s.waterSpray=(s.waterSpray||0)+dt;
-       if(s.waterSpray>.18){s.waterSpray=0;burst(6,.65,-19.3,0x82c9e4,3,2,.7);}
-     }
+     if(k>=.48&&!s.waterBurst){s.waterBurst=true;burst(6,.8,-19.3,0x82c9e4,30,4,1.2);ring(6,-18.5,0x8edcff,2.1,.9,.12);noise(.45,1300,.25);}
+     if(k>.48&&k<.82){s.waterSpray=(s.waterSpray||0)+dt;if(s.waterSpray>.18){s.waterSpray=0;burst(6,.65,-19.3,0x82c9e4,3,2,.7);}}
    }
-   else if(stage===4||stage===5){
-     const m=chapterCast[0].g.position,beat=Math.min(2,Math.floor(k*3)),u=(k*3)%1;
-     if(beat===0)view(m.x+7-2*u,3.2,m.z+6,m.x,1.5,m.z);
-     else if(beat===1)view(m.x-4,2.4,m.z+4-1.5*u,m.x,1.8,m.z);
-     else view(m.x+9-2*u,5,m.z+8,m.x,1.4,m.z);
+   if(stage===7&&rephAltar)rephAltar.children.forEach((o,i)=>o.visible=i<Math.ceil(k*rephAltar.children.length));
+   for(let i=0;i<rephWitnesses.length;i++){
+     const w=rephWitnesses[i];w.h.g.visible=stage<=3;
+     if(stage===0||stage===1){
+       const q=stage===0?sm(k/.8):1,tx=[-4,-2,3,5][i],tz=[-3,-1,-3,-1][i];
+       w.h.g.position.set(tx+(1-q)*(i%2?2:-2),0,tz+(1-q)*8);
+       w.h.g.rotation.y=Math.atan2(-w.h.g.position.x,-6-w.h.g.position.z);
+       animate(w.h,dt,stage===0&&q<.98?.4:0,stage===1&&i%2===0?{name:'talk',t:s.t+i}:null,false,time+i);
+     }else if(stage===2){
+       const q=sm((k-.62-i*.025)/.32);
+       w.h.g.position.set(w.start[0]+(w.end[0]-w.start[0])*q,0,w.start[1]+(w.end[1]-w.start[1])*q);
+       w.h.g.rotation.y=Math.atan2(w.end[0]-w.start[0],w.end[1]-w.start[1]);
+       animate(w.h,dt,q>0&&q<1?.5:0,q>0&&q<1?null:{name:'look',t:s.t+i},false,time+i);
+     }else if(stage===3){animate(w.h,dt,0,{name:'look',t:s.t+i},false,time+i);}
    }
-   else if(stage===7){
-     // Prayer: wide establishing frame, then a closer reaction and return to the camp.
-     if(k<.34)view(-11+3*k,4,-10,-4,1.4,-18);
-     else if(k<.68)view(-7,2.2,-15,-4,1.7,-18);
-     else view(-12-3*k,4.5,-9,-2,1.4,-17);
+   for(let i=0;i<chapterCast.length;i++){
+     const h=chapterCast[i];let gesture='look',t=s.t+i*.7;
+     if(stage===0){gesture=k<.7?'look':'talk';}
+     if(stage===1){gesture=i===0?'talk':i===1?'argue':'look';}
+     if(stage===2&&i===0){gesture='rephStrike';t=k;}
+     if(stage===3){gesture=i===0?'talk':'look';}
+     if(stage===4){gesture=i===0?'uplift':'look';t=i===0?1:s.t+i;}
+     if(stage===5){gesture=i===0?'rephSeated':'support';t=s.t+i;}
+     if(stage===6){gesture=i===0?'talk':'look';}
+     if(stage===7){gesture=i===0?'pray':'look';}
+     animate(h,dt,0,{name:gesture,t},false,time+i*.7);
    }
-   else if(stage===0){
-     // Slow establishing crane, followed by a ground-level view into the camp.
-     if(k<.5)view(18-12*k,8-4*k,20-12*k,0,1,0);
-     else view(10-5*k,2.5,11-5*k,0,1.4,-5);
+   if(stage===2&&chapterCast[0]?.B){
+     const m=chapterCast[0];m.g.rotation.y=Math.atan2(6-m.g.position.x,-19.3-m.g.position.z);
+     poseRockStaff(m,rephStaff,chapterRoot,k);
    }
-   else {
-     // Alternate the speaker and listener instead of one static wide shot.
-     const m=chapterCast[0]?.g.position||{x:0,z:-21};
-     if(k<.32)view(m.x+5-2*k,3.2,m.z+6,m.x,1.5,m.z);
-     else if(k<.68)view(m.x-3,2.2,m.z+3,m.x,1.65,m.z);
-     else view(m.x+6,4,m.z+7,m.x,1.4,m.z);
+   if(stage===4||stage===5){const m=chapterCast[0]?.g.position;if(m)for(let i=1;i<3;i++){const h=chapterCast[i];h.g.position.set(m.x+(i===1?-1.05:1.05),0,m.z+.05);h.g.rotation.y=Math.atan2(m.x-h.g.position.x,m.z-h.g.position.z);}}
+   if(stage===4||stage===5)poseRaisedMoses(chapterCast[0],1);
+   if(stage>=3)poseHeldStaff(chapterCast[0],rephStaff,chapterRoot);
+   if(stage===5)supportMoses(chapterCast,sm(k/.25));
+   for(let i=0;i<rephFilmExtras.length;i++){
+     const h=rephFilmExtras[i],visible=stage===4||stage===5;h.g.visible=visible;
+     if(visible){const side=i<4?-1:1,j=i%4;h.g.position.set(side*(2+j*1.6),0,-9+(i<4?1:-1)*k*3+j*.4);h.g.rotation.y=side<0?Math.PI:0;animate(h,dt,.38,null,false,time+i);}
    }
-   for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i],beat=(k*3+i*.23)%1,speaking=i===0&&stage>=3&&stage<=5;const gesture=stage===2&&i===0?(k<.47?'raise':'point'):stage===5?(i===0?'uplift':'support'):stage===4?(i===0?'uplift':i===1?'look':'pray'):stage===1?(i===0?'talk':'argue'):stage===2?(i===0?'point':'look'):stage===7?(i===0?'pray':'look'):speaking&&beat>.22&&beat<.78?'raise':i>0?'look':'talk';animate(h,dt,0,{name:gesture,t:gesture==='uplift'?1:beat},false,time+i*.7);}
-   if(stage===2&&rephStaff&&chapterCast[0]?.B?.handR){const m=chapterCast[0];m.g.rotation.y=Math.atan2(6-m.g.position.x,-19.3-m.g.position.z);m.g.updateMatrixWorld(true);const hand=m.B.handR.getWorldPosition(new THREE.Vector3()),t=clamp((k-.27)/.21,0,1),dir=new THREE.Vector3(-.35,.92,0).lerp(new THREE.Vector3(1,-.22,0),t).normalize();rephStaff.position.copy(chapterRoot.worldToLocal(hand.clone().addScaledVector(dir,.95)));rephStaff.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);}
-   // Joshua reacts to the scene instead of standing frozen during the story.
-   // Keep his gameplay position and heading intact for the return to control.
-   const heroFocus=stage===2?{x:6,z:-21}:chapterCast[0]?.g.position||P.pos;
-   const targetYaw=Math.atan2(heroFocus.x-P.pos.x,heroFocus.z-P.pos.z);
-   hero.g.rotation.y+=angDiff(targetYaw,hero.g.rotation.y)*(1-Math.exp(-dt*2.4));
-   const reaction=stage===2?(k>.48?'look':'point'):stage===7?'pray':stage===4||stage===5?'support':stage===1?'look':null;
-   animate(hero,dt,0,reaction?{name:reaction,t:k}:null,false,time);
-   if(k>=1){const finish=s.finishRoute;hero.g.rotation.y=P.face;sceneShot=null;hudMode('battle');if(finish)advanceMission();else activateMission();}return true;
+   const focus=stage===2?{x:6,z:-21}:chapterCast[0]?.g.position||P.pos;
+   const yaw=Math.atan2(focus.x-P.pos.x,focus.z-P.pos.z);
+   hero.g.rotation.y+=angDiff(yaw,hero.g.rotation.y)*(1-Math.exp(-dt*2.4));
+   animate(hero,dt,0,{name:stage===7?'pray':'look',t:s.t},false,time);
+   if(k>=1){const finish=s.finishRoute;hero.g.rotation.y=P.face;sceneShot=null;hudMode('battle');if(finish)advanceMission();else activateMission();}
+   return true;
  }
-
  if(campaign.id===9){
   const st=campaign.stage, focus=st===5||st===7? -20:st===4?3:-10;
   if(st===1)view(5-2*k,2.6,0,0,1.2,-5);
@@ -2400,10 +2397,11 @@ function beginMission(intro=false){
  }
  if(rephScene()&&rephStaff&&chapterCast[0]){const p=chapterCast[0].g.position;rephStaff.position.set(p.x+.65,1.35,p.z);}
  if(rephScene()&&chapterCast.length>=3){const battle=campaign.stage===4||campaign.stage===5;
- chapterCast[0].g.position.set(0,0,-25);chapterCast[1].g.position.set(battle?-1.6:0,0,-25);chapterCast[2].g.position.set(battle?1.6:3,0,-25);
+ chapterCast[0].g.position.set(0,0,-25);chapterCast[1].g.position.set(battle?-1.05:0,0,-25);chapterCast[2].g.position.set(battle?1.05:3,0,-25);
  chapterCast.forEach(h=>h.g.rotation.y=0);
+ if(battle)for(let i=1;i<3;i++)chapterCast[i].g.rotation.y=i===1?Math.PI/2:-Math.PI/2;
  if(!battle)chapterCast[1].g.position.x=-3;
- if(campaign.stage===2){chapterCast[0].g.position.set(4,0,-19);chapterCast[1].g.position.set(2,0,-18);chapterCast[2].g.position.set(0,0,-18);}
+ if(campaign.stage===2){chapterCast[0].g.position.set(4.6,0,-19.1);chapterCast[1].g.position.set(2,0,-18);chapterCast[2].g.position.set(0,0,-18);}
  if(campaign.stage===7){chapterCast[0].g.position.set(-3,0,-19);chapterCast[1].g.position.set(-5,0,-19);chapterCast[2].g.position.set(-1,0,-19);}
  if(navKey){for(const h of chapterCast){const p=h.g.position,q=nav.open(p.x,p.z,.65);p.x=q.x;p.z=q.z;}}else navRebuild();
  if(rephStaff){const p=chapterCast[0].g.position;rephStaff.position.set(p.x+.65,1.35,p.z);}
@@ -2415,6 +2413,7 @@ function beginMission(intro=false){
 }
 function activateMission(){
  const m=director;if(!m)return;
+ if(rephScene())for(const h of rephFilmExtras)h.g.visible=false;
  if(campaign.id===5&&campaign.stage===7&&jordan){jordan.ark.visible=true;}
  
  if(campaign.id===4){
@@ -2466,7 +2465,12 @@ function updateCampaign(dt){
    P.st=Math.min(100,P.st+dt*2*height);P.cg=Math.min(100,P.cg+dt*.6*height);
  }
  for(const e of [...enemies])updateEnemy(e,dt);if(P.hp<=0)return;
- for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i];animate(h,dt,0,rephScene()&&campaign.stage>=4&&campaign.stage<=5&&i<3?(i===0?{name:'uplift',t:campaign.stage===5?1:supportHeight(rephSupport)}:{name:'support',t:time}):null,false,time);}
+ for(let i=0;i<chapterCast.length;i++){const h=chapterCast[i];animate(h,dt,0,rephScene()&&campaign.stage>=4&&campaign.stage<=5&&i<3?(i===0?{name:campaign.stage===5?'rephSeated':'uplift',t:campaign.stage===5?time:supportHeight(rephSupport)}:{name:'support',t:time}):null,false,time);}
+ if(rephScene()&&campaign.stage>=3){
+  if(campaign.stage===4||campaign.stage===5)poseRaisedMoses(chapterCast[0],campaign.stage===5?1:supportHeight(rephSupport));
+  poseHeldStaff(chapterCast[0],rephStaff,chapterRoot);
+  if(campaign.stage>=4&&campaign.stage<=5)supportMoses(chapterCast,campaign.stage===5?1:1-supportHeight(rephSupport));
+ }
  if(director&&(director[0]==='walk'||director[0]==='talk'||director[0]==='water')&&beacon.visible){if(routeTick(dt,director))return;}
  if(director&&(director[0]==='fight'||director[0]==='boss')&&!enemies.some(e=>!e.dead)){
   if(rephScene()&&campaign.stage===4&&rephWave<2){rephWave++;clearEnemies();rephSpawnWave(rephWave);obj('Battle of Rephidim · Wave '+(rephWave+1)+'/3');cap('Amalekite reinforcements · Wave '+(rephWave+1)+'/3',3);return;}
@@ -2490,6 +2494,26 @@ function close(){$('menu').classList.add('hide');paused=false}
 function newGame(){stats={time:0,taken:0,combo:0,kills:0,falls:0};P.cg=0;fading=null;close();startOpening()}
 function resume(){const s=save;if(!s)return newGame();stats={...stats,...s.stats};P.cg=0;fading=null;close();
   if(s.phase==='campaign'){startChapter(s.chapter,s.stage);stats={...stats,...s.stats};P.cg=clamp(Number(s.power)||0,0,100);campaignSave();return}if(s.phase==='march')startMarch(s.day);else if(s.phase==='boss')startBoss();else if(s.phase==='battle')startBattle();else newGame()}
+
+function openChapterOneFilm(){
+ const overlay=document.createElement('div');
+ overlay.id='chapterOneFilm';
+ overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Chapter One story film');
+ overlay.style.cssText='position:fixed;inset:0;z-index:10000;background:#100d0aee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box;color:#f5e5bd';
+ const title=document.createElement('h2');title.textContent='Chapter One · Rephidim';title.style.margin='0';
+ const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';
+ video.style.cssText='width:min(960px,100%);max-height:76vh;background:#100d0a';
+ video.src='assets/cinematics/chapter-one/chapter-one.mp4';
+ const message=document.createElement('p');message.style.margin='0';message.setAttribute('role','status');
+ video.addEventListener('error',()=>{message.textContent='The film could not be loaded. Check that the Chapter One video is available.';});
+ const exit=document.createElement('button');exit.className='m';exit.textContent='Return to menu';
+ const previous=document.activeElement;
+ function dismiss(){video.pause();video.removeAttribute('src');video.load();overlay.remove();document.removeEventListener('keydown',onKey,true);previous?.focus();}
+ function onKey(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dismiss();}}
+ exit.onclick=dismiss;document.addEventListener('keydown',onKey,true);
+ overlay.append(title,video,message,exit);document.body.append(overlay);exit.focus();
+}
+
 function mainMenu(){
   story?.leave();navKey="";
  if(chapterCard){clearTimeout(chapterCardTimer);chapterCard.style.opacity='0';}
@@ -2499,7 +2523,7 @@ function mainMenu(){
   const can=save&&save.phase!=='done';
   const where=can?(save.phase==='campaign'?'Chapter '+save.chapter:save.phase==='march'?'Day '+save.day:save.phase==='boss'?'Captain':'City battle'):'';
   menu('<p>JOSHUA · THE PROMISED LAND</p><h1>The Promised Land</h1><p>Campaign build · Rephidim and Jericho. Double-tap the world for fullscreen. Landscape recommended.</p>',
-    [...(can?[['Continue: '+where,resume]]:[]),['New game',()=>{close();startChapter(1)}],['Chapter select',chapterSelect],['The camp at Gilgal',startCamp],['Journal',()=>story.journal(mainMenu)],['Training grounds',()=>{close();startTraining()}],['Battle arena',()=>{close();startArena()}],['Settings',()=>settings(mainMenu)],['Controls',()=>help(mainMenu)],['Scripture and notes',archive]]);
+    [...(can?[['Continue: '+where,resume]]:[]),['Watch Chapter One film',openChapterOneFilm],['New game',()=>{close();startChapter(1)}],['Chapter select',chapterSelect],['The camp at Gilgal',startCamp],['Journal',()=>story.journal(mainMenu)],['Training grounds',()=>{close();startTraining()}],['Battle arena',()=>{close();startArena()}],['Settings',()=>settings(mainMenu)],['Controls',()=>help(mainMenu)],['Scripture and notes',archive]]);
 }
 function pause(){
   if(['menu','done','dead'].includes(phase))return;
@@ -2579,7 +2603,7 @@ function step(dt){
     else if(phase==='battle'||phase==='dead'||phase==='done'){updatePlayer(gdt);updateCaleb(gdt);if(phase==='battle')updateBattle(gdt);else for(const e of enemies)updateEnemy(e,gdt);followCam(dt)}
     animate(rahab,gdt,0,null,false,time);
     story.update(gdt,time);
-    if(rephScene()&&rephSpringFx&&rephWater?.visible){const fx=rephSpringFx;fx.glints.forEach((g,i)=>{const u=(time*.65+i/fx.glints.length)%1;g.visible=u<fx.reveal;g.position.copy(fx.curve.getPointAt(u));g.position.x+=Math.sin(i*4+time*3)*.07;});fx.ripples.forEach((r,i)=>{const u=(time*.42+i/3)%1;r.visible=fx.reveal>=1;r.scale.setScalar(.15+u*1.55);r.material.opacity=(1-u)*.65;});}
+    if(rephScene()&&rephSpringFx&&rephWater?.visible)updateRephWater(THREE,rephSpringFx,time);
     updateWall(gdt);updateFx(gdt);GFX.animateScenery(time);music(dt);
   }else if(phase==='menu'){const a=.35+Math.sin(time*.15)*.3,wide=cam.aspect>1,p=hero.g.position,dist=wide?3.3:4.6,fx=Math.sin(P.face+a),fz=Math.cos(P.face+a),side=wide?-1.75:0;
     view(p.x+fx*dist-fz*side,1.45,p.z+fz*dist+fx*side,p.x-fz*side,1.1,p.z+fx*side);animate(hero,dt,0,null,false,time);animate(caleb,dt,0,null,false,time);heroTrail.update(dt,false,0)}
@@ -2644,7 +2668,7 @@ loadingStatus('Preparing combat models…',95);
 await Promise.race([Promise.allSettled([combatCharacterPromise,prototypeReady]),new Promise(resolve=>setTimeout(resolve,6000))]);
 applyCfg();portrait();mainMenu();requestAnimationFrame(frame);
 window.__campaignCoreDialogueCounts={1:rephidimDialogue.length,2:eshDialogue.length,3:moabDialogue.length,4:rahabDialogue.length,7:aiDialogue.length,8:ebalDialogue.length};
-window.__game={startCamp,story,nav,life,renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},get combatStatus(){return {difficulty:enemyDifficulty(),roles:Object.keys(enemyRoles),active:enemies.filter(e=>!e.dead).map(e=>({role:e.role,hp:e.hp,max:e.max,damage:e.damage,reach:e.reach,speed:e.speed,state:e.state,cool:e.cool,boss:e.boss})),bossStyles:Object.keys(bossTech).map(Number)}},getCampaignAudit(){return window.__getCampaignAudit?.()||[]},beginCurrentRoute(){routeBegin(director);return routePoints.length},get routeStatus(){return {count:routePoints.length,step:routeStep}},get rephidimStatus(){return {water:!!rephWater?.visible,wave:rephWave,rally:rephRallyPending}},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},mainMenu,pause,startChapter,spawn,clearEnemies,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
+window.__game={startCamp,story,nav,life,renderer,hero,cam,view,draw,releaseHeavy,heroTrail,P,enemies,get campaignMissions(){return missions},get combatStatus(){return {difficulty:enemyDifficulty(),roles:Object.keys(enemyRoles),active:enemies.filter(e=>!e.dead).map(e=>({role:e.role,hp:e.hp,max:e.max,damage:e.damage,reach:e.reach,speed:e.speed,state:e.state,cool:e.cool,boss:e.boss})),bossStyles:Object.keys(bossTech).map(Number)}},getCampaignAudit(){return window.__getCampaignAudit?.()||[]},beginCurrentRoute(){routeBegin(director);return routePoints.length},get routeStatus(){return {count:routePoints.length,step:routeStep}},get rephidimStatus(){return {water:!!rephWater?.visible,wave:rephWave,rally:rephRallyPending}},get storyFilmStatus(){return sceneShot?{stage:sceneShot.stage,title:sceneShot.title,elapsed:sceneShot.t,duration:sceneShot.duration||0,cue:sceneShot.cue||null}:null},get campaignStatus(){return {id:campaign.id,stage:campaign.stage,stageCount:(missions[campaign.id]||[]).length,mission:director?.[1]||null,kind:director?.[0]||null,scene:!!sceneShot}},get phase(){return phase},get wave(){return wave},get boss(){return boss},get march(){return march},get worldStatus(){return GFX.getWorldStatus(chapterRoot)},get legacyWorldStatus(){return GFX.getWorldStatus(jerichoDecor)},mainMenu,pause,startChapter,spawn,clearEnemies,startOpening,startMarch,startBattle,startTraining,animateEnemyModel,startBoss,startCollapse,press,input,step,hurtEnemy,get seq(){return seq},cfg};
 window.__audioStatus=getAssetAudioStatus;window.__audioPlay=playAssetSfx;window.__ambientNPCStatus=()=>ambientNPCs.map(n=>({x:n.h.g.position.x,z:n.h.g.position.z}));
 window.__lodStatus=()=>({ambient:{...ambientAnimationLod},enemies:{...enemyAnimationLod},graphics:GFX.getGraphicsRuntimeStatus()});
 </script>
