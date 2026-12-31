@@ -116,7 +116,7 @@ try {
   }, new URL(assets[0], base).href);
   assert.ok(decoded.duration > 0 && decoded.duration < 15, 'SFX should decode to a short playable clip');
 
-  await page.locator('#menu .m').first().click();
+  await page.locator('#menu .m').filter({hasText:'New game'}).click();
   await page.waitForFunction(() => !!window.chapterRoot?.userData?.biblicalModelsPromise, null, { timeout: 15000 });
   const importedModels = await page.evaluate(() => window.chapterRoot.userData.biblicalModelsPromise);
   assert.ok(importedModels >= 5, 'chapter one should load its primary and secondary imported models');
