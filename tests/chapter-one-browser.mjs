@@ -106,6 +106,20 @@ try {
   // Skipping the water scene also completes its route and reveals the spring.
   await page.evaluate(()=>window.__game.startChapter(1,2));await route();await skip();
   s=await status();assert.equal(s.campaign.stage,3);assert.equal(s.ref.water,true);
+  // Campaign-wide startup/checkpoint coverage (not a full playthrough).
+  for(let id=1;id<=14;id++){
+    await page.evaluate(id=>window.__game.startChapter(id,0),id);
+    if(id===6){
+      assert.equal(await page.evaluate(()=>window.__game.phase),'opening','Jericho uses its legacy opening');
+      continue;
+    }
+    const current=await status();
+    assert.equal(current.campaign.id,id,'chapter should start: '+id);
+    assert.equal(current.campaign.stage,0,'chapter should start at its first stage: '+id);
+    assert.equal(current.save?.chapter,id,'checkpoint should identify chapter '+id);
+    assert.equal(current.save?.stage,0,'checkpoint should identify initial stage '+id);
+    assert.ok(current.campaign.stageCount>0,'chapter should have missions: '+id);
+  }
   assert.deepEqual(errors,[]);
   console.log('Chapter One: all eight stages, three waves, rally, water scene, skip, reload and Chapter Two handoff passed.');
 } catch(error) { console.error('PLAYTHROUGH ERROR',error);throw error;
