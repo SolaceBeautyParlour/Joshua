@@ -334,6 +334,19 @@ try {
   await page.evaluate(async () => (await import('./audio.js')).setAssetAudioEnabled(true));
   await page.waitForFunction(() => window.__audioStatus?.().ambiencePlaying, null, { timeout: 15000 });
 
+  // Chapter 6 uses the legacy director. Continuing into its opening must not
+  // replace the checkpoint with a campaign save for a nonexistent mission table.
+  await page.evaluate(() => localStorage.setItem('joshua.save', JSON.stringify({
+    version:4, phase:'campaign', chapter:6, stage:0, stats:{time:0,taken:0,combo:0,kills:0,falls:0}
+  })));
+  await page.reload({waitUntil:'domcontentloaded', timeout:60000});
+  await page.waitForFunction(() => !!window.__game, null, {timeout:60000});
+  await page.locator('#menu .m').filter({hasText:'Continue: Chapter 6'}).click();
+  const jerichoSave = await page.evaluate(() => JSON.parse(localStorage.getItem('joshua.save')));
+  assert.equal(jerichoSave.phase, 'campaign', 'opening should retain the chapter checkpoint');
+  assert.equal(jerichoSave.chapter, 6, 'resuming Jericho must not overwrite its checkpoint');
+  assert.equal(jerichoSave.stage, 0);
+
   assert.deepEqual(errors.filter(x => !/favicon|WebGL.*software/i.test(x)), [], 'no browser runtime errors');
   console.log(JSON.stringify({ ok: true, ready, characterStatus, importedEnemy, attackClip, recoveryClip, runClip, assetChecks: checks, decoded, audioStatus, fxStatus, importedModels, initialEnvironment, chapterWorlds, gameplay, consoleErrors: errors }, null, 2));
 } finally {
