@@ -2493,7 +2493,7 @@ function menu(html,buttons){
 function close(){$('menu').classList.add('hide');paused=false}
 function newGame(){stats={time:0,taken:0,combo:0,kills:0,falls:0};P.cg=0;fading=null;close();startOpening()}
 function resume(){const s=save;if(!s)return newGame();stats={...stats,...s.stats};P.cg=0;fading=null;close();
-  if(s.phase==='campaign'){startChapter(s.chapter,s.stage);stats={...stats,...s.stats};P.cg=clamp(Number(s.power)||0,0,100);campaignSave();return}if(s.phase==='march')startMarch(s.day);else if(s.phase==='boss')startBoss();else if(s.phase==='battle')startBattle();else newGame()}
+  if(s.phase==='campaign'){startChapter(s.chapter,s.stage);stats={...stats,...s.stats};P.cg=clamp(Number(s.power)||0,0,100);if(s.chapter!==6)campaignSave();return}if(s.phase==='march')startMarch(s.day);else if(s.phase==='boss')startBoss();else if(s.phase==='battle')startBattle();else newGame()}
 
 function openChapterOneFilm(){
  const overlay=document.createElement('div');
