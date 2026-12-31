@@ -2529,7 +2529,7 @@ function pause(){
   if(['menu','done','dead'].includes(phase))return;
   if(!$('menu').classList.contains('hide')){close();return}
   keys.clear();input.x=input.z=0;
-  menu('<h2>Paused</h2><p>Progress saves at each march day, the city battle and the captain. The rescue restarts from the city battle if interrupted.</p>',[['Resume',close],['Journal',()=>story.journal(()=>{paused=false;pause()})],['Settings',()=>settings(()=>{paused=false;pause()})],['Controls',()=>help(()=>{close();pause()})],['Main menu',mainMenu]]);
+  menu('<h2>Paused</h2><p>Campaign progress saves at each mission stage. In Jericho, progress saves at each march day, the city battle and the captain. The rescue restarts from the city battle if interrupted.</p>',[['Resume',close],['Journal',()=>story.journal(()=>{paused=false;pause()})],['Settings',()=>settings(()=>{paused=false;pause()})],['Controls',()=>help(()=>{close();pause()})],['Main menu',mainMenu]]);
 }
 $('pauseB').onclick=()=>pause();
 async function toggleFullscreen(){
