@@ -281,6 +281,11 @@ try {
   // Stage 5 acceptance: settings persist, story can be skipped, and camp NPCs wander.
   await page.evaluate(() => window.__game.mainMenu());
   await page.locator('#menu .m').filter({ hasText: 'Settings' }).click();
+  const motionToggle = page.locator('#s_reducedMotion');
+  await motionToggle.check();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('joshua.cfg')).reducedMotion), true, 'reduced motion should persist');
+  await motionToggle.uncheck();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('joshua.cfg')).reducedMotion), false, 'reduced motion can be disabled');
   const releaseToggle = page.locator('#s_doubleTapRelease');
   assert.equal(await releaseToggle.isChecked(), true, 'double-tap release should default to enabled');
   await releaseToggle.uncheck();
